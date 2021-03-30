@@ -1,0 +1,75 @@
+#ifndef VARIOGRAM_H
+#define VARIOGRAM_H
+
+#include <string>
+#include <vector>
+#include <limits>
+
+using namespace std;
+
+typedef struct {
+
+    vector<uint> N;
+    vector<double> h;
+    vector<double> gamma;
+
+} exp_variog;
+
+typedef struct {
+
+    vector<vector<uint>> N;
+    vector<vector<double>> h;
+    vector<vector<double>> gamma;
+
+} dir_exp_variog;
+
+typedef struct {
+
+    double range;
+    double sill;
+    double nugget;
+    string type;
+
+} variogram;
+
+
+exp_variog experimental_variogram(const vector<double> & values,
+                                      const vector<double> & coord_x,
+                                      const vector<double> & coord_y,
+                                      const vector<double> & coord_z);
+
+exp_variog experimental_variogram_with_variable_lag(const vector<double> & values,
+                                                    const vector<double> & coord_x,
+                                                    const vector<double> & coord_y,
+                                                    const vector<double> & coord_z,
+                                                    const double & percent = 10);
+
+dir_exp_variog directional_experimental_variogram_2D(const vector<double> & values,
+                                              const vector<double> & coord_x,
+                                              const vector<double> & coord_y,
+                                              //const vector<double> & coord_z,
+                                              uint  n_directions,
+                                              const double & degree_step, const double & degree_tolerance);
+
+exp_variog clean_experimental_variogram (const exp_variog &ev);
+
+variogram fit_variogram(const exp_variog & ev);
+
+variogram fit_variogram2(const exp_variog & ev);
+
+variogram fit_variogram3(const exp_variog & ev);
+
+
+vector<variogram> fit_directional_variogram(const dir_exp_variog &dev,
+                                            const double & degree_step, const double & degree_tolerance);
+
+double give_gamma_from_lag(const variogram & v, const double & h);
+
+double give_cov_from_lag(const variogram & v, const double & h);
+
+
+#ifndef STATIC_GEOSTATSLIB
+#include "variogram.cpp"
+#endif
+
+#endif // VARIOGRAM_H

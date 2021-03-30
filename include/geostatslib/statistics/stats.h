@@ -1,0 +1,35 @@
+#ifndef STATS_H
+#define STATS_H
+
+#include<vector>
+using namespace std;
+
+double mean(const vector<double> & values);
+
+double variance(const vector<double> & values);
+
+double stdev(const vector<double> & values);
+
+double median(const vector<double> & values);
+
+void summary(const vector<double> & values);
+
+double NormalCDF(double value);
+
+vector<double> normal_random_values();
+
+double RationalApproximation(double t);
+
+double NormalCDFInverse(double p);
+
+vector<int> order(const vector<double> & d);
+
+vector<double> interpolin(const vector<double> & x, const vector<double> & y, const vector<double> & new_points );
+
+#ifndef STATIC_GEOSTATSLIB
+#include "stats.cpp"
+#endif
+
+#endif // STATS_H
+
+

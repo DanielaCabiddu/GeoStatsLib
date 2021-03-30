@@ -1,0 +1,237 @@
+#ifndef STATISTICS_DATA_STRUCTURES_HPP
+#define STATISTICS_DATA_STRUCTURES_HPP
+
+#include <cmath>
+#include <iostream>
+
+enum variogram_type{
+    GAUSSIAN,
+    LINEAR,
+    EXPONENTIAL,
+    SPHERIC,
+    DEFAULT
+};
+
+struct Variogram
+{
+    double nugget = 0.0;
+    double sill = 0.0;
+    double range = 0.0;
+    variogram_type type = SPHERIC;
+};
+
+class covariance
+{
+public:
+    Variogram v;
+    covariance();
+
+    covariance(Variogram vario) { v = vario; }
+
+    inline double operator()(const double P1x, const double P1y, const double P1z,
+    			     const double P2x, const double P2y, const double P2z) const
+    {
+        double e = 2.71828182846f;
+        double h = sqrt(pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2));
+        double a = v.range;
+        double c = v.sill;
+        double c0 = v.nugget;
+
+        //   cout<<h<<" "<<c * exp(-3.0*(double)(pow(h, 2) / pow(a, 2)))<<endl;
+        //   return c * exp(-3 * h / a);
+
+
+        switch(v.type)
+        {
+        case variogram_type::SPHERIC:
+        {
+            double cov = 0.0;
+            if(h<a)
+            {
+                double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
+                cov = esp;
+            }
+            else
+                cov = 1.0;
+
+            return c * cov + c0;
+
+            break;
+        }
+        case variogram_type::EXPONENTIAL:
+        {
+            double cov = 0.0;
+            double esp = - (1*h / a);
+            cov =  1 - pow(e, esp);
+            return c * cov + c0;
+            break;
+        }
+        case variogram_type::GAUSSIAN:
+        {
+            double cov = 0.0;
+            double esp = - 1*(pow(h, 2) / pow( a, 2));
+
+            cov =  1 - pow(e, esp);
+        //    cov = 1 - exp(esp);
+            return c * cov + c0;
+
+            break;
+        }
+        case variogram_type::LINEAR:
+        {
+            double cov = 0.0;
+            cov =  h / a;
+            return c * cov + c0;
+            break;
+        }
+        default:
+        {
+            double cov = 0.0;
+            double esp = - (pow(h, 1) / pow(3 * a, 1));
+            cov =  1 - pow(e, esp);
+            return c * cov + c0;
+            break;
+        }
+        }
+
+    }
+
+    inline double operator()(double h) const
+    {
+        double e = 2.71828182846f;
+      //  double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2) + pow(P1.z - P2.z, 2));
+        double a = v.range;
+        double c = v.sill;
+        double c0 = v.nugget;
+
+        //   cout<<h<<" "<<c * exp(-3.0*(double)(pow(h, 2) / pow(a, 2)))<<endl;
+        //   return c * exp(-3 * h / a);
+
+
+        switch(v.type)
+        {
+        case variogram_type::SPHERIC:
+        {
+            double cov = 0.0;
+            if(h<a)
+            {
+                double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
+                cov = esp;
+            }
+            else
+                cov = 1.0;
+
+            return c * cov + c0;
+
+            break;
+        }
+        case variogram_type::EXPONENTIAL:
+        {
+            double cov = 0.0;
+            double esp = - (1*h / a);
+            cov =  1 - pow(e, esp);
+            return c * cov + c0;
+            break;
+        }
+        case variogram_type::GAUSSIAN:
+        {
+            double cov = 0.0;
+            double esp = - 1*(pow(h, 2) / pow( a, 2));
+
+            cov =  1 - pow(e, esp);
+        //    cov = 1 - exp(esp);
+            return c * cov + c0;
+
+            break;
+        }
+        case variogram_type::LINEAR:
+        {
+            double cov = 0.0;
+            cov =  h / a;
+            return c * cov + c0;
+            break;
+        }
+        default:
+        {
+            double cov = 0.0;
+            double esp = - (pow(h, 1) / pow(3 * a, 1));
+            cov =  1 - pow(e, esp);
+            return c * cov + c0;
+            break;
+        }
+        }
+
+    }
+
+
+    inline double getCov (const double P1x, const double P1y, const double P1z,
+    			  const double P2x, const double P2y, const double P2z) const
+    {
+        double e = 2.71828182846f;
+        double h = sqrt(pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2));
+        double a = v.range;
+        double c = v.sill;
+        double c0 = v.nugget;
+
+        //   cout<<h<<" "<<c * exp(-3.0*(double)(pow(h, 2) / pow(a, 2)))<<endl;
+        //   return c * exp(-3 * h / a);
+
+
+        switch(v.type)
+        {
+        case variogram_type::SPHERIC:
+        {
+            double cov = 0.0;
+            if(h<a)
+            {
+                double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
+                cov = esp;
+            }
+            else
+                cov = c+c0;
+
+            return (c+c0)-(c * cov + c0);
+
+            break;
+        }
+        case variogram_type::EXPONENTIAL:
+        {
+            double cov = 0.0;
+            double esp = - (h / a);
+            cov =   c*pow(e, esp);
+            if(h==0) return c0+cov;
+            return (cov);
+            break;
+        }
+        case variogram_type::GAUSSIAN:
+        {
+            double cov = 0.0;
+            double esp = -1.0 * (pow(h, 2) / pow( a, 2));
+            cov =  c*pow(e, esp);
+            if(h==0) return c0+cov;
+            return (cov);
+
+            break;
+        }
+        case variogram_type::LINEAR:
+        {
+            double cov = 0.0;
+            cov =  h / a;
+            return c * cov + c0;
+            break;
+        }
+        default:
+        {
+            double cov = 0.0;
+            double esp = - (pow(h, 1) / pow(3 * a, 1));
+            cov =  1 - pow(e, esp);
+            return (c+c0)-(c * cov + c0);
+            break;
+        }
+        }
+        return 0;
+    }
+};
+
+
+#endif // STATISTICS_DATA_STRUCTURES_HPP
