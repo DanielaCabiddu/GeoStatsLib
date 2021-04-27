@@ -2,7 +2,7 @@
 #define SGS_H
 
 #include "data_structures.h"
-#include "../data_structures/volume_mesh.h"
+#include "../geometry/volume_mesh.h"
 
 #ifdef GEOSTATSLIB_USES_ARMADILLO
 #include <armadillo>
