@@ -24,21 +24,21 @@ SGSResults parallel_sgs(const MATRAC::VolumeMesh &mesh,
                         const uint max_iters)
 {
 
-#if !defined(GEOSTATS_USES_PCL) || !defined(GEOSTATS_USES_ARMADILLO)
+#if !defined(GEOSTATSLIB_USES_PCL) || !defined(GEOSTATSLIB_USES_ARMADILLO)
 
-#ifndef GEOSTATS_USES_PCL
+#ifndef GEOSTATSLIB_USES_PCL
 
     std::cerr << "PCL Library is required to exploit " << __FUNCTION__ << std::endl;
 
 #endif
 
-#ifndef GEOSTATS_USES_ARMADILLO
+#ifndef GEOSTATSLIB_USES_ARMADILLO
 
     std::cerr << "ARMADILLO Library is required to exploit " << __FUNCTION__ << std::endl;
 
 #endif
 
-    return std::vector<double>();
+    return SGSResults();
 
 #else
 
@@ -156,7 +156,7 @@ SGSResults parallel_sgs(const MATRAC::VolumeMesh &mesh,
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#if defined(GEOSTATS_USES_PCL) && defined(GEOSTATS_USES_ARMADILLO)
+#if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO)
 
 GEOSTATS_INLINE
 void singlesGs(const uint n_centers,
@@ -443,7 +443,8 @@ mat build_C(const pcl::PointCloud<pcl::PointXYZI> & list, covariance &covar)
         // cout<< ((pcl::PointXYZI) * it).x<<" "<<((pcl::PointXYZI) * it).y<<endl;
         for (const pcl::PointXYZI &p2 : list)
         {
-            double covr = covar.getCov(p, p2);
+            double covr = covar.getCov(p._PointXYZI::x, p._PointXYZI::y, p._PointXYZI::z,
+                                       p2._PointXYZI::x,p2._PointXYZI::y, p2._PointXYZI::z);
             C(i, j) = covr;
             //C(j, i) = C(i, j);
             j++;
@@ -471,7 +472,8 @@ vec build_D(const pcl::PointCloud<pcl::PointXYZI> &list, const pcl::PointXYZI &p
     for (const pcl::PointXYZI &p : list )
     {
         /* std::cout << *it; ... */
-        D(j) = covar.getCov(p, ptbe);
+        D(j) = covar.getCov(p._PointXYZI::x, p._PointXYZI::y, p._PointXYZI::z,
+                            ptbe._PointXYZI::x,ptbe._PointXYZI::y, ptbe._PointXYZI::z);
         //    D(j,i)=D(i,j);
         j++;
     }

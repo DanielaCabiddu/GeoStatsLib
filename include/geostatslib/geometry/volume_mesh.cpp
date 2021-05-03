@@ -1,6 +1,6 @@
 #include "volume_mesh.h"
 
-#include <matrac_lib/matrac_inline.h>
+#include "../geostats_inline.h"
 
 #include <cinolib/quality_hex.h>
 #include <cinolib/quality_tet.h>
@@ -8,13 +8,13 @@
 namespace MATRAC
 {
 
-MATRAC_INLINE
+GEOSTATS_INLINE
 void add_evaluated_value_to_cell (const uint pid, const Evaluated_Values &val, VolumeMesh &m)
 {
     m.poly_data(pid).evaluated.push_back(val);
 }
 
-MATRAC_INLINE
+GEOSTATS_INLINE
 bool cell_has_point (const uint pid, const cinolib::vec3d &p, const VolumeMesh &m)
 {
     if (m.poly_is_hexahedron(pid))
@@ -70,7 +70,7 @@ bool cell_has_point (const uint pid, const cinolib::vec3d &p, const VolumeMesh &
     return true;
 }
 
-MATRAC_INLINE
+GEOSTATS_INLINE
 double cell_volume (const uint pid, VolumeMesh &m)
 {
     if (m.poly_is_hexahedron(pid))
@@ -98,31 +98,31 @@ double cell_volume (const uint pid, VolumeMesh &m)
     }
 }
 
-MATRAC_INLINE
+GEOSTATS_INLINE
 void set_estimated_value_to_cell (const uint pid, const double &val, VolumeMesh &m)
 {
     m.poly_data(pid).estimated = val;
 }
 
-MATRAC_INLINE
+GEOSTATS_INLINE
 void set_uncertainty_value_to_cell (const uint pid, const double &val, VolumeMesh &m)
 {
     m.poly_data(pid).uncertainty = val;
 }
 
-MATRAC_INLINE
+GEOSTATS_INLINE
 double get_estimated_value_from_cell (const uint pid, VolumeMesh &m)
 {
     return m.poly_data(pid).estimated;
 }
 
-MATRAC_INLINE
+GEOSTATS_INLINE
 double get_uncertainty_value_from_cell (const uint pid, VolumeMesh &m)
 {
     return m.poly_data(pid).uncertainty;
 }
 
-MATRAC_INLINE
+GEOSTATS_INLINE
 bool point_is_same_side(const cinolib::vec3d v1,
                         const cinolib::vec3d v2,
                         const cinolib::vec3d v3,
