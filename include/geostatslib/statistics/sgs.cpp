@@ -13,8 +13,12 @@
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
 GEOSTATS_INLINE
-SGSResults parallel_sgs(const MATRAC::VolumeMesh &mesh,
+SGSResults parallel_sgs(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                         const std::vector<double> &samples_values,
                         const std::vector<double> &samples_x,
                         const std::vector<double> &samples_y,
@@ -160,10 +164,14 @@ SGSResults parallel_sgs(const MATRAC::VolumeMesh &mesh,
 
 #if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO)
 
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
 GEOSTATS_INLINE
 void singlesGs(const uint n_centers,
                std::vector<pcl::PointXYZI> &krigCenter,
-               const MATRAC::VolumeMesh &mesh,
+               const cinolib::AbstractMesh<M,V,E,P> &mesh,
                pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
                covariance covar,
                bool all_data, uint n_input_data, uint n_simulated_data)

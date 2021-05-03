@@ -2,7 +2,8 @@
 #define SGS_H
 
 #include "data_structures.h"
-#include "../geometry/volume_mesh.h"
+
+#include <cinolib/meshes/abstract_mesh.h>
 
 #ifdef GEOSTATSLIB_USES_ARMADILLO
 #include <armadillo>
@@ -31,7 +32,11 @@ typedef struct
 }
 SGSResults;
 
-SGSResults parallel_sgs (const MATRAC::VolumeMesh &mesh,
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
+SGSResults parallel_sgs (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                          const std::vector<double> &samples_values,
                          const std::vector<double> &samples_x,
                          const std::vector<double> &samples_y,
@@ -47,9 +52,13 @@ SGSResults parallel_sgs (const MATRAC::VolumeMesh &mesh,
 
 #if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO)
 
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
   void singlesGs(const uint n_centers,
                   std::vector<pcl::PointXYZI> &krigCenter,
-                  const MATRAC::VolumeMesh &mesh,
+                  const cinolib::AbstractMesh<M, V, E, P> &mesh,
                   pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
                   covariance covar,
                   bool all_data = false, uint n_input_data = 10, uint n_simulated_data=6);
