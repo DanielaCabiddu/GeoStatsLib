@@ -17,6 +17,14 @@ typedef struct {
 
 typedef struct {
 
+    vector<uint> N;
+    vector<double> h;
+    vector<double> cov;
+
+} exp_covar;
+
+typedef struct {
+
     vector<vector<uint>> N;
     vector<vector<double>> h;
     vector<vector<double>> gamma;
@@ -31,6 +39,11 @@ typedef struct {
     string type;
 
 } variogram;
+
+exp_covar experimental_covariance(const vector<double> & values,
+                                  const vector<double> & coord_x,
+                                  const vector<double> & coord_y,
+                                  const vector<double> & coord_z);
 
 
 exp_variog experimental_variogram(const vector<double> & values,
@@ -64,6 +77,10 @@ variogram fit_variogram(const exp_variog & ev);
 variogram fit_variogram2(const exp_variog & ev);
 
 variogram fit_variogram3(const exp_variog & ev);
+
+variogram fit_covariance_model(const exp_variog &ev);
+
+double fit_covariance_at_h(const exp_covar &ec , double h);
 
 
 vector<variogram> fit_directional_variogram(const dir_exp_variog &dev,

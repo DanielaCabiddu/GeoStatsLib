@@ -15,6 +15,117 @@
 
 using namespace std;
 
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+
+GEOSTATS_INLINE
+exp_covar experimental_covariance(const vector<double> & values,
+                                  const vector<double> & coord_x,
+                                  const vector<double> & coord_y,
+                                  const vector<double> & coord_z)
+{
+
+
+    exp_covar ec;
+
+    const unsigned int dim_dati = values.size();
+
+    vector<double> mat_covar (dim_dati*dim_dati);
+    vector<double> mat_distance (dim_dati*dim_dati);
+
+    int dim = values.size()*(values.size()-1)/2;
+
+    vector<double> covar(dim);
+    vector<double> dist(dim);
+
+    double media = mean(values);
+
+
+    int count=0;
+    for(unsigned int i = 0; i < values.size(); i++)
+    {
+        for(unsigned int j = 0; j < values.size(); j++)
+        {
+            mat_covar[i*dim_dati+j]=(values[i]-media)*(values[j]-media);
+
+            mat_distance[i*dim_dati+j]=sqrt((coord_x[i]-coord_x[j])*(coord_x[i]-coord_x[j])+
+                                            (coord_y[i]-coord_y[j])*(coord_y[i]-coord_y[j]) +
+                                            (coord_z[i]-coord_z[j])*(coord_z[i]-coord_z[j]));
+
+            if(mat_distance[i*dim_dati+j]<1)
+                mat_distance[i*dim_dati+j]=0;
+            //se la distanza tra due punti è inferiore a 1 metro allora
+            //i punti sono considerati a distanza 0
+
+            if(mat_covar[i*dim_dati+j]<0.0001)
+                mat_covar[i*dim_dati+j]=0.0001;
+
+            if(i<j)
+            {
+                covar[count]=mat_covar[i*dim_dati+j];
+                dist[count]=mat_distance[i*dim_dati+j];
+                count+=1;
+            }
+        }
+    }
+
+    // COVARIANZA SPERIMENTALE
+
+    // raggruppiamo i punti sul variogramma in modo da avere 15 coppie (distanza;cov)
+    double tolerance = ((* max_element(dist.begin(),dist.end()) -
+                         * min_element(dist.begin(),dist.end()))
+                        /(15-1))/2;
+
+    vector<double> seq(16);
+    seq[0]=0;
+
+    for(unsigned int j = 1; j < seq.size(); j++)
+    {
+        seq[j]=seq[j-1]+2*tolerance;
+    }
+
+    vector<double> e_covar_discretized(15);
+    vector<uint> N_h(15);
+
+    cout<<endl;
+    cout<<"#####################################"<<endl;
+    cout<<"###### EXPERIMENTAL COVARIANCE ######"<<endl;
+    cout<<"#####################################"<<endl;
+    for(unsigned int j = 1; j < seq.size(); j++)
+    {
+        vector<double> covar_discretized;
+        N_h[j-1]=0;
+
+        for(unsigned int i = 0; i < dist.size(); i++)
+        {
+
+            if(dist[i] >= (seq[j-1]-tolerance) & dist[i] < (seq[j]-tolerance))
+            {
+                //cout<<"variog  "<<i<<"  "<<variog[i]<<" ; "<<endl;
+                N_h.at(j-1)+=1;
+                covar_discretized.push_back(covar[i]);
+            }
+        }
+
+        if (covar_discretized.size()>0)
+            e_covar_discretized.at(j-1) = mean(covar_discretized);
+        else
+            e_covar_discretized.at(j-1)=0;
+
+        cout<<N_h.at(j-1) <<" ; "<<seq.at(j-1)<<" ; "<<e_covar_discretized.at(j-1)<<endl;
+    }
+    cout<<"####################################"<<endl;
+    cout<<"####################################"<<endl;
+    cout<<endl;
+
+    ec.N = N_h;
+    ec.h = seq;
+    ec.cov = e_covar_discretized;
+
+    return ec;
+}
+
 
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1638,7 +1749,245 @@ vector<variogram> fit_directional_variogram(const dir_exp_variog &dev,const doub
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+GEOSTATS_INLINE
+variogram fit_covariance_model(const exp_covar &ec, const double &variance_data)
+{
+    variogram res;
 
+    vector<string> types={"Sph","Gau","Exp"};
+
+    double nugget = ec.cov.at(0);
+    double sill = variance_data - nugget;     //oppure c=1 e quindi sill=1-nugget (da rivedere)
+    double c=sill;
+    double c0=nugget;
+
+    double range;
+
+    double max_range=ec.h.at(ec.h.size()-1);
+    double min_range=ec.h.at(1);
+    double best_mse = DBL_MAX;
+    double best_r = 0;
+    uint best_str =0;
+
+    vector<double> out(ec.cov.size()-1);
+    for(unsigned int i=0; i<out.size(); i++)
+        out.at(i)=1;
+
+
+    // CRITERIO DI SELEZIONE MIGLIOR FITTING : MSE
+
+    vector<double> mse(types.size());
+
+    // Inizializzo a 0 i mean square error per ciascuno type model (sferico, gaussiano. esponenziale)
+    for(uint i=0 ; i < mse.size() ; i++)
+        mse.at(i)=0;
+
+    for(unsigned int j=0; j<types.size();j++)
+    {
+        //SFERICO
+        if(types.at(j) == "Sph")
+        {
+            //cout<<"SFERICO"<<endl;
+            for(double r = min_range; r<max_range; r = r + max_range/100.0)
+            {
+                //cout<<"############"<<endl;
+                //cout<<"r = "<<r<<endl;
+                //cout<<"############"<<endl;
+               for(unsigned int i=1; i<ec.cov.size(); i++)
+               {
+                   if(ec.h.at(i)<=r && ec.h.at(i)>0)
+                       out.at(i-1) = variance_data  - ( c * ( (3 * ec.h.at(i)) / (2 * r) - 0.5 * pow(ec.h.at(i) / r , 3) ) + c0 );     //out[h <= range] <- c * ((3 * h[h <= range]) / (2 * range) - 1 / 2 * (h[h <= range] / range)^3)
+                   else
+                       out.at(i-1) =  c + c0;
+               }
+               double last_mse_j = mse.at(j);
+               mse.at(j) = 0;
+               int count = 0;
+
+               int countGT1 = 0;
+
+               for(unsigned int i=0; i<out.size(); i++)
+               {
+                   if(ec.cov.at(i+1)<=variance_data && countGT1<3)
+                   {
+                       count++;
+                       mse.at(j) += pow((out.at(i) - ec.cov.at(i+1)),2) * (ec.N.at(i+1) / pow((ec.h.at(i+1)),1));
+                       //cout<<" j "<<j<< " mse: "<<mse[j]<<" out: "<<out[i]<<" gamma: "<<ec.cov[i+1]<<" n: "<<ec.N[i+1]<<" h: "<<ec.h[i+1]<<endl;
+                   }
+                   else
+                       countGT1++;
+               }
+
+               //mse.at(j)=mse.at(j)/count;
+
+               mse.at(j)=mse.at(j);
+
+               if(best_mse > mse[j])
+               {
+                   best_mse=mse[j];
+                   //cout<<"SFERICO...BEST MSE for "<<j<<"..."<<best_mse<<"...con range = "<<r<<endl;
+                   best_r = r;
+                   best_str = j;
+               }
+               else
+                   mse[j] = last_mse_j;
+            }
+            // Visualizzare out
+            //cout<<"outSph"<<i<<": "<<out[i]<<endl;
+        }
+
+        //GAUSSIANO
+        if(types.at(j) == "Gau")
+        {
+            //cout<<"GAUSSIAN"<<endl;
+            for(double r = min_range; r<max_range; r = r + max_range/100.0)
+            {
+                //cout<<"############"<<endl;
+                //cout<<"r = "<<r<<endl;
+                //cout<<"############"<<endl;
+               for(unsigned int i=1; i<ec.cov.size(); i++)
+               {
+                   if(ec.h.at(i)<=r && ec.h.at(i)>0)
+                       out.at(i-1) = variance_data  - ( c * ( 1 - exp(-1*(pow(ec.h.at(i),2)/pow(r,2)))) + c0 );
+                   else
+                       out.at(i-1) =  c +c0 ;
+               }
+               double last_mse_j = mse.at(j);
+               mse.at(j) = 0;
+               int count = 0;
+
+               int countGT1 = 0;
+
+               for(unsigned int i=0; i<out.size(); i++)
+               {
+                   if(ec.cov.at(i+1)<=variance_data && countGT1<3)
+                   {
+                       count++;
+                       mse.at(j) += pow((out.at(i) - ec.cov.at(i+1)),2) * (ec.N.at(i+1) / pow((ec.h.at(i+1)),1));
+                       //cout<<" j "<<j<< " mse: "<<mse[j]<<" out: "<<out[i]<<" gamma: "<<ec.cov[i+1]<<" n: "<<ec.N[i+1]<<" h: "<<ec.h[i+1]<<endl;
+                   }
+                   else
+                       countGT1++;
+               }
+
+               mse.at(j)=mse.at(j);
+
+               //cout<<"prima dell'if..."<<best_mse<<"..."<<mse.at(j)<<"..."<<count<<endl;
+               if(best_mse > mse.at(j))
+               {
+                   best_mse=mse.at(j);
+                   //cout<<"GAUSSIANO...BEST MSE for "<<j<<"..."<<best_mse<<"...con range = "<<r<<endl;
+                   best_r = r;
+                   best_str = j;
+               }
+               else
+                   mse.at(j) = last_mse_j;
+            }
+            // Visualizzare out
+            //cout<<"outSph"<<i<<": "<<out[i]<<endl;
+        }
+
+        //EXPONENZIALE
+        if(types.at(j) == "Exp")
+        {
+            //cout<<"EXPONENTIAL"<<endl;
+            for(double r = min_range; r<max_range; r = r + max_range/100.0)
+            {
+                //cout<<"############"<<endl;
+                //cout<<"r = "<<r<<endl;
+                //cout<<"############"<<endl;
+                for(unsigned int i=1; i<ec.cov.size(); i++)
+               {
+                   if(ec.h.at(i)<=r && ec.h.at(i)>0)
+                       out.at(i-1) = variance_data  - ( c * ( 1 - exp(-(ec.h.at(i)/r))) + c0);
+                   else
+                       out.at(i-1) =  c+c0;
+               }
+               double last_mse_j = mse.at(j);
+               mse.at(j) = 0;
+               int count = 0;
+
+               int countGT1 = 0;
+
+               for(unsigned int i=0; i<out.size(); i++)
+               {
+                   if(ec.cov.at(i+1)<=variance_data && countGT1<3)
+                   {
+                       count++;
+                       mse.at(j) += pow((out.at(i) - ec.cov.at(i+1)),2) * (ec.N.at(i+1) / pow((ec.h.at(i+1)),1));
+                       //cout<<" j "<<j<< " mse: "<<mse[j]<<" out: "<<out[i]<<" gamma: "<<ec.cov[i+1]<<" n: "<<ec.N[i+1]<<" h: "<<ec.h[i+1]<<endl;
+                   }
+                   else
+                       countGT1++;
+               }
+
+               //cout<<"prima dell'if..."<<best_mse<<"..."<<mse.at(j)<<"..."<<count<<endl;
+               if(best_mse > mse[j])
+               {
+                   best_mse=mse[j];
+                   //cout<<"ESPONENZIALE...BEST MSE for "<<j<<"..."<<best_mse<<"... con range = "<<r<<endl;
+                   best_r = r;
+                   best_str = j;
+               }
+               else
+                   mse[j] = last_mse_j;
+            }
+            // Visualizzare out
+            //cout<<"outSph"<<i<<": "<<out[i]<<endl;
+        }
+    }
+
+    res.sill = sill;
+    res.type = types.at(best_str);
+    res.range = best_r;
+    res.nugget = nugget;
+
+    cout<<endl;
+    cout<<"#####################################"<<endl;
+    cout<<"###### FITTED COVARIANCE MODEL ######"<<endl;
+    cout<<"#####################################"<<endl;
+    cout<<"Model Type: "<<res.type<<endl;
+    cout<<"Sill: "<<res.sill<<endl;
+    cout<<"Nugget: "<<res.nugget<<endl;
+    cout<<"Range: "<<res.range<<endl;
+    cout<<"####################################"<<endl;
+    cout<<"####################################"<<endl;
+    cout<<endl;
+
+    return res;
+}
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+
+
+
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+GEOSTATS_INLINE
+double fit_covariance_at_h(const exp_covar &ec , double h)
+{
+    double cov_at_h;
+    for(uint i=0; i< (ec.N.size()-1); i++)
+    {
+        if(ec.h.at(i)<h & ec.h.at(i+1)>h)
+        {
+            cov_at_h= ec.cov.at(i) + ( ( ( ec.cov.at(i+1) - ec.cov.at(i) ) / (ec.h.at(i+1) - ec.h.at(i) ) ) * (h - ec.h.at(i) ) );
+            //cout<<"cov_at_h= "<<cov_at_h<<"   at h "<<h<<endl;
+            //cout<<"ec.cov.at(i) = "<<ec.cov.at(i)<<endl;
+            //cout<<"ec.cov.at(i+1) = "<<ec.cov.at(i+1)<<endl;
+            //cout<<"ec.h.at(i) = "<<ec.h.at(i)<<endl;
+            //cout<<"ec.h.at(i+1) = "<<ec.h.at(i+1)<<endl;
+        }
+    }
+    return cov_at_h;
+}
 
 GEOSTATS_INLINE
 double give_gamma_from_lag(const variogram & v, const double & h)

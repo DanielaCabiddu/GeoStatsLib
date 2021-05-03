@@ -6,6 +6,8 @@
 #include <cinolib/profiler.h>
 #endif
 
+#include <pcl/kdtree/impl/kdtree_flann.hpp>
+
 #include <iostream>
 #include <map>
 
@@ -527,7 +529,7 @@ double OK_combiner(mat C, mat Ci, vec D, const pcl::PointCloud<pcl::PointXYZI> &
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#ifdef GEOSTATS_USES_ARMADILLO
+#ifdef GEOSTATSLIB_USES_ARMADILLO
 
 GEOSTATS_INLINE
 double OK_variance(const vec &pesi, const vec &D)
@@ -545,47 +547,6 @@ double OK_variance(const vec &pesi, const vec &D)
 }
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-
-#endif
-
-//::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-
-#ifdef GEOSTATS_USES_PCL
-
-GEOSTATS_INLINE
-pcl::PointCloud<pcl::PointXYZI>::Ptr kdtree_XYZI(const pcl::KdTreeFLANN<pcl::PointXYZI> &kdtree, pcl::PointCloud<pcl::PointXYZI>::Ptr cloud, int K, const pcl::PointXYZI &center_OK)
-{
-    std::vector<int> pointIdxNKNSearch(K);
-    std::vector<float> pointNKNSquaredDistance(K);
-
-    /*    std::cout << "K nearest neighbor search at (" << center_OK.x
-                    << " " << center_OK.y
-                    << " " << center_OK.z
-                    << ") with K=" << K << std::endl;*/
-    pcl::PointCloud<pcl::PointXYZI>::Ptr near(new pcl::PointCloud<pcl::PointXYZI>);
-
-    if (kdtree.nearestKSearch(center_OK, K, pointIdxNKNSearch, pointNKNSquaredDistance) > 0)
-    {
-        for (size_t i = 0; i < pointIdxNKNSearch.size(); ++i)
-            near->push_back(cloud->points[pointIdxNKNSearch[i]]);
-    }
-
-    return near;
-}
-
-//::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-
-GEOSTATS_INLINE
-double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1)
-{
-    // Point P1 = N1.location();
-    double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2));
-
-    return h;
-}
-
-#endif
-
 
 GEOSTATS_INLINE
 vec solveTria(mat C, vec D, int neq)
@@ -717,6 +678,46 @@ vec solveTria(mat C, vec D, int neq)
     }
     return s;
 }
+
+#endif
+
+//::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+#ifdef GEOSTATSLIB_USES_PCL
+
+GEOSTATS_INLINE
+pcl::PointCloud<pcl::PointXYZI>::Ptr kdtree_XYZI(const pcl::KdTreeFLANN<pcl::PointXYZI> &kdtree, pcl::PointCloud<pcl::PointXYZI>::Ptr cloud, int K, const pcl::PointXYZI &center_OK)
+{
+    std::vector<int> pointIdxNKNSearch(K);
+    std::vector<float> pointNKNSquaredDistance(K);
+
+    /*    std::cout << "K nearest neighbor search at (" << center_OK.x
+                    << " " << center_OK.y
+                    << " " << center_OK.z
+                    << ") with K=" << K << std::endl;*/
+    pcl::PointCloud<pcl::PointXYZI>::Ptr near(new pcl::PointCloud<pcl::PointXYZI>);
+
+    if (kdtree.nearestKSearch(center_OK, K, pointIdxNKNSearch, pointNKNSquaredDistance) > 0)
+    {
+        for (size_t i = 0; i < pointIdxNKNSearch.size(); ++i)
+            near->push_back(cloud->points[pointIdxNKNSearch[i]]);
+    }
+
+    return near;
+}
+
+//::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+GEOSTATS_INLINE
+double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1)
+{
+    // Point P1 = N1.location();
+    double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2));
+
+    return h;
+}
+
+#endif
 
 
 
