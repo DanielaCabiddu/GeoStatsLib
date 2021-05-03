@@ -2,8 +2,9 @@
 
 #include "../geostats_inline.h"
 
-#ifdef GEOSTATS_USES_CINOLIB
+#ifdef GEOSTATSLIB_USES_CINOLIB
 #include <cinolib/profiler.h>
+#include <cinolib/meshes/abstract_mesh.h>
 #endif
 
 #include <pcl/kdtree/impl/kdtree_flann.hpp>
@@ -12,6 +13,8 @@
 #include <map>
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+#ifdef GEOSTATSLIB_USES_CINOLIB
 
 template<class M, // mesh attributes
          class V, // vert attributes
@@ -48,10 +51,8 @@ SGSResults parallel_sgs(const cinolib::AbstractMesh<M, V, E, P> &mesh,
 
 #else
 
-#ifdef GEOSTATS_USES_CINOLIB
     cinolib::Profiler profiler;
     profiler.push("PARALLEL SGS");
-#endif
 
     srand(time(nullptr));
 
@@ -151,18 +152,18 @@ SGSResults parallel_sgs(const cinolib::AbstractMesh<M, V, E, P> &mesh,
 
     std::cout << std::endl;
     
-#ifdef GEOSTATS_USES_CINOLIB
     profiler.pop("PARALLEL SGS");
-#endif
 
     return sgs_results;
 
 #endif
 }
+#endif
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO)
+#if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO) && defined (GEOSTATSLIB_USES_CINOLIB)
+
 
 template<class M, // mesh attributes
          class V, // vert attributes
