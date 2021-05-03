@@ -37,6 +37,12 @@ exp_variog experimental_variogram(const vector<double> & values,
                                       const vector<double> & coord_x,
                                       const vector<double> & coord_y,
                                       const vector<double> & coord_z);
+                                      
+exp_variog experimental_variogram_memory_optimization(const vector<double> & values,
+                                  const vector<double> & coord_x,
+                                  const vector<double> & coord_y,
+                                  const vector<double> & coord_z,
+                                  const uint n_points);
 
 exp_variog experimental_variogram_with_variable_lag(const vector<double> & values,
                                                     const vector<double> & coord_x,

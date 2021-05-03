@@ -187,6 +187,210 @@ exp_variog experimental_variogram(const vector<double> & values,
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 
 GEOSTATS_INLINE
+exp_variog experimental_variogram_memory_optimization(const vector<double> & values,
+                                  const vector<double> & coord_x,
+                                  const vector<double> & coord_y,
+                                  const vector<double> & coord_z,
+                                  const uint n_points)
+{
+
+
+    exp_variog ev;
+
+//    const unsigned int dim_dati = values.size();
+
+//    vector<double> mat_variog (dim_dati*dim_dati);
+//    vector<double> mat_distance (dim_dati*dim_dati);
+
+//    uint dim = values.size()*(values.size()-1)/2;
+
+//    vector<double> variog(dim);
+//    vector<double> dist(dim);
+
+    //cout<<"grandezza matrice: "<<values.size()<<endl;
+
+    double min_dist =  DBL_MAX;
+    double max_dist = -DBL_MAX;
+
+//    int count=0;
+    for(unsigned int i = 0; i < values.size(); i++)
+    {
+        for(unsigned int j = i+1; j < values.size(); j++)
+        {
+            //mat_variog[i*dim_dati+j]=
+//            double mv = (values[i]-values[j])*(values[i]-values[j])/2;
+
+            //mat_distance[i*dim_dati+j]=
+            double md = sqrt((coord_x[i]-coord_x[j])*(coord_x[i]-coord_x[j])+
+                                            (coord_y[i]-coord_y[j])*(coord_y[i]-coord_y[j]) +
+                                            (coord_z[i]-coord_z[j])*(coord_z[i]-coord_z[j]));
+
+            if(md<1) md=0;
+            //se la distanza tra due punti è inferiore a 1 metro allora
+            //i punti sono considerati a distanza 0
+
+//            if(mv<0.0001) mv=0.0001;
+
+            if (md < min_dist) min_dist = md;
+            if (md > max_dist) max_dist = md;
+
+//            if(i<j)
+//            {
+//                variog[count]=mv;
+//                dist[count]=md;
+//                count+=1;
+//            }
+        }
+    }
+
+
+    // VISUALIZZAZIONE MATRICI DELLE DISTANZE E DI COVARIANZA//
+    /*
+ cout<<endl;
+ cout<<"#############################"<<endl;
+ cout<<"DISTANZE TRA COPPIE DI PUNTI "<<dist.size()<<endl;
+ cout<<"#############################"<<endl;
+ for(unsigned int i = 0; i < dist.size(); i++)
+ {cout<<dist[i]<<" , ";}
+ cout<<endl;
+ cout<<endl;
+ cout<<"###########################################"<<endl;
+ cout<<"COVARIANZA/VARIOGRAMMA TRA COPPIE DI PUNTI "<< variog.size()<<endl;
+ cout<<"###########################################"<<endl;
+ for(unsigned int i = 0; i < variog.size(); i++)
+ {cout<<variog[i]<<" , ";}
+ cout<<endl;
+
+// per comunicare con R devo stare attenta agli e-005, che ho risolto mettendo dei threshold
+
+ cout<<endl;
+ cout<<"########"<<endl;
+ cout<<" Gamma"<<endl;
+ cout<<"########"<<endl;
+ for(unsigned int i = 0; i < values.size(); i++)
+ {
+     for(unsigned int j = 0; j < values.size(); j++)
+     {
+         if(j==0) cout<<endl;
+         cout<<mat_variog[i][j]<<"  ";
+     }
+ }
+ cout<<endl;
+ cout<<endl;
+ cout<<"########"<<endl;
+ cout<<"Distance"<<endl;
+ cout<<"########"<<endl;
+ for(unsigned int i = 0; i < values.size(); i++)
+ {
+     for(unsigned int j = 0; j < values.size(); j++)
+     {
+         if(j==0) cout<<endl;
+         cout<<mat_distance[i][j]<<"  ";
+     }
+ }
+ cout<<endl;
+*/
+
+
+    // VARIOGRAMMA SPERIMENTALE
+
+    // raggruppiamo i punti sul variogramma in modo da avere 15 punti (distanza;gamma)
+
+    double tolerance = ((max_dist - min_dist) / (n_points-1))/2;
+
+    std::cout << "Tolerance: " << tolerance << std::endl;
+
+    //cout<<"tolerance: "<<tolerance<<endl;
+    //se tolerance fosse diverso man mano che le distanze aumentano
+    //diventerebbe un vettore lungo 15-1
+
+//    vector<double> seq(16);
+    ev.h.resize(n_points+1);
+    ev.h[0]=0;
+
+    for(unsigned int j = 1; j < ev.h.size(); j++)
+    {
+        ev.h[j]=ev.h[j-1]+2*tolerance;
+        //cout<<"SEQ: "<<seq[j]<<endl;
+    }
+
+//    vector<double> e_variog_discretized(15);
+//    vector<uint> N_h(15);
+    ev.N.resize(n_points, 0.0);
+    ev.gamma.resize(n_points);
+
+    cout<<endl;
+
+//#pragma omp parallel for
+//    for(unsigned int j = 1; j < ev.h.size(); j++)
+//    {
+//        vector<double> variog_discretized;
+    std::vector<double> sum (ev.h.size(), 0.0);
+//        ev.N[j-1]=0;
+
+//        for(unsigned int i = 0; i < dim/*dist.size()*/; i++)
+    for(unsigned int row = 0; row < values.size(); row++)
+    {
+        if (row % 5000 == 0)
+            std::cout << "Processing row " << row << "\\" << values.size() <<std::endl;
+
+        for(unsigned int col = row+1; col < values.size(); col++)
+        {
+            double md = sqrt((coord_x[row]-coord_x[col])*(coord_x[row]-coord_x[col])+
+                             (coord_y[row]-coord_y[col])*(coord_y[row]-coord_y[col]) +
+                             (coord_z[row]-coord_z[col])*(coord_z[row]-coord_z[col]));
+
+            if(md<1) md=0;
+
+            for(unsigned int j = 1; j < ev.h.size(); j++)
+            {
+                if(/*dist[i]*/md >= (ev.h[j-1]-tolerance) && /*dist[i]*/md < (ev.h[j]-tolerance))
+                {
+                    //cout<<"variog  "<<i<<"  "<<variog[i]<<" ; "<<endl;
+                    ev.N[j-1]+=1;
+
+                    double mv = (values[row]-values[col])*(values[row]-values[col])/2;
+                    if(mv<0.0001) mv=0.0001;
+
+                    sum.at(j-1) += mv;
+
+//                    variog_discretized.push_back(/*variog[i]*/mv);
+                }
+            }
+        }
+    }
+
+    cout<<endl;
+
+    cout<<"####################################"<<endl;
+    cout<<"###### EXPERIMENTAL VARIOGRAM ######"<<endl;
+    cout<<"####################################"<<endl;
+
+    for(unsigned int j = 1; j < ev.h.size(); j++)
+    {
+        //e_variog_discretized[j-1] = mean(variog_discretized);
+        if (ev.N[j-1]>0)
+            ev.gamma[j-1] = sum.at(j-1) / ev.N[j-1];
+        else
+            ev.gamma[j-1]=0;
+
+    //        std::vector<double>().swap(variog_discretized);
+
+        cout<<ev.N[j-1] <<" ; "<<ev.h[j-1]<<" ; "<<ev.gamma[j-1]<<endl;
+    }
+
+    cout<<"####################################"<<endl;
+    cout<<"####################################"<<endl;
+    cout<<endl;
+
+    return ev;
+}
+
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+
+GEOSTATS_INLINE
 exp_variog clean_experimental_variogram (const exp_variog &ev)
 {
     double c=0, b=0;
