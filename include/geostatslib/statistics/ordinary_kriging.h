@@ -23,15 +23,6 @@ typedef struct
 }
 InputData;
 
-typedef struct
-{
-    std::vector<double> estimates;
-    std::vector<double> uncertainties;
-}
-SGSResults;
-
-
-
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 #if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO)

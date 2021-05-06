@@ -179,8 +179,8 @@ void ordinari_kriging(const uint n_centers,
 
                 count++;
 
-                if (count % 50000 == 0)
-                    cout << "Simulated nodes :" << count << " PROCESS: " << tid << " Actual mean: " << mean/count <<endl;
+//                if (count % 50000 == 0)
+//                    cout << "Simulated nodes :" << count << " PROCESS: " << tid << " Actual mean: " << mean/count <<endl;
             }
             else //all data
             {
