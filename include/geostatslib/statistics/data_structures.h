@@ -32,7 +32,7 @@ public:
     			     const double P2x, const double P2y, const double P2z) const
     {
         double e = 2.71828182846f;
-        double h = sqrt(pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2));
+        double h = sqrt( pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2) );
         double a = v.range;
         double c = v.sill;
         double c0 = v.nugget;
@@ -61,9 +61,9 @@ public:
         case variogram_type::EXPONENTIAL:
         {
             double cov = 0.0;
-            double esp = - (1*h / a);
-            cov =  1 - pow(e, esp);
-            return c * cov + c0;
+            double esp = - (3*abs(h) / a);
+            cov =  pow(e, esp);
+            return c * cov;
             break;
         }
         case variogram_type::GAUSSIAN:
@@ -197,8 +197,8 @@ public:
         case variogram_type::EXPONENTIAL:
         {
             double cov = 0.0;
-            double esp = - (h / a);
-            cov =   c*pow(e, esp);
+            double esp = - (3*h / a);
+            cov =   c * exp(esp);
             if(h==0) return c0+cov;
             return (cov);
             break;
@@ -207,7 +207,7 @@ public:
         {
             double cov = 0.0;
             double esp = -1.0 * (pow(h, 2) / pow( a, 2));
-            cov =  c*pow(e, esp);
+            cov =  c * exp(esp) ;
             if(h==0) return c0+cov;
             return (cov);
 
