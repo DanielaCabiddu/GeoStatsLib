@@ -635,8 +635,10 @@ exp_variog experimental_variogram_with_variable_lag(const vector<double> & value
 
     vector<double> seq(16);
     seq[0]=0;
+    seq[15]=* max_element(dist.begin(),dist.end());
+    cout<<"seq[15]"<<seq[15]<<endl;
 
-    for(unsigned int j = 1; j < seq.size(); j++)
+    for(unsigned int j = 1; j < (seq.size()-1); j++)
     {
         seq[j]=seq[j-1]+ tol[j-1] + tol[j];
 
@@ -661,17 +663,27 @@ exp_variog experimental_variogram_with_variable_lag(const vector<double> & value
 
         for(unsigned int i = 0; i < dist.size(); i++)
         {
-
-            if(dist[i] >= (seq[j-1]-tol[j-1]) & dist[i] < (seq[j-1]+tol[j-1]))
+            if(j==seq.size()-1)
             {
-                //cout<<"variog  "<<i<<"  "<<variog[i]<<" ; "<<endl;
-                N_h[j-1]+=1;
-                variog_discretized.push_back(variog[i]);
-                //per accellerare potrei pensare poi di togliere da dist tutte
-                //le distanze per cui entra in questo if perchè poi nei giri dopo
-                //non servono più e questo aumenterebbe notevolmente la velocità
-                //di esecuzione
+                //cout<<"dist  "<<i<<"  "<<dist[i]<<" ; "<<endl;
+                if(dist[i] >= (seq[j-1]-tol[j-1]) & dist[i] <= seq.at(seq.size()-1))
+                {
+                    //cout<<"Da "<<(seq[j-1]-tol[j-1])<<" a "<<(seq[j-1]+tol[j-1])<<endl;
+                    N_h[j-1]+=1;
+                    variog_discretized.push_back(variog[i]);
+                }
             }
+
+            else
+            {
+                if(dist[i] >= (seq[j-1]-tol[j-1]) & dist[i] < (seq[j-1]+tol[j-1]))
+                {
+                    //cout<<"Da "<<(seq[j-1]-tol[j-1])<<" a "<<(seq[j-1]+tol[j-1])<<endl;
+                    N_h[j-1]+=1;
+                    variog_discretized.push_back(variog[i]);
+                }
+            }
+
         }
 
         if (variog_discretized.size()>0)
@@ -691,6 +703,7 @@ exp_variog experimental_variogram_with_variable_lag(const vector<double> & value
 
     return ev;
 }
+
 
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
