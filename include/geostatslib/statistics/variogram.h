@@ -70,7 +70,7 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
                                               uint  n_directions,
                                               const double & degree_step, const double & degree_tolerance);
 
-exp_variog clean_experimental_variogram (const exp_variog &ev);
+exp_variog clean_experimental_variogram (const exp_variog &ev, const uint min_npoints);
 
 variogram fit_variogram(const exp_variog & ev);
 

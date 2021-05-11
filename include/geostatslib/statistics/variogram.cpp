@@ -502,7 +502,7 @@ exp_variog experimental_variogram_memory_optimization(const vector<double> & val
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 
 GEOSTATS_INLINE
-exp_variog clean_experimental_variogram (const exp_variog &ev)
+exp_variog clean_experimental_variogram (const exp_variog &ev, const uint min_npoints)
 {
     double c=0, b=0;
     uint ntot=0;
@@ -521,7 +521,7 @@ exp_variog clean_experimental_variogram (const exp_variog &ev)
         {
             ntot = ntot + ev.N[l];
 
-            if(ntot<20)
+            if(ntot<min_npoints)
             {
                 c = c + ev.gamma[l]*ev.N[l];
                 b = b + ev.h[l]*ev.N[l];
