@@ -29,7 +29,7 @@ public:
     covariance(Variogram vario) { v = vario; }
 
     inline double operator()(const double P1x, const double P1y, const double P1z,
-    			     const double P2x, const double P2y, const double P2z) const
+                             const double P2x, const double P2y, const double P2z) const
     {
         double e = 2.71828182846f;
         double h = sqrt( pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2) );
@@ -49,12 +49,14 @@ public:
             if(h<a)
             {
                 double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
-                cov = esp;
+                cov = 1-esp;
             }
             else
-                cov = 1.0;
-
-            return c * cov + c0;
+                cov = 0;
+            if(h==0.0)
+                return c * cov + c0 ;
+            else
+                return c * cov;
 
             break;
         }
@@ -62,8 +64,11 @@ public:
         {
             double cov = 0.0;
             double esp = - (3*abs(h) / a);
-            cov =  pow(e, esp);
-            return c * cov;
+            cov =  exp(esp);
+            if(h == 0)
+                return c * cov;
+            else
+                return c * cov + c0;
             break;
         }
         case variogram_type::GAUSSIAN:
@@ -72,7 +77,7 @@ public:
             double esp = - 1*(pow(h, 2) / pow( a, 2));
 
             cov =  1 - pow(e, esp);
-        //    cov = 1 - exp(esp);
+            //    cov = 1 - exp(esp);
             return c * cov + c0;
 
             break;
@@ -99,7 +104,7 @@ public:
     inline double operator()(double h) const
     {
         double e = 2.71828182846f;
-      //  double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2) + pow(P1.z - P2.z, 2));
+        //  double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2) + pow(P1.z - P2.z, 2));
         double a = v.range;
         double c = v.sill;
         double c0 = v.nugget;
@@ -139,7 +144,7 @@ public:
             double esp = - 1*(pow(h, 2) / pow( a, 2));
 
             cov =  1 - pow(e, esp);
-        //    cov = 1 - exp(esp);
+            //    cov = 1 - exp(esp);
             return c * cov + c0;
 
             break;
@@ -165,7 +170,7 @@ public:
 
 
     inline double getCov (const double P1x, const double P1y, const double P1z,
-    			  const double P2x, const double P2y, const double P2z) const
+                          const double P2x, const double P2y, const double P2z) const
     {
         double e = 2.71828182846f;
         double h = sqrt(pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2));
@@ -185,14 +190,17 @@ public:
             if(h<a)
             {
                 double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
-                cov = esp;
+                cov = 1-esp;
             }
             else
-                cov = c+c0;
-
-            return (c+c0)-(c * cov + c0);
+                cov = 0;
+            if(h==0.0)
+                return c * cov + c0 ;
+            else
+                return c * cov;
 
             break;
+
         }
         case variogram_type::EXPONENTIAL:
         {

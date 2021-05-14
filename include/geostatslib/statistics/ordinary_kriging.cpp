@@ -164,8 +164,15 @@ void ordinary_kriging(const uint n_centers,
                 mean += center_OK->intensity;
             }
             else {
-                center_OK->intensity = (-999);
-                cerr<<"SINGULAR COVARIANCE MATRIX";
+                center_OK->intensity = (OK_mean);
+                cerr<<"SINGULAR COVARIANCE MATRIX"<<endl;
+                cerr << det(C) << endl << C <<endl;
+                for (const pcl::PointXYZI &p : *near )
+                {
+                    cout << std::fixed << std::setprecision(8) << p.x<<" "<<p.y<<" "<<p.intensity<<endl;
+
+                }
+                cout << std::fixed << std::setprecision(8)<< center_OK->x<<" "<<center_OK->y<<" "<<center_OK->intensity<<endl;
                 exit(1);
 
             }
