@@ -54,7 +54,7 @@ void ordinary_kriging(const uint n_centers,
     if (inputData->points.size() > 0)
         kdtree->setInputCloud(inputData);
 
-#pragma omp parallel for
+//#pragma omp parallel for
     for (uint i = 0; i < centerIndex.size(); i++)
     {
         pcl::PointXYZI *center_OK = &krigCenter.at(centerIndex.at(i));
@@ -101,7 +101,7 @@ void ordinary_kriging(const uint n_centers,
                 if(near->size() >0){
                     C = build_C(*near, covar);  //COVARIANCE MATRIX samples to samples
 
-                    if (abs(det(C)) > 1e-10)
+                     if (abs(det(C)) > 1e-10)
                     {
 
                         D = build_D(*near, *center_OK, covar);  //COVARIANCE VECTOR samples to point to be estimate
@@ -135,9 +135,9 @@ void ordinary_kriging(const uint n_centers,
                         }
                         else
                         {
-                            Ci = pinv(C); //,0.01); //pseudoinverse if det is close to 0
-
-                            pesi = Ci * D;
+                          //  Ci = pinv(C); //,0.01); //pseudoinverse if det is close to 0
+                            pesi= solve(C,D);
+                          //  pesi = Ci * D;
                             OK_mean = OK_combiner(pesi, *near);
                             OK_var = OK_variance(pesi, D);
                             isSingular = true;
