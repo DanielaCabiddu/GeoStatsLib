@@ -487,7 +487,7 @@ GEOSTATS_INLINE
 double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1)
 {
     // Point P1 = N1.location();
-    double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2));
+    double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2) + pow(P1.z - P2.z, 2));
 
     return h;
 }

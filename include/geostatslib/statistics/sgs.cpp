@@ -381,14 +381,13 @@ void singlesGs(const uint n_centers,
                     }
                     else
                     {
-                        Ci = pinv(C); //,0.01);
+                        //Ci = pinv(C); //,0.01);
 
-                        pesi = Ci * D;
+                        pesi = solve( C, D );
                         OK_mean = OK_combiner(pesi, *near);
                         OK_var = OK_variance(pesi, D);
                         isSingular = false;
-                        if(OK_mean >100)
-                            cerr<<" te  "<<OK_mean<<endl;
+
                     }
                 }
 

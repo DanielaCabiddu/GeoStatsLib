@@ -51,7 +51,7 @@ template<class M, // mesh attributes
                   const cinolib::AbstractMesh<M, V, E, P> &mesh,
                   pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
                   covariance covar,
-                  bool all_data = false, uint n_input_data = 10, uint n_simulated_data=6);
+                  bool all_data = false, uint n_input_data = 10, uint n_simulated_data=4);
 
 #endif
 
