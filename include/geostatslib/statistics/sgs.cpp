@@ -206,9 +206,12 @@ void singlesGs(const uint n_centers,
 
     int tid = omp_get_thread_num();
 
-    for (uint i = 0; i < centerIndex.size(); i++)
+    ofstream outdata;
+    outdata.open("output"+to_string(tid)+".dat");
+
+    for (uint cid = 0; cid < centerIndex.size(); cid++)
     {
-        pcl::PointXYZI *center_OK = &krigCenter.at(centerIndex.at(i));
+        pcl::PointXYZI *center_OK = &krigCenter.at(centerIndex.at(cid));
 
         double OK_mean = 0.0;
         double OK_var = 0.0;
@@ -273,8 +276,8 @@ void singlesGs(const uint n_centers,
                     std::queue<uint> pids_to_be_visited;
                     std::set<uint> added;
 
-                    pids_to_be_visited.push(centerIndex.at(i));
-                    added.insert(centerIndex.at(i));
+                    pids_to_be_visited.push(centerIndex.at(cid));
+                    added.insert(centerIndex.at(cid));
                     int counter = 0;
 
 
@@ -329,9 +332,9 @@ void singlesGs(const uint n_centers,
 
             }
 
-            for(int i=0; i<near->size();i++)
+            for(int i=near->size()-1; i>0;i--)
             {
-                if( dist(*center_OK, near->at(i)) > covar.v.range ){
+                if( dist(*center_OK, near->at(i)) > 1.5*covar.v.range ){
                     near->erase(near->begin() + i);
                 }
             }
@@ -350,11 +353,10 @@ void singlesGs(const uint n_centers,
                     //pesi = solve( trimatu(C), D );
                     //Ci= inv(C);
                     pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
-                   // pesi = Ci * D;
+                    // pesi = Ci * D;
                     OK_mean = OK_combiner(pesi, *near);
                     OK_var = OK_variance(pesi, D);
-                    if(OK_mean >100)
-                        cerr<<OK_mean<<" det C "<<det(C)<< endl;
+
 
                     isSingular = false;
 
@@ -381,11 +383,160 @@ void singlesGs(const uint n_centers,
                     }
                     else
                     {
-                        //Ci = pinv(C); //,0.01);
+#ifdef USEPCA
+                        double threshold = 0.1;
+                        std::vector<uint> valid_variables;
+                        mat covC = cov(C);
+                        vec eigval;
+                        mat eigvec;
 
-                        pesi = solve( C, D );
-                        OK_mean = OK_combiner(pesi, *near);
+                        eig_sym(eigval, eigvec, covC);
+
+                        mat diagonal = diagmat(eigval);
+
+                        mat e = eigvec * diagonal;
+
+                        //    cout << coeff << endl;
+                        //    cout << score << endl;
+                        //    cout << latent << endl;
+                        //    cout << tsquared << endl;
+                        //cout << eigval << endl;
+                        //    cout << eigvec << endl;
+                        //cout << e <<endl;
+
+
+                        while(true)
+                        {
+                            valid_variables.clear();
+                            //    cout<<"cleared "<<threshold<<endl;
+                            for (int i = e.n_rows-1; i>=1;i--){
+                                double min_dist = DBL_MAX;
+                                for (int j = i-1; j>=0; j--){
+                                    double p1_1 = e(i,e.n_cols-1);
+                                    double p1_2 = e(i,e.n_cols-2);
+                                    double p1_3 = e(i,e.n_cols-3);
+                                    double p2_1 = e(j,e.n_cols-1);
+                                    double p2_2 = e(j,e.n_cols-2);
+                                    double p2_3 = e(j,e.n_cols-3);
+
+                                    double dist = sqrt(pow(p1_1-p2_1,2) + pow(p1_2-p2_2,2) + pow(p1_3-p2_3,2));
+                                    if(dist < min_dist)
+                                        min_dist = dist;
+
+
+
+                                }
+                                if((min_dist > threshold)){
+                                    valid_variables.insert(valid_variables.begin(), i);
+                                    // cout<<min_dist<<" added"<<endl;
+                                }
+                            }
+                            if(valid_variables.size() > 2)
+                                break;
+                            else
+                                threshold = threshold * 0.5;
+
+                        }
+
+
+
+                        mat newC = zeros(valid_variables.size(),valid_variables.size());
+                        vec newD = zeros(valid_variables.size());
+
+
+
+                        pcl::PointCloud<pcl::PointXYZI>::Ptr newNear(new pcl::PointCloud<pcl::PointXYZI>);
+                        for (uint i = 0; i < valid_variables.size(); i++)
+                        {
+                            try {
+                                if(valid_variables.at(i) < near->size())
+                                    newNear->push_back(near->at(valid_variables.at(i)));
+
+                            } catch (...) {
+                                cout <<  valid_variables.at(i) << endl;
+                            }
+
+                            try{
+                                newD.at(i) = D(valid_variables.at(i));
+                            }
+                            catch(...)
+                            {
+                                cout<<"**** "<<i<<" "<< valid_variables.at(i) << " "<< newD.size()<<endl;
+                            }
+
+                            for(uint j = 0; j < valid_variables.size(); j++){
+                                try{
+                                    newC.at(i,j) = C(valid_variables.at(i),valid_variables.at(j));
+                                }
+                                catch(...)
+                                {
+                                    cout << i << " "<< j << endl << " - " << valid_variables.at(i) << endl << " * " << C.n_rows << endl;
+                                }
+                            }
+                        }
+
+
+                        //                        if(fabs(det(newC))<0.000001){
+                        //                            cout<<"SINGOLARE DOPO PCA "<< endl << det(newC)<<" "<<newC.n_rows<<endl<<det(C)<<endl;
+                        //                            cout<<"C"<<endl<<newC<<endl<<"D"<<endl<<newD<<endl;
+                        //                            cerr<<"*************"<<endl;
+                        //                            cout << eigval << endl;
+                        //                            cout << eigvec << endl;
+
+                        //                            cerr<<"------"<<endl;
+                        //                            cerr<<threshold<<endl;
+                        //                            //exit(-999);
+                        //                        }
+
+
+
+                        try{
+                            pesi = solve( newC, newD );
+
+
+                        }
+                        catch(...)
+                        {
+                            outdata<<"Exception "<<newC<<endl<<"newd "<<newD<<endl;
+                            outdata.close();
+                            exit(-255);
+                        }
+#else
+                        if(!solve(pesi,C,D,solve_opts::refine))
+                        {
+                            cerr<<"Could not solve linear system"<<endl;
+
+                        }
+#endif
+
+                        outdata << std::fixed<<setprecision(9)<<"#####"<< endl << center_OK->_PointXYZI::x << " " << center_OK->_PointXYZI::y<< " " <<center_OK->_PointXYZI::z << endl;
+
+                        outdata <<"***** pesi"<< endl << pesi << endl;
+
+
+                        try{
+#ifdef USEPCA
+                            OK_mean = OK_combiner(pesi, *newNear);
+#else
+                            OK_mean = OK_combiner(pesi, *near);
+#endif
+                        }
+                        catch(...)
+                        {
+                            outdata<<"Exception in OK_combiner "<<pesi.size()<<" "<<endl;
+                            outdata.close();
+                            exit(9999);
+                        }
+
+                        if(isnan(OK_mean) ){
+                            cout<< pesi <<endl;
+                            exit(999);
+                        }
+#ifdef USEPCA
+                        OK_var = OK_variance(pesi, newD);
+#else
                         OK_var = OK_variance(pesi, D);
+#endif
                         isSingular = false;
 
                     }
@@ -414,14 +565,13 @@ void singlesGs(const uint n_centers,
                 //                    value=(distribution(g));
                 //                }
                 center_OK->intensity = OK_mean + (value *  sqrt(OK_var));
-                if(center_OK->intensity >100)
-                    cerr<< OK_mean <<" "<< center_OK->intensity << endl;
+
                 mean += center_OK->intensity;
             }
             else {
                 center_OK->intensity = (-DBL_MAX);
             }
-            alreadySim.insert(std::pair<uint, pcl::PointXYZI>(centerIndex.at(i), *center_OK));
+            alreadySim.insert(std::pair<uint, pcl::PointXYZI>(centerIndex.at(cid), *center_OK));
             count++;
 
             if (count % 50000 == 0)
