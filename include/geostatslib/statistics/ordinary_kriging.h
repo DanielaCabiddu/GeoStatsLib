@@ -34,6 +34,14 @@ InputData;
                   covariance covar,
                   bool all_data = false, uint n_input_data = 10);
 
+  void ordinary_kriging(const uint n_centers,
+                  std::vector<pcl::PointXYZI> &krigCenter,
+                  pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
+                  covariance covar,
+                        std::vector<double> &variance,
+                  bool all_data = false, uint n_input_data = 10); //ordinary kriging returning the variances in the same order of krigCenter
+
+
   vec build_D(const pcl::PointCloud<pcl::PointXYZI> &list, const pcl::PointXYZI &ptbe, const covariance &covar) ;
   mat build_C(const pcl::PointCloud<pcl::PointXYZI> &list, covariance& covar);
 

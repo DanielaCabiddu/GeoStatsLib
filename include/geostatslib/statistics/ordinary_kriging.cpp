@@ -54,7 +54,7 @@ void ordinary_kriging(const uint n_centers,
     if (inputData->points.size() > 0)
         kdtree->setInputCloud(inputData);
 
-//#pragma omp parallel for
+    //#pragma omp parallel for
     for (uint i = 0; i < centerIndex.size(); i++)
     {
         pcl::PointXYZI *center_OK = &krigCenter.at(centerIndex.at(i));
@@ -73,19 +73,7 @@ void ordinary_kriging(const uint n_centers,
             if (inputData->points.size() > 0)
                 near = kdtree_XYZI(*kdtree, inputData, ndata, *center_OK);
 
-            //            int ndata_inside = 0;
-            //            for(int i=0; i<near->size();i++)
-            //            {
-            //                if( dist(*center_OK, near->at(i)) < 5 ){
-            //                    //the data point is inside this cell, we use its values
-            //                    OK_mean += near->at(i)._PointXYZI::intensity;
-            //                    OK_var = covar.v.nugget;
-            //                    data_inside_this_cell = true;
-            //                    ndata_inside++;
-            //                }
-            //            }
-            //            if(ndata_inside > 0)
-            //                OK_mean = OK_mean/ndata_inside;
+
 
             if(!data_inside_this_cell)
             {
@@ -101,13 +89,13 @@ void ordinary_kriging(const uint n_centers,
                 if(near->size() >0){
                     C = build_C(*near, covar);  //COVARIANCE MATRIX samples to samples
 
-                     if (abs(det(C)) > 1e-10)
+                    if (abs(det(C)) > 1e-10)
                     {
 
                         D = build_D(*near, *center_OK, covar);  //COVARIANCE VECTOR samples to point to be estimate
 
                         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
-                        // pesi = Ci * D;
+
                         OK_mean = OK_combiner(pesi, *near);
                         OK_var = OK_variance(pesi, D);
                         isSingular = false;
@@ -135,18 +123,17 @@ void ordinary_kriging(const uint n_centers,
                         }
                         else
                         {
-                          //  Ci = pinv(C); //,0.01); //pseudoinverse if det is close to 0
-                            pesi= solve(C,D);
-                          //  pesi = Ci * D;
+
+                            pesi= solve(C,D,solve_opts::refine);
+
                             OK_mean = OK_combiner(pesi, *near);
                             OK_var = OK_variance(pesi, D);
-                            isSingular = true;
+                            isSingular = false;
 
                         }
                     }
 
-                    // D = build_D(*near, *center_OK, covar);
-                    //
+
 
                 }
                 else
@@ -205,7 +192,7 @@ GEOSTATS_INLINE
 mat build_C(const pcl::PointCloud<pcl::PointXYZI> & list, covariance &covar)
 {
     mat C = mat(list.size() + 1, list.size() + 1);
-  //  mat dst = mat(list.size(), list.size());
+    //  mat dst = mat(list.size(), list.size());
 
     int i = 0, j = 0;
     //#pragma omp parallel for
@@ -219,9 +206,9 @@ mat build_C(const pcl::PointCloud<pcl::PointXYZI> & list, covariance &covar)
             pcl::PointXYZI p2 = list.at(j);
             double covr = covar.getCov(p._PointXYZI::x, p._PointXYZI::y, p._PointXYZI::z,
                                        p2._PointXYZI::x,p2._PointXYZI::y, p2._PointXYZI::z);
-          //  dst(i,j) = dist(p,p2);
+            //  dst(i,j) = dist(p,p2);
 
-        //    cout<<i<<" "<<j<<p._PointXYZI::x<<" "<<p2._PointXYZI::x<<" "<<dst(i,j)<<endl;
+            //    cout<<i<<" "<<j<<p._PointXYZI::x<<" "<<p2._PointXYZI::x<<" "<<dst(i,j)<<endl;
 
             C(i, j) = covr;
             //C(j, i) = C(i, j);
@@ -498,3 +485,156 @@ double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1)
 
 
 
+
+void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCenter, pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData, covariance covar, std::vector<double> &variance, bool all_data, uint n_input_data)
+{
+    std::vector<uint32_t> centerIndex(n_centers);
+    variance = std::vector<double>(n_centers);
+
+    for (uint32_t i = 0; i < n_centers; i++)
+        centerIndex.at(i) = i;
+
+
+    std::cout << "Starting Ordinary Kriging " << endl;
+
+    //pcl::PointCloud<pcl::PointXYZI>::Ptr alreadySim(new pcl::PointCloud<pcl::PointXYZI>);
+    mat C, D, Ci, pesi;
+    int count = 0;
+    double mean=0;
+
+    pcl::KdTreeFLANN<pcl::PointXYZI> *kdtree = new pcl::KdTreeFLANN<pcl::PointXYZI>();
+    if (inputData->points.size() > 0)
+        kdtree->setInputCloud(inputData);
+
+    //#pragma omp parallel for
+    for (uint i = 0; i < centerIndex.size(); i++)
+    {
+        pcl::PointXYZI *center_OK = &krigCenter.at(centerIndex.at(i));
+
+        double OK_mean = 0.0;
+        double OK_var = 0.0;
+        bool data_inside_this_cell = false;
+        std::vector<int> count_dtset;
+        bool isSingular = false;
+
+        if (!all_data)
+        {
+            pcl::PointCloud<pcl::PointXYZI>::Ptr near(new pcl::PointCloud<pcl::PointXYZI>);
+            int ndata=n_input_data;
+
+            if (inputData->points.size() > 0)
+                near = kdtree_XYZI(*kdtree, inputData, ndata, *center_OK);
+
+
+
+            if(!data_inside_this_cell)
+            {
+                for(int i=0; i<near->size();i++)
+                {
+                    if( dist(*center_OK, near->at(i)) > 2*covar.v.range ){
+                        near->erase(near->begin() + i);
+                    }
+                }
+
+                //ORDINARY KRIGING
+
+                if(near->size() >0){
+                    C = build_C(*near, covar);  //COVARIANCE MATRIX samples to samples
+
+                    if (abs(det(C)) > 1e-10)
+                    {
+
+                        D = build_D(*near, *center_OK, covar);  //COVARIANCE VECTOR samples to point to be estimate
+
+                        pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
+
+                        OK_mean = OK_combiner(pesi, *near);
+                        OK_var = OK_variance(pesi, D);
+                        isSingular = false;
+
+                    }
+                    else
+                    {
+                        D = build_D(*near, *center_OK, covar);
+
+                        // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
+
+                        mat joined_CD  = std::move(arma::join_rows( C, D ));
+
+
+
+
+                        if( arma::rank(C) != arma::rank(joined_CD))
+                        {
+                            OK_mean = -99999;
+                            OK_var = 0;
+                            cerr << "SINGULAR" << endl;
+                            cerr << " rank C "<<arma::rank(C) << " rank C D "<< arma::rank(joined_CD) << " " << C.n_rows-1<<  endl;
+                            cerr << " Center C:" << center_OK->x << " " << center_OK->y << endl;
+                            isSingular = true;
+                        }
+                        else
+                        {
+
+                            pesi= solve(C,D,solve_opts::refine);
+
+                            OK_mean = OK_combiner(pesi, *near);
+                            OK_var = OK_variance(pesi, D);
+                            isSingular = false;
+
+                        }
+                    }
+
+
+
+                }
+                else
+                {
+                    cerr<<"!! Warning a completely random value has been generated !!"<<endl;
+                    OK_mean = 0;
+                    OK_var = 1;
+                }
+            }
+            if(!isSingular)
+            {
+
+                center_OK->intensity = OK_mean;
+                variance.at(centerIndex.at(i)) = OK_var;
+
+                mean += center_OK->intensity;
+            }
+            else {
+                center_OK->intensity = (OK_mean);
+                variance.at(centerIndex.at(i)) = OK_var;
+                mean += center_OK->intensity;
+#ifdef PRINT_WHEN_SINGULAR
+                cerr<<"SINGULAR COVARIANCE MATRIX"<<endl;
+                cerr << det(C) << endl << C <<endl;
+                for (const pcl::PointXYZI &p : *near )
+                {
+                    cout << std::fixed << std::setprecision(8) << p.x<<" "<<p.y<<" "<<p.intensity<<endl;
+
+                }
+                cout << std::fixed << std::setprecision(8)<< center_OK->x<<" "<<center_OK->y<<" "<<center_OK->intensity<<endl;
+                exit(1);
+#endif
+            }
+
+            count++;
+
+            //                if (count % 50000 == 0)
+            //                    cout << "Simulated nodes :" << count << " PROCESS: " << tid << " Actual mean: " << mean/count <<endl;
+        }
+        else //all data
+        {
+            D = build_D(*inputData, *center_OK, covar);
+
+
+            OK_mean = OK_combiner(C, Ci, D, *inputData);
+            center_OK->intensity = OK_mean;
+        }
+    }
+
+
+    cout<<"Kriging mean: "<< mean/count <<endl;
+}
