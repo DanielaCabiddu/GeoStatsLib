@@ -77,9 +77,9 @@ void ordinary_kriging(const uint n_centers,
 
             if(!data_inside_this_cell)
             {
-                for(int i=0; i<near->size();i++)
+                for(int i = near->size() - 1; i>0; i--)
                 {
-                    if( dist(*center_OK, near->at(i)) > 2*covar.v.range ){
+                    if( dist(*center_OK, near->at(i)) > 2 * covar.v.get_maxrange() ){
                         near->erase(near->begin() + i);
                     }
                 }
@@ -529,9 +529,9 @@ void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCen
 
             if(!data_inside_this_cell)
             {
-                for(int i=0; i<near->size();i++)
+                for(int i=near->size()-1; i>0; i-- )
                 {
-                    if( dist(*center_OK, near->at(i)) > 2*covar.v.range ){
+                    if( dist(*center_OK, near->at(i)) > 2 * covar.v.get_maxrange() ){
                         near->erase(near->begin() + i);
                     }
                 }
