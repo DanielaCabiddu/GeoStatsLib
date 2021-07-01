@@ -14,26 +14,109 @@ enum variogram_type{
 
 struct Variogram
 {
+public:
     double nugget = 0.0;
     double sill = 0.0;
+    variogram_type type = SPHERIC;
+
+    double get_degrees( double rad)
+    {
+        const double halfC = M_PI / 180;
+
+        return rad / halfC;
+    }
+
+    double get_radians( double deg)
+    {
+        const double halfC = M_PI / 180;
+
+        return deg * halfC;
+    }
+
+
+private:
     double range = 0.0;
+    double range_min = 0.0;
+    double range_max = 0.0;
+    double azimuth = 0.0;
+
+
+
+public:
+    void set_range(double r){
+        range_min = range_max = range = r;
+    }
+
+    void set_range(double r_min, double r_max){
+        range_min = r_min;
+        range_max = r_max;
+    }
+
+    void set_azimuth(double a_deg)
+    {
+
+        azimuth = get_radians( a_deg );
+    }
+
+    double get_range (double azmth_rad) const
+    {
+        double bck_rotation = azmth_rad - azimuth;
+
+        double x = range_max * cos(bck_rotation);
+        double y = range_min * sin(bck_rotation);
+
+
+        return sqrt((x * x) + (y * y));
+    }
+
+    double get_maxrange () const { return this->range_max; }
+
+    double get_azimuth ()
+    {
+        return get_degrees( azimuth );
+    }
+
+
+
+};
+
+struct Variogram_3D
+{
+    double nugget = 0.0;
+    double sill = 0.0;
+    double range_min = 0.0;
+    double range_max = 0.0;
+    double range_med = 0.0;
+    double azimuth = 0.0;
+    double dip = 0.0;
     variogram_type type = SPHERIC;
 };
+
+
+
 
 class covariance
 {
 public:
     Variogram v;
+   // Variogram_2D v2;
     covariance();
 
     covariance(Variogram vario) { v = vario; }
+
+   // covariance(Variogram_2D vario) { v2 = vario; }
 
     inline double operator()(const double P1x, const double P1y, const double P1z,
                              const double P2x, const double P2y, const double P2z) const
     {
         double e = 2.71828182846f;
         double h = sqrt( pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2) );
-        double a = v.range;
+
+        double dx = P2x - P1x;
+        double dy = P2y - P1y;
+
+        double azimuth = atan2( dx, dy ); // versore
+        double a = v.get_range( azimuth );
         double c = v.sill;
         double c0 = v.nugget;
 
@@ -101,11 +184,12 @@ public:
 
     }
 
-    inline double operator()(double h) const
+    inline double operator()(double h, double azimuth = 0) const
     {
         double e = 2.71828182846f;
         //  double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2) + pow(P1.z - P2.z, 2));
-        double a = v.range;
+
+        double a = v.get_range(azimuth);
         double c = v.sill;
         double c0 = v.nugget;
 
@@ -174,7 +258,12 @@ public:
     {
         double e = 2.71828182846f;
         double h = sqrt(pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2));
-        double a = v.range;
+
+        double dx = P2x - P1x;
+        double dy = P2y - P1y;
+
+        double azimuth = atan2( dx, dy );
+        double a = v.get_range(azimuth);
         double c = v.sill;
         double c0 = v.nugget;
 
