@@ -709,6 +709,140 @@ exp_variog experimental_variogram_with_variable_lag(const vector<double> & value
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+
+GEOSTATS_INLINE
+exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vector<double> & values,
+                                                                      const double & percent,
+                                                                      const vector<double> &geodetic_distance)
+
+{
+    exp_variog ev;
+
+    const unsigned int dim_dati = values.size();
+
+    vector<double> mat_variog (dim_dati*dim_dati);
+
+    int dim = values.size()*(values.size()-1)/2;
+
+    vector<double> variog(dim);
+
+    int count=0;
+    for(unsigned int i = 0; i < values.size(); i++)
+    {
+        for(unsigned int j = 0; j < values.size(); j++)
+        {
+            mat_variog[i*dim_dati+j]=(values[i]-values[j])*(values[i]-values[j])/2;
+
+            if(mat_variog[i*dim_dati+j]<0.0001)mat_variog[i*dim_dati+j]=0.0001;
+
+            if(i<j)
+            {
+                variog[count]=mat_variog[i*dim_dati+j];
+                count+=1;
+            }
+        }
+    }
+
+    // VARIOGRAMMA SPERIMENTALE
+
+    // raggruppiamo i punti sul variogramma in modo da avere 15 punti (distanza;gamma)
+
+    double tolerance = ((* max_element(geodetic_distance.begin(),geodetic_distance.end()) -
+                         * min_element(geodetic_distance.begin(),geodetic_distance.end()))
+                        /(15-1))/2;
+
+    cout<<"tolerance: "<<tolerance<<endl;
+
+    vector<double> tol(15);
+
+    tol[0]=tolerance/4;
+
+    for(uint i=1;i<tol.size(); i++)
+    {
+        tol[i] = tol[i-1] * (1+percent/100 + i*0.0125);
+    }
+
+
+    vector<double> seq(16);
+    seq[0]=0;
+    seq[15]=* max_element(geodetic_distance.begin(),geodetic_distance.end());
+    //cout<<"seq[15]"<<seq[15]<<endl;
+
+    for(unsigned int j = 1; j < (seq.size()-1); j++)
+    {
+        seq[j]=seq[j-1]+ tol[j-1] + tol[j];
+
+        if(seq[j]>* max_element(geodetic_distance.begin(),geodetic_distance.end()))
+            seq[j] = * max_element(geodetic_distance.begin(),geodetic_distance.end());
+        //cout<<"SEQ: "<<seq[j]<<endl;
+    }
+
+    // PROPOSTA MARINO: il primo lag invece che essere a 0 è ad h/2
+    // seq[0]=seq[1]/2;
+
+    vector<double> e_variog_discretized(15);
+    vector<uint> N_h(15);
+    cout<<endl;
+    cout<<"####################################"<<endl;
+    cout<<"###### EXPERIMENTAL VARIOGRAM ######"<<endl;
+    cout<<"####################################"<<endl;
+    for(unsigned int j = 1; j < seq.size(); j++)
+    {
+        vector<double> variog_discretized;
+        N_h[j-1]=0;
+
+        for(unsigned int i = 0; i < geodetic_distance.size(); i++)
+        {
+            if(j==seq.size()-1)
+            {
+                //cout<<"dist  "<<i<<"  "<<dist[i]<<" ; "<<endl;
+                if(geodetic_distance[i] >= (seq[j-1]-tol[j-1]) & geodetic_distance[i] <= seq.at(seq.size()-1))
+                {
+                    //cout<<"Da "<<(seq[j-1]-tol[j-1])<<" a "<<(seq[j-1]+tol[j-1])<<endl;
+                    N_h[j-1]+=1;
+                    variog_discretized.push_back(variog[i]);
+                }
+            }
+
+            else
+            {
+                if(geodetic_distance[i] >= (seq[j-1]-tol[j-1]) & geodetic_distance[i] < (seq[j-1]+tol[j-1]))
+                {
+                    //cout<<"Da "<<(seq[j-1]-tol[j-1])<<" a "<<(seq[j-1]+tol[j-1])<<endl;
+                    N_h[j-1]+=1;
+                    variog_discretized.push_back(variog[i]);
+                }
+            }
+
+        }
+
+        if (variog_discretized.size()>0)
+            e_variog_discretized[j-1] = mean(variog_discretized);
+        else
+            e_variog_discretized[j-1]=0;
+
+        cout<<N_h[j-1] <<" ; "<<seq[j-1]<<" ; "<<e_variog_discretized[j-1]<<endl;
+    }
+    cout<<"####################################"<<endl;
+    cout<<"####################################"<<endl;
+    cout<<endl;
+
+    ev.N = N_h;
+    ev.h = seq;
+    ev.gamma = e_variog_discretized;
+
+    return ev;
+}
+
+
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+
+
 GEOSTATS_INLINE
 dir_exp_variog directional_experimental_variogram_2D(const vector<double> & values,
                                               const vector<double> & coord_x,
@@ -1447,7 +1581,7 @@ variogram fit_variogram2(const exp_variog &ev)
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 
 GEOSTATS_INLINE
-variogram fit_variogram3(const exp_variog &ev)
+variogram fit_variogram3(const exp_variog &ev, const double &range_precision)
 {
     variogram res;   // questa è la struttura che viene restituita da questa funzione
                      // è composta da 3 double: sill,range,nugget
@@ -1487,7 +1621,7 @@ variogram fit_variogram3(const exp_variog &ev)
         if(types.at(j) == "Sph")
         {   
             //cout<<"SFERICO"<<endl;
-            for(double r = min_range; r<max_range; r = r + max_range/100.0)
+            for(double r = min_range; r<max_range; r = r + max_range/range_precision)
             {
                for(unsigned int i=1; i<ev.gamma.size(); i++)
                {
@@ -1536,7 +1670,7 @@ variogram fit_variogram3(const exp_variog &ev)
         if(types.at(j) == "Gau")
         {
             //cout<<"GAUSSIAN"<<endl;
-            for(double r = min_range; r<max_range; r = r + max_range/100.0)
+            for(double r = min_range; r<max_range; r = r + max_range/range_precision)
             {
                for(unsigned int i=1; i<ev.gamma.size(); i++)
                {
@@ -1598,7 +1732,7 @@ variogram fit_variogram3(const exp_variog &ev)
         if(types.at(j) == "Exp")
         {
             //cout<<"EXPONENTIAL"<<endl;
-            for(double r = min_range; r<max_range; r = r + max_range/100.0)
+            for(double r = min_range; r<max_range; r = r + max_range/range_precision)
             {
                 for(unsigned int i=1; i<ev.gamma.size(); i++)
                {
@@ -1683,7 +1817,7 @@ variogram fit_variogram3(const exp_variog &ev)
 
 
 GEOSTATS_INLINE
-vector<variogram> fit_directional_variogram(const dir_exp_variog &dev,const double & degree_step, const double & degree_tolerance)
+vector<variogram> fit_directional_variogram(const dir_exp_variog &dev,const double & degree_step, const double & degree_tolerance, const double &range_precision)
 {
     vector<variogram> res_k (dev.N.size());
 
@@ -1745,7 +1879,7 @@ vector<variogram> fit_directional_variogram(const dir_exp_variog &dev,const doub
 
             for(uint l=0; l<ev_k.N.size();l++)
                 cout<<" N : "<<ev_k.N.at(l)<<"  h : "<<ev_k.h.at(l)<<"  gam :  "<<ev_k.gamma.at(l)<<endl;
-            res_k.at(k) = fit_variogram3(ev_k);
+            res_k.at(k) = fit_variogram3(ev_k, range_precision);
             cout<<"Variogram of direction "<<k<<": SILL..."<<res_k.at(k).sill<< "RANGE..."<<res_k.at(k).range<<"NUGGET..."<<res_k.at(k).nugget<<"MODEL..."<<res_k.at(k).type<<endl;
             cout<<"####################################"<<endl;
             cout<<endl;
@@ -1761,6 +1895,7 @@ vector<variogram> fit_directional_variogram(const dir_exp_variog &dev,const doub
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
+
 
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////

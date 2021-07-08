@@ -70,22 +70,26 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
                                               uint  n_directions,
                                               const double & degree_step, const double & degree_tolerance);
 
+exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vector<double> & values,
+                                                                      const double & percent,
+                                                                      const vector<double> &geodetic_distance);
+
 exp_variog clean_experimental_variogram (const exp_variog &ev, const uint min_npoints);
 
 variogram fit_variogram(const exp_variog & ev);
 
 variogram fit_variogram2(const exp_variog & ev);
 
-variogram fit_variogram3(const exp_variog & ev);
+variogram fit_variogram3(const exp_variog & ev, const double &range_precision);
 
 variogram fit_covariance_model(const exp_variog &ev);
 
 double fit_covariance_at_h(const exp_covar &ec , double h);
 
-
 vector<variogram> fit_directional_variogram(const dir_exp_variog &dev,
-                                            const double & degree_step, const double & degree_tolerance);
-
+                                            const double & degree_step, const double & degree_tolerance,
+                                            const double &range_precision);
+                                            
 double give_gamma_from_lag(const variogram & v, const double & h);
 
 double give_cov_from_lag(const variogram & v, const double & h);
