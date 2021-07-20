@@ -481,11 +481,9 @@ double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1)
 
 #endif
 
+//::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-
-
-
-
+GEOSTATS_INLINE
 void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCenter, pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData, covariance covar, std::vector<double> &variance, bool all_data, uint n_input_data)
 {
     std::vector<uint32_t> centerIndex(n_centers);
