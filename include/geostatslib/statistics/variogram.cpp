@@ -625,7 +625,6 @@ exp_variog experimental_variogram_with_variable_lag(const vector<double> & value
     for(uint i=1;i<tol.size(); i++)
     {
         tol[i] = tol[i-1] * (1+percent/100 + i*0.0125);
-
         //cout<<"tol[ "<<i<<" ]"<<tol[i]<<endl;
     }
 
@@ -636,7 +635,6 @@ exp_variog experimental_variogram_with_variable_lag(const vector<double> & value
     vector<double> seq(16);
     seq[0]=0;
     seq[15]=* max_element(dist.begin(),dist.end());
-    cout<<"seq[15]"<<seq[15]<<endl;
 
     for(unsigned int j = 1; j < (seq.size()-1); j++)
     {
@@ -721,15 +719,24 @@ exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vect
 {
     exp_variog ev;
 
-    const unsigned int dim_dati = values.size();
-
-    vector<double> mat_variog (dim_dati*dim_dati);
-
     int dim = values.size()*(values.size()-1)/2;
-
     vector<double> variog(dim);
 
     int count=0;
+    for(unsigned int i = 0; i < values.size(); i++)
+    {
+        for(unsigned int j = 0; j < i; j++)
+        {
+            variog[count]=(values[i]-values[j])*(values[i]-values[j])/2;
+
+            if(variog[count]<0.0001)
+                variog[count]=0.0001;
+
+            count+=1;
+        }
+    }
+
+    /*int count=0;
     for(unsigned int i = 0; i < values.size(); i++)
     {
         for(unsigned int j = 0; j < values.size(); j++)
@@ -738,13 +745,14 @@ exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vect
 
             if(mat_variog[i*dim_dati+j]<0.0001)mat_variog[i*dim_dati+j]=0.0001;
 
-            if(i<j)
+            if(j<i)
             {
                 variog[count]=mat_variog[i*dim_dati+j];
                 count+=1;
             }
         }
-    }
+    }*/
+
 
     // VARIOGRAMMA SPERIMENTALE
 
@@ -754,7 +762,7 @@ exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vect
                          * min_element(geodetic_distance.begin(),geodetic_distance.end()))
                         /(15-1))/2;
 
-    cout<<"tolerance: "<<tolerance<<endl;
+    //cout<<"tolerance: "<<tolerance<<endl;
 
     vector<double> tol(15);
 
@@ -763,13 +771,13 @@ exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vect
     for(uint i=1;i<tol.size(); i++)
     {
         tol[i] = tol[i-1] * (1+percent/100 + i*0.0125);
+        //cout<<"tol["<<i<<"] = "<<tol[i]<<" ; ";
     }
 
 
     vector<double> seq(16);
     seq[0]=0;
     seq[15]=* max_element(geodetic_distance.begin(),geodetic_distance.end());
-    //cout<<"seq[15]"<<seq[15]<<endl;
 
     for(unsigned int j = 1; j < (seq.size()-1); j++)
     {
@@ -777,7 +785,6 @@ exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vect
 
         if(seq[j]>* max_element(geodetic_distance.begin(),geodetic_distance.end()))
             seq[j] = * max_element(geodetic_distance.begin(),geodetic_distance.end());
-        //cout<<"SEQ: "<<seq[j]<<endl;
     }
 
     // PROPOSTA MARINO: il primo lag invece che essere a 0 è ad h/2
@@ -798,10 +805,8 @@ exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vect
         {
             if(j==seq.size()-1)
             {
-                //cout<<"dist  "<<i<<"  "<<dist[i]<<" ; "<<endl;
                 if(geodetic_distance[i] >= (seq[j-1]-tol[j-1]) & geodetic_distance[i] <= seq.at(seq.size()-1))
                 {
-                    //cout<<"Da "<<(seq[j-1]-tol[j-1])<<" a "<<(seq[j-1]+tol[j-1])<<endl;
                     N_h[j-1]+=1;
                     variog_discretized.push_back(variog[i]);
                 }
@@ -811,7 +816,6 @@ exp_variog experimental_variogram_with_variable_lag_geodetic_distance(const vect
             {
                 if(geodetic_distance[i] >= (seq[j-1]-tol[j-1]) & geodetic_distance[i] < (seq[j-1]+tol[j-1]))
                 {
-                    //cout<<"Da "<<(seq[j-1]-tol[j-1])<<" a "<<(seq[j-1]+tol[j-1])<<endl;
                     N_h[j-1]+=1;
                     variog_discretized.push_back(variog[i]);
                 }

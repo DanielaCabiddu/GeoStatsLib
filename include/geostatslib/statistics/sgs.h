@@ -4,6 +4,8 @@
 #include "data_structures.h"
 #include "ordinary_kriging.h"
 
+#include <cinolib/meshes/abstract_mesh.h>
+
 #ifdef GEOSTATSLIB_USES_ARMADILLO
 #include <armadillo>
 using namespace arma;
