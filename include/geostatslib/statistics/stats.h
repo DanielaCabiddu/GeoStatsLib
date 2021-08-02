@@ -16,7 +16,11 @@ void summary(const vector<double> & values);
 
 double NormalCDF(double value);
 
-vector<double> normal_random_values();
+vector<double> normal_random_values_input();
+
+vector<double> normal_random_values(const int & n, const double & m, const double & v);
+
+double normal_random_value(const double &m, const double &v);
 
 double RationalApproximation(double t);
 
