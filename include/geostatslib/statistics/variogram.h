@@ -63,6 +63,13 @@ exp_variog experimental_variogram_with_variable_lag(const vector<double> & value
                                                     const vector<double> & coord_z,
                                                     const double & percent = 10);
 
+exp_variog experimental_variogram_with_variable_lag_setSeq(const vector<double> & values,
+                                                           const vector<double> & coord_x,
+                                                           const vector<double> & coord_y,
+                                                           const vector<double> & coord_z,
+                                                           const double & percent,
+                                                           const uint & setSeq=15);
+
 dir_exp_variog directional_experimental_variogram_2D(const vector<double> & values,
                                               const vector<double> & coord_x,
                                               const vector<double> & coord_y,

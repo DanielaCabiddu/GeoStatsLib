@@ -707,6 +707,160 @@ exp_variog experimental_variogram_with_variable_lag(const vector<double> & value
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 
+
+
+// //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+exp_variog experimental_variogram_with_variable_lag_setSeq(const vector<double> & values,
+                                                           const vector<double> & coord_x,
+                                                           const vector<double> & coord_y,
+                                                           const vector<double> & coord_z,
+                                                           const double & percent,
+                                                           const uint & setSeq)
+{
+
+
+    exp_variog ev;
+
+    const unsigned int dim_dati = values.size();
+
+    vector<double> mat_variog (dim_dati*dim_dati);
+    vector<double> mat_distance (dim_dati*dim_dati);
+
+    int dim = values.size()*(values.size()-1)/2;
+
+    vector<double> variog(dim);
+    vector<double> dist(dim);
+
+    //cout<<"grandezza matrice: "<<values.size()<<endl;
+
+    int count=0;
+    for(unsigned int i = 0; i < values.size(); i++)
+    {
+        for(unsigned int j = 0; j < values.size(); j++)
+        {
+            mat_variog[i*dim_dati+j]=(values[i]-values[j])*(values[i]-values[j])/2;
+
+            mat_distance[i*dim_dati+j]=sqrt((coord_x[i]-coord_x[j])*(coord_x[i]-coord_x[j])+
+                                            (coord_y[i]-coord_y[j])*(coord_y[i]-coord_y[j]) +
+                                            (coord_z[i]-coord_z[j])*(coord_z[i]-coord_z[j]));
+
+            if(mat_distance[i*dim_dati+j]<1)mat_distance[i*dim_dati+j]=0;
+            //se la distanza tra due punti è inferiore a 1 metro allora
+            //i punti sono considerati a distanza 0
+
+            if(mat_variog[i*dim_dati+j]<0.0001)mat_variog[i*dim_dati+j]=0.0001;
+
+            if(i<j)
+            {
+                variog[count]=mat_variog[i*dim_dati+j];
+                dist[count]=mat_distance[i*dim_dati+j];
+                count+=1;
+            }
+        }
+    }
+
+    // VARIOGRAMMA SPERIMENTALE
+
+    // raggruppiamo i punti sul variogramma in modo da avere setSeq punti (distanza;gamma)
+
+    double tolerance = ((* max_element(dist.begin(),dist.end()) -
+                         * min_element(dist.begin(),dist.end()))
+                        /(setSeq-1))/2;
+
+     //cout<<"tolerance: "<<tolerance<<endl;
+
+    vector<double> tol(setSeq);
+
+    tol[0]=tolerance/2;
+
+     //cout<<"tolerance/2: "<<tol[0]<<endl;
+
+    for(uint i=1;i<tol.size(); i++)
+    {
+        tol[i] = tol[i-1] * (1+percent/100 + i*0.0125);
+        //cout<<"tol[ "<<i<<" ]"<<tol[i]<<endl;
+    }
+
+    vector<double> seq(setSeq+1);
+    seq[0]=0;
+    seq[setSeq]=* max_element(dist.begin(),dist.end());
+
+    for(unsigned int j = 1; j < (seq.size()-1); j++)
+    {
+        seq[j]=seq[j-1]+ tol[j-1] + tol[j];
+
+        if(seq[j]>* max_element(dist.begin(),dist.end()))
+            seq[j] = * max_element(dist.begin(),dist.end());
+        //cout<<"SEQ: "<<seq[j]<<endl;
+    }
+
+    // PROPOSTA MARINO: il primo lag invece che essere a 0 è ad h/2
+    //seq[0]=seq[1]/2;
+
+    vector<double> e_variog_discretized(setSeq);
+    vector<uint> N_h(setSeq);
+    cout<<endl;
+    cout<<"####################################"<<endl;
+    cout<<"###### EXPERIMENTAL VARIOGRAM ######"<<endl;
+    cout<<"####################################"<<endl;
+    for(unsigned int j = 1; j < seq.size(); j++)
+    {
+        vector<double> variog_discretized;
+        N_h[j-1]=0;
+
+        for(unsigned int i = 0; i < dist.size(); i++)
+        {
+            if(j==seq.size()-1)
+            {
+                //cout<<"dist  "<<i<<"  "<<dist[i]<<" ; "<<endl;
+                if(dist[i] >= (seq[j-1]-tol[j-1]) & dist[i] <= seq.at(seq.size()-1))
+                {
+                    //cout<<"Da "<<(seq[j-1]-tol[j-1])<<" a "<<(seq[j-1]+tol[j-1])<<endl;
+                    N_h[j-1]+=1;
+                    variog_discretized.push_back(variog[i]);
+                }
+            }
+
+            else
+            {
+                if(dist[i] >= (seq[j-1]-tol[j-1]) & dist[i] < (seq[j-1]+tol[j-1]))
+                {
+                    //cout<<"Da "<<(seq[j-1]-tol[j-1])<<" a "<<(seq[j-1]+tol[j-1])<<endl;
+                    N_h[j-1]+=1;
+                    variog_discretized.push_back(variog[i]);
+                }
+            }
+
+        }
+
+        if (variog_discretized.size()>0)
+            e_variog_discretized[j-1] = mean(variog_discretized);
+        else
+            e_variog_discretized[j-1]=0;
+
+        cout<<N_h[j-1] <<" ; "<<seq[j-1]<<" ; "<<e_variog_discretized[j-1]<<endl;
+    }
+    cout<<"####################################"<<endl;
+    cout<<"####################################"<<endl;
+    cout<<endl;
+
+    ev.N = N_h;
+    ev.h = seq;
+    ev.gamma = e_variog_discretized;
+
+    return ev;
+}
+
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+// /////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+
+
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////////////////////////////////////////////
@@ -2144,24 +2298,16 @@ double fit_covariance_at_h(const exp_covar &ec , double h)
 GEOSTATS_INLINE
 double give_gamma_from_lag(const variogram & v, const double & h)
 {
-
-    //LINEARE
-    if(v.type == "Lin")
-    {
-        if(h<=v.range)
-            return (v.sill+v.nugget) * (h / v.range);
-        else
-            return v.sill;
-
-    }
-
     //SFERICO
     if(v.type == "Sph")
     {
         if(h<=v.range)
-            return (v.sill+v.nugget) * ((3 * h) / (2 * v.range) - 1 / 2.0 * pow(h / v.range,3));
+            return (v.sill * ( (3 * h) / (2 * v.range) - 0.5 * pow(h / v.range , 3) ) + v.nugget);
         else
-            return v.sill;
+            return (v.sill+v.nugget);
+
+        //return (v.sill+v.nugget) * ((3 * h) / (2 * v.range) - 1 / 2.0 * pow(h / v.range,3));
+        //return v.sill;
     }
 
 
@@ -2169,9 +2315,12 @@ double give_gamma_from_lag(const variogram & v, const double & h)
     if(v.type == "Gau")
     {
         if(h<=v.range)
-            return (v.sill+v.nugget) * ( 1 - exp(-(pow(h,2)/pow(v.range,2))));
+            return (v.sill * ( 1 - exp(-1*(pow(h,2)/pow(v.range,2)))) + v.nugget);
         else
-            return v.sill;
+            return (v.sill+v.nugget);
+
+        //return (v.sill+v.nugget) * ( 1 - exp(-(pow(h,2)/pow(v.range,2))));
+        //return v.sill;
     }
 
 
@@ -2179,9 +2328,12 @@ double give_gamma_from_lag(const variogram & v, const double & h)
     if(v.type == "Exp")
     {
         if(h<=v.range)
-            return (v.sill+v.nugget)  * ( 1 - exp(-(h/v.range)));
+            return (v.sill * ( 1 - exp(-(h/v.range))) + v.nugget);
         else
-            return v.sill;
+            return (v.sill+v.nugget);
+
+        //return v.sill;
+        //return (v.sill+v.nugget)  * ( 1 - exp(-(h/v.range)));
     }
 }
 
@@ -2192,7 +2344,7 @@ double give_cov_from_lag(const variogram & v, const double & h)
     double result;
     double value_variog = give_gamma_from_lag(v,h);
 
-    result=v.sill-value_variog;
+    result=(v.sill + v.nugget) - value_variog;
 
     return result;
 
