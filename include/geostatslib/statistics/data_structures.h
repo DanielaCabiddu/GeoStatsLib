@@ -19,6 +19,21 @@ public:
     double sill = 0.0;
     variogram_type type = SPHERIC;
 
+    double get_degrees( double rad)
+    {
+        const double halfC = M_PI / 180;
+
+        return rad / halfC;
+    }
+
+    double get_radians( double deg)
+    {
+        const double halfC = M_PI / 180;
+
+        return deg * halfC;
+    }
+
+
 private:
     double range = 0.0;
     double range_min = 0.0;
@@ -39,12 +54,13 @@ public:
 
     void set_azimuth(double a_deg)
     {
-        azimuth = a_deg;
+
+        azimuth = get_radians( a_deg );
     }
 
-    double get_range (double azmth) const
+    double get_range (double azmth_rad) const
     {
-        double bck_rotation = azmth - azimuth;
+        double bck_rotation = azmth_rad - azimuth;
 
         double x = range_max * cos(bck_rotation);
         double y = range_min * sin(bck_rotation);
@@ -55,9 +71,9 @@ public:
 
     double get_maxrange () const { return this->range_max; }
 
-    double get_azimuth (double &a_deg)
+    double get_azimuth ()
     {
-        a_deg = azimuth;
+        return get_degrees( azimuth );
     }
 
 

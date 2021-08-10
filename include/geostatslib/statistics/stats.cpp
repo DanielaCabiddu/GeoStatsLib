@@ -78,7 +78,7 @@ void summary(const vector<double> & values)
 
 
 GEOSTATS_INLINE
-vector<double> normal_random_values()
+vector<double> normal_random_values_input()
 {
     double m;
     double v;
@@ -102,6 +102,39 @@ vector<double> normal_random_values()
      }
     return x;
 }
+
+
+
+GEOSTATS_INLINE
+vector<double> normal_random_values(const int &n, const double &m, const double &v)
+{
+    default_random_engine generator;
+    normal_distribution<double> distribution(m,v);
+
+    vector<double> x;
+    for (int i=0; i<n; ++i) {
+       double number = distribution(generator);
+       x.push_back(number);
+       cout<<number<<endl;
+     }
+    return x;
+}
+
+
+GEOSTATS_INLINE
+double normal_random_value(const double &m, const double &v)
+{
+    default_random_engine generator;
+    normal_distribution<double> distribution(m,v);
+
+    generator.seed(rand());
+
+    double number = distribution(generator);
+
+    return number;
+}
+
+
 
 GEOSTATS_INLINE
 double NormalCDF(double value)
