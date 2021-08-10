@@ -1,0 +1,153 @@
+#ifndef POINT_H
+#define POINT_H
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <iostream>
+#include <random>
+#include <vector>
+#include <queue>
+
+/**
+ * Class for representing a point. coordinate_type must be a numeric type.
+ */
+template<typename coordinate_type, size_t dimensions, size_t num_additional_variables = 0>
+class point {
+public:
+    point(std::array<coordinate_type, dimensions> c) : coords_(c) {}
+    point(std::array<coordinate_type, dimensions> c, std::array<coordinate_type, num_additional_variables> v ) : coords_(c), values_(v) {}
+    point(std::initializer_list<coordinate_type> list) {
+        size_t n = std::min(dimensions, list.size());
+        std::copy_n(list.begin(), n, coords_.begin());
+    }
+
+    point(std::initializer_list<coordinate_type> list, std::initializer_list<coordinate_type> list_values ) {
+        size_t n = std::min(dimensions, list.size());
+        std::copy_n(list.begin(), n, coords_.begin());
+
+        n = std::min(num_additional_variables, list_values.size());
+        std::copy_n(list_values.begin(), n, values_.begin());
+    }
+
+    /**
+     * Returns the coordinate in the given dimension.
+     *
+     * @param index dimension index (zero based)
+     * @return coordinate in the given dimension
+     */
+    coordinate_type get(size_t index) const {
+        //todo add check
+        return coords_.at(index);
+    }
+
+    /**
+     * return the variable value associated to a point
+     * 
+     * @param index the index of variable
+     * 
+     */
+
+    double get_value(size_t index) const {
+        //todo add check
+        return values_.at(index);
+    }
+
+
+    /**
+     * Returns the distance squared from this point to another
+     * point.
+     *
+     * @param pt another point
+     * @return distance squared from this point to the other point
+     */
+    double distance(const point& pt) const {
+        double dist = 0;
+        for (size_t i = 0; i < dimensions; ++i) {
+            double d = get(i) - pt.get(i);
+            dist += d * d;
+        }
+        return dist;
+    }
+private:
+    std::array<coordinate_type, dimensions> coords_;
+    std::array<double, num_additional_variables> values_;
+};
+
+template<typename coordinate_type, size_t dimensions, size_t num_additional_variables = 0>
+std::ostream& operator<<(std::ostream& out, const point<coordinate_type, dimensions, num_additional_variables>& pt) {
+    out << '(';
+    for (size_t i = 0; i < dimensions; ++i) {
+        if (i > 0)
+            out << ", ";
+        out << pt.get(i);
+    }
+    out << ')';
+    if( num_additional_variables > 0)
+    {
+        out << " ; (";
+        for (size_t i = 0; i < num_additional_variables; ++i) {
+            if (i > 0)
+                out << ", ";
+            out << pt.get_value(i);
+        }
+        out << ')';
+    }
+
+    return out;
+}
+
+template<typename coordinate_type, size_t dimensions, size_t num_additional_variables =0>
+class bounding_box
+{
+    typedef point<coordinate_type, dimensions, num_additional_variables> point_type;
+public:
+    std::array<coordinate_type, dimensions> max_x;
+    std::array<coordinate_type, dimensions> min_x;
+
+
+    bounding_box(){
+        coordinate_type MAX = std::numeric_limits<coordinate_type>().max();
+        coordinate_type MIN = std::numeric_limits<coordinate_type>().min();
+        for( uint i = 0; i < dimensions; i++ )
+        {
+            max_x.at(i) = MIN;
+            min_x.at(i) = MAX;
+        }
+    }
+
+
+    void update_bbox(const point_type& pt, uint index)
+    {
+        if(pt.get(index) < min_x.at(index))
+            min_x.at(index) = pt.get(index);
+
+        if(pt.get(index) > max_x.at(index))
+            max_x.at(index) = pt.get(index);
+
+    }
+
+    void update_bbox(const point_type& pt)
+    {
+        for(uint i=0; i< dimensions; i++){
+            update_bbox(pt, i);
+        }
+    }
+
+};
+
+template<typename coordinate_type, size_t dimensions>
+std::ostream& operator<<(std::ostream& out, const bounding_box<coordinate_type, dimensions>& bbx) {
+    out << "( ";
+    for (size_t i = 0; i < dimensions; ++i) {
+        if (i > 0)
+            out << "\n";
+        out << " Max: " << bbx.max_x.at(i) << " Min: " << bbx.min_x.at(i);
+    }
+    out << " )";
+    return out;
+}
+
+
+
+#endif // POINT_H
