@@ -11,6 +11,7 @@
 
 /**
  * Class for representing a point. coordinate_type must be a numeric type.
+ * @param num_additional_variables is the number of values associated to this point
  */
 template<typename coordinate_type, size_t dimensions, size_t num_additional_variables = 0>
 class point {
@@ -51,6 +52,19 @@ public:
     double get_value(size_t index) const {
         //todo add check
         return values_.at(index);
+    }
+
+    /**
+     * set the variable value associated to a point
+     *
+     * @param index the index of variable
+     * @param v the value
+     *
+     */
+
+    void set_value(size_t index, double v) {
+        //todo add check
+        values_.at(index) = v;
     }
 
 

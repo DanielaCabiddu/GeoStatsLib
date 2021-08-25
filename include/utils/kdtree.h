@@ -11,7 +11,7 @@
 #include "point.h"
 
 /**
- * k-d tree implementation, based on rosettacode.org.
+ * C++ k-d tree implementation, based on the C version at rosettacode.org.
  */
 template<typename coordinate_type, size_t dimensions, size_t num_additionale_variables=0>
 class kdtree {
@@ -29,6 +29,11 @@ private:
         double distance(const point_type& pt)  {
             dist=point_.distance(pt);
             return dist;
+        }
+
+        double return_distance(const point_type& pt) const {
+            return point_.distance(pt);
+
         }
         bounding_box<coordinate_type, dimensions, num_additionale_variables> bbox;
         point_type point_;
@@ -161,6 +166,18 @@ public:
     bool empty() const { return nodes_.empty(); }
 
     /**
+    * Print to cout all points of the tree
+    *
+    */
+
+    void print_nodes()
+    {
+        for(int i=0; i<nodes_.size();i++){
+            std::cout << nodes_.at(i).point_ << std::endl;
+        }
+    }
+
+    /**
      * Returns the number of nodes visited by the last call
      * to nearest().
      */
@@ -188,14 +205,7 @@ public:
         nearest(root_, pt, 0);
         return best_->point_;
     }
-/**
-     * Compare the distance between point and node boundingbox 
-     * Return true if less then distance dist
-     * 
-     * @param root the actual node
-     * @param dist distance
-     * @param pnt  points 
-     */
+
 
     bool compare_BB_pt_dist( node* root, const point_type& pnt, double dist)
     {
@@ -212,15 +222,6 @@ public:
 
         //sq_dist += root->bbox.max_x.at(i);
     }
-
-    /**
-     * Check if point is inside the boundingbox
-     * Return true if inside
-     * 
-     * @param root the actual node
-     *
-     * @param pnt  points 
-     */
 
     bool pt_is_in_bbox( node* root, const point_type& pnt)
     {
@@ -252,7 +253,7 @@ public:
         }
         else
         {
-            if ( d < best_dist_)
+            if ( d < knn_nodes.top().return_distance(point) /* best_dist_*/)
             {
                 knn_nodes.pop();
                 knn_nodes.push(*root);
@@ -272,16 +273,21 @@ public:
             {
                 KNnearest(root->right_, point, index, k);
             }
-      
+
+        //        double dx = root->get(index) - point.get(index);
+        //        index = (index + 1) % dimensions;
+        //        nearest(dx > 0 ? root->left_ : root->right_, point, index);
+        //        if (dx * dx >= best_dist_)
+        //            return;
+        //        nearest(dx > 0 ? root->right_ : root->left_, point, index);
     }
 
     /**
-     * Finds the k nearest point in the tree to the given point.
+     * Finds the nearest point in the tree to the given point.
      * It is not valid to call this function if the tree is empty.
      *
-     * @param k number of nearest point to return
      * @param pt a point
-     * @return the vector of nearest point in the tree to the given point
+     * @return the nearest point in the tree to the given point
      */
 
     const std::vector<point_type> k_nearest(const point_type& pt, size_t k)
@@ -302,13 +308,6 @@ public:
         }
         return nearest_nodes;
     }
-
-    /**
-     * Add a point to the tree
-     * 
-     * @param pt point to add
-     * 
-     */
 
     void insert_point(const point_type& pt){
         root_ = insert_point(root_,pt,0);
