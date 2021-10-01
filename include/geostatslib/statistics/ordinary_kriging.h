@@ -8,10 +8,12 @@
 using namespace arma;
 #endif
 
+
+#ifdef GEOSTATSLIB_USES_PCL
 #include <pcl/point_types.h>
 #include <pcl/point_cloud.h>
 #include <pcl/kdtree/kdtree_flann.h>
-
+#endif
 
 #ifndef GEOSTATSLIB_USES_PCL
 #include "utils/kdtree.h"
@@ -97,12 +99,13 @@ void ordinary_kriging(const uint n_centers,
                       std::vector<point3d> &krigCenter,
                       std::vector<point3d> &inputData,
                       covariance covar,
-                      std::vector<double> &variance,
                       bool all_data = false, uint n_input_data = 10);   //without pcl
 
+#endif
+#ifdef GEOSTATSLIB_USES_PCL
 void ordinary_kriging(const uint n_centers,
-                      std::vector<point3d> &krigCenter,
-                      pcl::PointCloud<point3d>::Ptr &inputData,
+                      std::vector<pcl::PointXYZI> &krigCenter,
+                      std::vector<pcl::PointXYZI> &inputData,
                       covariance covar,
                       std::vector<double> &variance,
                       bool all_data = false, uint n_input_data = 10); //ordinary kriging returning the variances in the same order of krigCenter

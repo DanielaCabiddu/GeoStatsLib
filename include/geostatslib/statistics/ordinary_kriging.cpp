@@ -7,7 +7,11 @@
 #include <cinolib/meshes/abstract_mesh.h>
 #endif
 
+
+#ifdef GEOSTATSLIB_USES_PCL
+
 #include <pcl/kdtree/impl/kdtree_flann.hpp>
+#endif
 
 #include <iostream>
 #include <map>
@@ -718,12 +722,12 @@ void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, st
 
             if(!data_inside_this_cell)
             {
-                for(int i=near.size()-1; i>0; i-- )
-                {
-                    if( dist(*center_OK, near.at(i)) > 2 * covar.v.get_maxrange() ){
-                        near.erase(near.begin() + i);
-                    }
-                }
+//                for(int i=near.size()-1; i>0; i-- )
+//                {
+//                    if( dist(*center_OK, near.at(i)) > 6 * covar.v.get_maxrange() ){
+//                        near.erase(near.begin() + i);
+//                    }
+//                }
 
                 //ORDINARY KRIGING
 
@@ -886,12 +890,12 @@ void ordinary_kriging(const uint n_centers,
 
             if(!data_inside_this_cell)
             {
-                for(int i = near.size() - 1; i>0; i--)
-                {
-                    if( dist(*center_OK, near.at(i)) > 2 * covar.v.get_maxrange() ){
-                        near.erase(near.begin() + i);
-                    }
-                }
+//                for(int i = near.size() - 1; i>0; i--)
+//                {
+//                    if( dist(*center_OK, near.at(i)) > 2 * covar.v.get_maxrange() ){
+//                        near.erase(near.begin() + i);
+//                    }
+//                }
 
                 //ORDINARY KRIGING
 
