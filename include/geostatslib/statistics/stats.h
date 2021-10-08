@@ -12,6 +12,8 @@ double stdev(const vector<double> & values);
 
 double median(const vector<double> & values);
 
+double mean(const vector<double> & values, const vector<double> & weight);
+
 void summary(const vector<double> & values);
 
 double NormalCDF(double value);
