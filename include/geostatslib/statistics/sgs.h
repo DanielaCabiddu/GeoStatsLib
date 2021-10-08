@@ -7,6 +7,9 @@
 #include <cinolib/meshes/abstract_mesh.h>
 
 #ifdef GEOSTATSLIB_USES_ARMADILLO
+#define ARMA_DONT_PRINT_ERRORS
+#define ARMA_NO_DEBUG
+#define ARMA_WARN_LEVEL 0
 #include <armadillo>
 using namespace arma;
 #endif
@@ -53,7 +56,7 @@ template<class M, // mesh attributes
                   const cinolib::AbstractMesh<M, V, E, P> &mesh,
                   pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
                   covariance covar,
-                  bool all_data = false, uint n_input_data = 10, uint n_simulated_data=4);
+                  bool all_data = false, uint n_input_data = 12, uint n_simulated_data=6);
 
 #endif
 
