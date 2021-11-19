@@ -9,6 +9,8 @@
 
 #include <pcl/kdtree/impl/kdtree_flann.hpp>
 
+#include <omp.h>
+
 #include <iostream>
 #include <map>
 #include <queue>
