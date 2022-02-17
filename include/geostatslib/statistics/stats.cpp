@@ -250,7 +250,9 @@ vector<double> interpolin(const vector<double> & x, const vector<double> & y, co
           {
               if(new_points[i]>=x_copy[j] & new_points[i]<=x_copy[j+1])
               {
-                  val[i]=y_copy[j] + ( ((y_copy[j+1]-y_copy[j])/(x_copy[j+1]-x_copy[j])) * (new_points[i]-x_copy[j]) );
+                  val[i] = y_copy[j] + pow((y_copy[j+1]-y_copy[j])* ((new_points[i]-x_copy[j])/(x_copy[j+1]-x_copy[j])),1);  //from GSLIB - 1 is linear interpolation
+
+                  //val[i]=y_copy[j] + ( ((y_copy[j+1]-y_copy[j])/(x_copy[j+1]-x_copy[j])) * (new_points[i]-x_copy[j]) );
                   break;
               }
 

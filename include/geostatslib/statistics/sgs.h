@@ -2,7 +2,9 @@
 #define SGS_H
 
 #include "data_structures.h"
-#include "ordinary_kriging.h"
+#include "simple_kriging.h"
+#include "normal_score.h"
+#include "hermite_polynomials.h"
 
 #include <cinolib/meshes/abstract_mesh.h>
 
@@ -40,7 +42,8 @@ SGSResults parallel_sgs (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                          const double sill,
                          const double nugget,
                          const variogram_type &type,
-                         const uint max_iters);
+                         const uint max_iters,
+                         const normalscore &gaussian_samples);
 
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
