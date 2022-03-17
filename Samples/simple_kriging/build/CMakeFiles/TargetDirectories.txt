@@ -1,0 +1,3 @@
+/home/pitta1981/Source/tuttomatrac/matrac_lib/external/geostatslib/Samples/simple_kriging/build/CMakeFiles/edit_cache.dir
+/home/pitta1981/Source/tuttomatrac/matrac_lib/external/geostatslib/Samples/simple_kriging/build/CMakeFiles/rebuild_cache.dir
+/home/pitta1981/Source/tuttomatrac/matrac_lib/external/geostatslib/Samples/simple_kriging/build/CMakeFiles/simple_kriging.dir

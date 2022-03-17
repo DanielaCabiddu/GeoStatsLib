@@ -63,6 +63,16 @@ template<class M, // mesh attributes
 
 #endif
 
+#if defined(GEOSTATSLIB_USES_ARMADILLO)
+void singlesGs(const uint n_centers,
+               std::vector<point3d> &krigCenter,
+               const cinolib::AbstractMesh<M,V,E,P> &mesh,
+               std<point3d> &inputData,
+               covariance covar,
+               bool all_data, uint n_input_data, uint n_simulated_data)
+
+#endif 
+
 #ifndef STATIC_GEOSTATSLIB
 #include "sgs.cpp"
 #endif

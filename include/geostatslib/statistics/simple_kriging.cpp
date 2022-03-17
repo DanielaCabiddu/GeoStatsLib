@@ -1057,9 +1057,9 @@ mat build_C(const std::vector<point3d> & list, covariance &covar)
             C(i, j) = covr;
 
         }
-        C(j, i) = C(i, j);
+  //      C(j, i) = C(i, j);
         i++;
-        j = i;
+  //      j = i;
     }
    
     return C;
