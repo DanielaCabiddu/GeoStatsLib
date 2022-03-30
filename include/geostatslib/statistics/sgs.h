@@ -1,6 +1,7 @@
 #ifndef SGS_H
 #define SGS_H
 
+#include "omp.h"
 #include "data_structures.h"
 #include "ordinary_kriging.h"
 

@@ -76,8 +76,6 @@ public:
         return get_degrees( azimuth );
     }
 
-
-
 };
 
 struct Variogram_3D
