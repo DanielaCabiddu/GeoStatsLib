@@ -18,6 +18,8 @@ typedef struct {
 
 normalscore normal_score(const vector<double> & input);
 
+normalscore normal_score(const vector<double> & input, const vector<double> & weight);
+
 vector<double> back_normal_score(const vector<double> & scores, const normalscore & ns,
 				 const string & type_extrapolation = "none", 
 				 const double & min_value=std::numeric_limits<double>::max(), 

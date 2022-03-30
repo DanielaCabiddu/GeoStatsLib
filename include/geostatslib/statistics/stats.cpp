@@ -62,6 +62,18 @@ double median(const vector<double> & values)
 }
 
 GEOSTATS_INLINE
+double mean(const vector<double> & values, const vector<double> & weight)
+{
+    double sum_weight =accumulate(weight.begin(), weight.end(),0.0);
+    double sum =0;
+    for(uint i=0; i<values.size();i++)
+    {
+        sum += values.at(i)*weight.at(i);
+    }
+    return sum / sum_weight;
+}
+
+GEOSTATS_INLINE
 void summary(const vector<double> & values)
 {
     //cout<<"###################################"<<endl;
