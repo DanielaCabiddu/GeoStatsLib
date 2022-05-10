@@ -13,11 +13,18 @@
  * Class for representing a point. coordinate_type must be a numeric type.
  * @param num_additional_variables is the number of values associated to this point
  */
+
+
 template<typename coordinate_type, size_t dimensions, size_t num_additional_variables = 0>
 class point {
 public:
+    point() {
+    }
+
     point(std::array<coordinate_type, dimensions> c) : coords_(c) {}
+
     point(std::array<coordinate_type, dimensions> c, std::array<coordinate_type, num_additional_variables> v ) : coords_(c), values_(v) {}
+
     point(std::initializer_list<coordinate_type> list) {
         size_t n = std::min(dimensions, list.size());
         std::copy_n(list.begin(), n, coords_.begin());
@@ -161,7 +168,6 @@ std::ostream& operator<<(std::ostream& out, const bounding_box<coordinate_type, 
     out << " )";
     return out;
 }
-
 
 
 #endif // POINT_H
