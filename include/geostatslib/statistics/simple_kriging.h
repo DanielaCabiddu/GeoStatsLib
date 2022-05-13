@@ -1,5 +1,5 @@
-#ifndef OK_H
-#define OK_H
+#ifndef SK_H
+#define SK_H
 
 #include "data_structures.h"
 
@@ -85,7 +85,6 @@ double OK_variance(const vec &pesi, const vec &D);
 
 pcl::PointCloud<pcl::PointXYZI>::Ptr kdtree_XYZI(const pcl::KdTreeFLANN<pcl::PointXYZI> &kdtree, pcl::PointCloud<pcl::PointXYZI>::Ptr cloud, int K, const pcl::PointXYZI &center_OK);
 double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1);
-
 
 #endif
 
