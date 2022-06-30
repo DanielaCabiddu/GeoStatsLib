@@ -30,7 +30,7 @@ using namespace arma;
 #include "utils/kdtree.h"
 #include "utils/point.h"
 
-typedef point<double, 3,1> point3d;
+typedef point__<double, 3,1> point3d;
 typedef kdtree<double, 3,1> tree3d;
 //#endif
 
@@ -102,7 +102,7 @@ void singlesGs(const uint n_centers,
                const cinolib::AbstractMesh<M,V,E,P> &mesh,
                std::vector<point3d> &inputData,
                covariance covar,
-               bool all_data, uint n_input_data, uint n_simulated_data);
+               bool all_data = false, uint n_input_data = 12, uint n_simulated_data = 6);
 #endif
 
 #if defined(GEOSTATSLIB_USES_ARMADILLO) && !defined(GEOSTATSLIB_USES_CINOLIB)

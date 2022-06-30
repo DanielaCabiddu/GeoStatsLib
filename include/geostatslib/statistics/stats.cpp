@@ -264,6 +264,7 @@ GEOSTATS_INLINE
 
 }
 
+GEOSTATS_INLINE
 double gauss_inv(double p)
 {
     double lim = 1.0e-10,

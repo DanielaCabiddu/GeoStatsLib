@@ -10,17 +10,13 @@
 #include <queue>
 #include "point.h"
 
-/**
- * C++ k-d tree implementation, based on the C version at rosettacode.org.
- */
-
 
 
 template<typename coordinate_type, size_t dimensions, size_t num_additionale_variables = 0 >
 class kdtree
 {
 public:
-    typedef point<coordinate_type, dimensions, num_additionale_variables> point_type;
+    typedef point__<coordinate_type, dimensions, num_additionale_variables> point_type;
 
 private:
 

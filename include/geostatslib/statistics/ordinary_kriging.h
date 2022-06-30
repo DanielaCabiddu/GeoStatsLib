@@ -32,8 +32,8 @@ typedef struct
 InputData;
 
 #ifndef GEOSTATSLIB_USES_PCL
-typedef point<double, 3,1> point3d;
-typedef kdtree<double, 3,1> tree3d;
+typedef point__<double,3,1> point3d;
+typedef kdtree<double,3,1> tree3d;
 #endif
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
