@@ -10,13 +10,13 @@
 #include <queue>
 #include "point.h"
 
-/**
- * C++ k-d tree implementation, based on the C version at rosettacode.org.
- */
+
+
 template<typename coordinate_type, size_t dimensions, size_t num_additionale_variables = 0 >
-class kdtree {
+class kdtree
+{
 public:
-    typedef point<coordinate_type, dimensions, num_additionale_variables> point_type;
+    typedef point__<coordinate_type, dimensions, num_additionale_variables> point_type;
 
 private:
 
@@ -132,6 +132,18 @@ private:
 public:
     kdtree(const kdtree&) = delete;
     kdtree& operator=(const kdtree&) = delete;
+
+
+    /**
+     * Constructor taking no args.
+     *
+     *
+     **/
+
+    kdtree() {
+        root_ = nullptr;
+    }
+
     /**
      * Constructor taking a pair of iterators. Adds each
      * point in the range [begin, end) to the tree.

@@ -32,8 +32,8 @@ typedef struct
 InputData;
 
 #ifndef GEOSTATSLIB_USES_PCL
-typedef point<double, 3,1> point3d;
-typedef kdtree<double, 3,1> tree3d;
+typedef point__<double,3,1> point3d;
+typedef kdtree<double,3,1> tree3d;
 #endif
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -75,7 +75,7 @@ vec solveTria(mat C, vec D, int neq);
 
 #ifdef GEOSTATSLIB_USES_ARMADILLO
 
-double OK_variance(const vec &pesi, const vec &D);
+double OK_variance(const vec &pesi, const vec &D, double cov0 = 1);
 
 #endif
 
@@ -98,8 +98,13 @@ double OK_combiner(const vec &pesi, std::vector<point3d> &list); //without pcl
 void ordinary_kriging(const uint n_centers,
                       std::vector<point3d> &krigCenter,
                       std::vector<point3d> &inputData,
-                      covariance covar,
-                      bool all_data = false, uint n_input_data = 10);   //without pcl
+                      covariance covar, double max_search_radii,
+                      uint n_input_data = 10, bool all_data = false);   //without pcl
+
+void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, std::vector<point3d> &inputData,
+                      covariance covar, std::vector<double> &variance,
+                      double max_search_radii,
+                      uint n_input_data = 10, bool all_data = false);
 
 #endif
 #ifdef GEOSTATSLIB_USES_PCL

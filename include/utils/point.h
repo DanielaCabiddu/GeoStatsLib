@@ -1,5 +1,5 @@
-#ifndef POINT_H
-#define POINT_H
+#ifndef POINT___H
+#define POINT___H
 
 #include <algorithm>
 #include <array>
@@ -13,17 +13,24 @@
  * Class for representing a point. coordinate_type must be a numeric type.
  * @param num_additional_variables is the number of values associated to this point
  */
+
+
 template<typename coordinate_type, size_t dimensions, size_t num_additional_variables = 0>
-class point {
+class point__ {
 public:
-    point(std::array<coordinate_type, dimensions> c) : coords_(c) {}
-    point(std::array<coordinate_type, dimensions> c, std::array<coordinate_type, num_additional_variables> v ) : coords_(c), values_(v) {}
-    point(std::initializer_list<coordinate_type> list) {
+    point__() {
+    }
+
+    point__(std::array<coordinate_type, dimensions> c) : coords_(c) {}
+
+    point__(std::array<coordinate_type, dimensions> c, std::array<coordinate_type, num_additional_variables> v ) : coords_(c), values_(v) {}
+
+    point__(std::initializer_list<coordinate_type> list) {
         size_t n = std::min(dimensions, list.size());
         std::copy_n(list.begin(), n, coords_.begin());
     }
 
-    point(std::initializer_list<coordinate_type> list, std::initializer_list<coordinate_type> list_values ) {
+    point__(std::initializer_list<coordinate_type> list, std::initializer_list<coordinate_type> list_values ) {
         size_t n = std::min(dimensions, list.size());
         std::copy_n(list.begin(), n, coords_.begin());
 
@@ -75,7 +82,7 @@ public:
      * @param pt another point
      * @return distance squared from this point to the other point
      */
-    double distance(const point& pt) const {
+    double distance(const point__& pt) const {
         double dist = 0;
         for (size_t i = 0; i < dimensions; ++i) {
             double d = get(i) - pt.get(i);
@@ -89,7 +96,7 @@ private:
 };
 
 template<typename coordinate_type, size_t dimensions, size_t num_additional_variables = 0>
-std::ostream& operator<<(std::ostream& out, const point<coordinate_type, dimensions, num_additional_variables>& pt) {
+std::ostream& operator<<(std::ostream& out, const point__<coordinate_type, dimensions, num_additional_variables>& pt) {
     out << '(';
     for (size_t i = 0; i < dimensions; ++i) {
         if (i > 0)
@@ -114,7 +121,7 @@ std::ostream& operator<<(std::ostream& out, const point<coordinate_type, dimensi
 template<typename coordinate_type, size_t dimensions, size_t num_additional_variables =0>
 class bounding_box
 {
-    typedef point<coordinate_type, dimensions, num_additional_variables> point_type;
+    typedef point__<coordinate_type, dimensions, num_additional_variables> point_type;
 public:
     std::array<coordinate_type, dimensions> max_x;
     std::array<coordinate_type, dimensions> min_x;
@@ -161,7 +168,6 @@ std::ostream& operator<<(std::ostream& out, const bounding_box<coordinate_type, 
     out << " )";
     return out;
 }
-
 
 
 #endif // POINT_H
