@@ -1183,15 +1183,15 @@ return h;
 
 
             alreadySim.insert(std::pair<uint, point3d>(centerIndex.at(cid), *center_OK));
-
-            already_sim_tree.insert_point(*center_OK);
+            if(alreadySim.size() <= 30 * n_search + 1)
+                already_sim_tree.insert_point(*center_OK);
 
 
             values.at(count) = center_OK->get_value(0);
 
             count++;
 
-            if (count % 500 == 0)
+            if (count % 10000 == 0)
                 cout << "Simulated nodes :" << count << " PROCESS: " << tid << " Actual mean: " << mean/count <<endl;
         }
         else //all data
