@@ -1089,7 +1089,7 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
                         / ( 1 * std::sqrt(norma));
 
                // mat_directions_degree[i*dim_dati+j]= acos(coseno) * 180 / M_PI ;
-                mat_directions_degree[i*dim_dati+j]= 90 - (atan2((mat_directions.at(1).at(i*dim_dati+j)),(mat_directions.at(0).at(i*dim_dati+j))) * 180 / M_PI) ;
+                mat_directions_degree[i*dim_dati+j]= 90 - (atan2((mat_directions.at(1).at(i*dim_dati+j)), (mat_directions.at(0).at(i*dim_dati+j)) ) * 180 / M_PI) ;
 
 
                 //cout<<"l'angolo di "<<i*dim_dati+j<<" = "<<mat_directions_degree[i*dim_dati+j]<<endl;
