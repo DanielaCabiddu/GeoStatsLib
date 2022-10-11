@@ -45,6 +45,8 @@ vector<double> decluster2d(vector<double>
                            double cell_size_xy,
                            uint n_step_xy )
 {
+    if(samples_x.size() == 0)
+        return vector<double>(0);
     double min_x = *min_element(samples_x.begin(),samples_x.end());
     double min_y = *min_element(samples_y.begin(),samples_y.end());
 

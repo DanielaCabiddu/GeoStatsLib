@@ -32,6 +32,8 @@ vector<int> order(const vector<double> & d);
 
 vector<double> interpolin(const vector<double> & x, const vector<double> & y, const vector<double> & new_points );
 
+double gauss_inv(double p);
+
 #ifndef STATIC_GEOSTATSLIB
 #include "stats.cpp"
 #endif

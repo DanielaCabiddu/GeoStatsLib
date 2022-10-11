@@ -38,38 +38,48 @@ private:
     double range = 0.0;
     double range_min = 0.0;
     double range_max = 0.0;
+    double range_z = 0.0;
     double azimuth = 0.0;
 
 
 
 public:
     void set_range(double r){
-        range_min = range_max = range = r;
+        range_z = range_min = range_max = range = r;
     }
 
     void set_range(double r_min, double r_max){
         range_min = r_min;
         range_max = r_max;
+        range_z = 0;
+    }
+
+    void set_range(double r_min, double r_max, double r_z){
+        range_min = r_min;
+        range_max = r_max;
+        range_z = r_z;
     }
 
     void set_azimuth(double a_deg)
     {
-
         azimuth = get_radians( a_deg );
     }
 
-    double get_range (double azmth_rad) const
+    double get_range (double azmth_rad, double phi_rad = 0) const
     {
         double bck_rotation = azmth_rad - azimuth;
 
-        double x = range_max * cos(bck_rotation);
-        double y = range_min * sin(bck_rotation);
+        phi_rad = phi_rad + M_PI/2.0;
 
+        double x = range_max * cos( bck_rotation ) * sin( phi_rad );
+        double y = range_min * sin( bck_rotation ) * sin( phi_rad );
+        double z = range_z * cos( phi_rad );
 
-        return sqrt((x * x) + (y * y));
+        return sqrt((x * x) + (y * y) + (z * z));
     }
 
     double get_maxrange () const { return this->range_max; }
+    double get_minrange () const { return this->range_min; }
 
     double get_azimuth ()
     {
@@ -112,9 +122,13 @@ public:
 
         double dx = P2x - P1x;
         double dy = P2y - P1y;
+        double dz = P2z - P1z;
 
         double azimuth = atan2( dx, dy ); // versore
-        double a = v.get_range( azimuth );
+        double phi = 0;
+        if(h > 0)
+            phi = asin(dz / h);
+        double a = v.get_range( azimuth, phi );
         double c = v.sill;
         double c0 = v.nugget;
 
@@ -182,12 +196,12 @@ public:
 
     }
 
-    inline double operator()(double h, double azimuth = 0) const
+    inline double operator()(double h, double azimuth = 0, double phi = 0) const
     {
         double e = 2.71828182846f;
         //  double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2) + pow(P1.z - P2.z, 2));
 
-        double a = v.get_range(azimuth);
+        double a = v.get_range(azimuth, phi);
         double c = v.sill;
         double c0 = v.nugget;
 
@@ -259,9 +273,14 @@ public:
 
         double dx = P2x - P1x;
         double dy = P2y - P1y;
+        double dz = P2z - P1z;
 
-        double azimuth = atan2( dx, dy );
-        double a = v.get_range(azimuth);
+        double azimuth = atan2( dx, dy ); // versore
+        double phi = 0;
+        if(h > 0)
+            phi = asin(dz / h);
+
+        double a = v.get_range(azimuth, phi);
         double c = v.sill;
         double c0 = v.nugget;
 
