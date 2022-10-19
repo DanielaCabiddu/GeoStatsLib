@@ -135,6 +135,7 @@ GEOSTATS_INLINE
         }
 
         back_transformed_estimates.at(j) = back_normal_score(v, gaussian_samples, "Extr", 5, 22);
+        //back_transformed_estimates.at(j) = back_normal_score(v, gaussian_samples, "none", 5, 22);
 
 
         for (uint i = 0; i < krigCenter.size(); i++)
@@ -359,7 +360,9 @@ GEOSTATS_INLINE
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
     //  std::srand ( unsigned ( std::time(0) + 2*omp_get_thread_num()+rand()) );
-    random_shuffle(centerIndex.begin(), centerIndex.end());
+    std::random_device rd;
+    std::mt19937 gg(rd());
+    shuffle(centerIndex.begin(), centerIndex.end(), gg);
 
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
 
@@ -795,7 +798,13 @@ return h;
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
     //  std::srand ( unsigned ( std::time(0) + 2*omp_get_thread_num()+rand()) );
-    random_shuffle(centerIndex.begin(), centerIndex.end());
+
+    //random_shuffle(centerIndex.begin(), centerIndex.end());
+    // random_shuffle sostituito con shuffle
+    std::random_device rd;
+    std::mt19937 gg(rd());
+    shuffle(centerIndex.begin(), centerIndex.end(), gg);
+
 
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
 
@@ -1354,7 +1363,9 @@ void singlesGs(
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
 
-    random_shuffle(centerIndex.begin(), centerIndex.end());
+    //random_shuffle(centerIndex.begin(), centerIndex.end());
+    shuffle(centerIndex.begin(), centerIndex.end(), g);
+
 
     //    unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
 

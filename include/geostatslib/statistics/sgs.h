@@ -42,7 +42,7 @@ typedef struct
 }
 SGSResults;
 
-#ifdef DGEOSTATSLIB_USES_CINOLIB
+#ifdef GEOSTATSLIB_USES_CINOLIB
 template<class M, // mesh attributes
          class V, // vert attributes
          class E, // edge attributes
