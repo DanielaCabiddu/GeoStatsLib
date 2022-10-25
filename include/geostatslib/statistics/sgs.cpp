@@ -171,6 +171,171 @@ GEOSTATS_INLINE
 #endif
 }
 
+
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
+GEOSTATS_INLINE
+    SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
+                  const std::vector<double> &samples_values,
+                  const std::vector<double> &samples_x,
+                  const std::vector<double> &samples_y,
+                  const std::vector<double> &samples_z,
+                  const double range,
+                  const double sill,
+                  const double nugget,
+                  const variogram_type &type,
+                  const uint max_iters,
+                  const normalscore &gaussian_samples,
+                  bool do_back_normal_score,
+                  std::string type_extraction,
+                  const double min_extr,
+                  const double max_extr)
+{
+
+#if !defined(GEOSTATSLIB_USES_ARMADILLO)
+
+
+#ifndef GEOSTATSLIB_USES_ARMADILLO
+
+    std::cerr << "ARMADILLO Library is required to exploit " << __FUNCTION__ << std::endl;
+
+#endif
+
+    return SGSResults();
+
+#else
+
+    cinolib::Profiler profiler;
+    profiler.push("PARALLEL SGS");
+
+    srand(time(nullptr));
+
+    std::vector<point3d> cloud;
+
+    for (uint i = 0; i < samples_values.size(); i++)
+    {
+        //        if (samples_values.at(i) > DBL_MIN)
+        //        {
+        point3d inputData({samples_x.at(i),samples_y.at(i),samples_z.at(i)},{samples_values.at(i)});
+
+        bool is_the_same = false;
+        for (point3d pt: cloud)
+        {
+            if (dist(pt, inputData) < 0.05)
+                is_the_same = true;
+        }
+
+        if (!is_the_same)
+            cloud.push_back(inputData);
+
+    }
+
+    Variogram vario;
+    vario.nugget = nugget;
+    vario.sill = sill;
+    vario.set_range( range );
+    vario.type = type;
+
+    covariance covar = covariance(vario);
+    std::vector<double> perc;
+    std::vector<point3d> krigCenter (mesh.num_polys()), results (mesh.num_polys());
+
+#pragma omp parallel for
+    for (uint pid = 0; pid < mesh.num_polys(); pid++)
+    {
+        cinolib::vec3d center = mesh.poly_centroid(pid);
+        point3d center_OK({center.x(),center.y(),center.z()},{0.0});
+
+        krigCenter.at(pid) = (center_OK);
+        results.at(pid) = (center_OK);
+    }
+
+    std::vector<std::vector<point3d>> resultsGs (max_iters);
+
+#pragma omp parallel for
+    for (uint j = 0; j < max_iters; j++)
+        resultsGs.at(j) = (krigCenter);
+
+// std::default_random_engine generator(time(nullptr));
+
+#pragma omp parallel for
+    for (uint j = 0; j < max_iters; j++)
+    {
+        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar);
+    }
+
+    string file2= "sgs_output_data";
+    ofstream sgs_output_data;
+    sgs_output_data.open(file2.c_str());
+
+    string file1= "back_transf_data";
+    ofstream back_data;
+    back_data.open(file1.c_str());
+
+    std::vector<std::vector<double>> back_transformed_estimates(max_iters);
+    for (uint j = 0; j < max_iters; j++)
+    {
+        std::vector<double> v(krigCenter.size());
+
+        for (uint i = 0; i < krigCenter.size(); i++){
+            v.at(i) =  resultsGs.at(j).at(i).get_value(0);
+            sgs_output_data << v.at(i) << "\n";
+        }
+
+        //Pezzo aggiunto per gestire i parametri della back_normal_score dal main
+        if(do_back_normal_score)
+        {
+            back_transformed_estimates.at(j) = back_normal_score(v, gaussian_samples, type_extraction, min_extr, max_extr);
+            std::cout << "Back Normal Score Transformation... COMPLETED." << std::endl;
+        }
+        else
+        {
+            std::vector<double> temp(v.size(), 0.0);
+            back_transformed_estimates.at(j) = temp;
+            std::cout << "WARNING: Back Normal Score Transformation is not computed. Set --bns to include the trasformation into SGS." << std::endl;
+            temp.clear();
+        }
+
+        //back_transformed_estimates.at(j) = back_normal_score(v, gaussian_samples, "Extr", 5, 22);
+        //back_transformed_estimates.at(j) = back_normal_score(v, gaussian_samples, "none", 5, 22);
+
+        for (uint i = 0; i < krigCenter.size(); i++)
+        {
+            results.at(i).set_value(0, results.at(i).get_value(0) + back_transformed_estimates.at(j).at(i));
+            //dato che è una somma, se inizializzo a 0 il vettore back_transformed_estimates, se non faccio la back_normal_score, non dovrei alterare i risultati
+
+            back_data << back_transformed_estimates.at(j).at(i) << endl;
+        }
+    }
+    sgs_output_data.close();
+    back_data.close();
+
+    SGSResults sgs_results;
+
+    for (uint i = 0; i < results.size(); i++)
+    {
+        double mean = results.at(i).get_value(0) / max_iters;
+        sgs_results.estimates.push_back(mean);
+
+        double variance = 0.0;
+        for (uint j = 0; j < max_iters; j++)
+        {
+            variance = variance + pow(back_transformed_estimates.at(j).at(i) - mean, 2);
+        }
+        sgs_results.uncertainties.push_back(variance / max_iters);
+    }
+    back_transformed_estimates.resize(0);
+    std::cout << std::endl;
+
+    profiler.pop("PARALLEL SGS");
+
+    return sgs_results;
+
+#endif
+}
+
 template<class M, // mesh attributes
          class V, // vert attributes
          class E, // edge attributes
