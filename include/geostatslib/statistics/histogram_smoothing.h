@@ -26,6 +26,7 @@ double get_sq_differences_bv(vector<double> v1, vector<double> v2);
 
 
 double obj_function(vector<double> &zt, vector<double> &z, vector<double> &p);
+double obj_function(vector<double> &zt, vector<double> &weight, vector<double> &z, vector<double> &p);
 
 
 ///
@@ -39,6 +40,20 @@ double obj_function(vector<double> &zt, vector<double> &z, vector<double> &p);
 
 
 void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<double> &p, uint num_elements=100);
+
+///
+/// \brief hist_smooth
+/// \param data
+/// \param weight
+/// \param z
+/// \param p
+/// \param min
+/// \param max
+/// \param num_elements
+///
+
+void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
+                 double min, double max, uint num_elements=100);
 
 
 #ifndef STATIC_GEOSTATSLIB

@@ -1,4 +1,5 @@
 #include "histogram_smoothing.h"
+#include "stats.h"
 
 
 
@@ -31,9 +32,13 @@ double compute_cdf(vector<double> &z, double value )
 double compute_cdf(vector<double> &z, vector<double> &p, double value )
 {
     uint i = 0;
-    const double p_step = 1/z.size();
+
     uint index = 0;
     double cdf = 0.0;
+
+    vector<int> index_order = order(z);
+
+
     if (value > z.at(z.size()-1))
     {
         cdf = 1;
@@ -109,7 +114,7 @@ double compute_mean(vector<double> &z, vector<double> *p)
 
 double get_sq_differences_bv(vector<double> v1, vector<double> v2)
 {
-    if( ! v1.size() == v2.size() ){
+    if( !(v1.size() == v2.size()) ){
         cerr<<"ERROR - different vectors size - can not compute difference element by element";
         exit(999);
     }
@@ -148,6 +153,32 @@ double obj_function(vector<double> &zt, vector<double> &z, vector<double> &p)
     return (2*dq) + da;
 }
 
+double obj_function(vector<double> &zt, vector<double> &weight, vector<double> &z, vector<double> &p)
+{
+    double min = *min_element(zt.begin(),zt.end());
+    double max = *max_element(zt.begin(),zt.end());
+
+    vector<double> step_q(10);
+    step_q.at(0) = min + ((max - min)/(step_q.size()+1));
+    for(uint i = 1; i< step_q.size(); i++)
+    {
+        step_q.at(i) = step_q.at(i-1) + ((max - min)/(step_q.size()+1));
+    }
+
+    vector<double> qt         = compute_cdf(zt,weight, step_q);
+
+    vector<double> initial_qi = compute_cdf(z,p, step_q);
+
+    double initial_av         = compute_mean(z, &p);
+    double at                 = compute_mean(zt, &weight);
+    double da                 = pow(initial_av - at, 2);
+    double dq                 = get_sq_differences_bv(initial_qi,qt);
+
+    //double      dv = np.sqrt(abs(compute_var(zi,pi,initial_av) - np.var(target)));
+
+    return (2*dq) + da;
+}
+
 ///
 /// \brief hist_smooth
 /// \param data
@@ -163,6 +194,77 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
     double max = *max_element(data.begin(),data.end());
     min = 5;
     max = 20;
+    double step = (max - min) / num_elements;
+    double p_step = 1.0 / num_elements;
+
+
+    p.clear();
+    p.resize(100,p_step);
+    z.clear();
+    z.resize(100,min);
+
+
+
+    for(uint i=1; i < z.size(); i++)
+    {
+        z.at(i) = z.at(i - 1) + step;
+    }
+
+    double target = obj_function(data,z,p);
+
+    uint max_iter = 20000;
+    uint i = 0;
+    std::default_random_engine generator;
+    std::uniform_int_distribution<int> i_distribution(0,p.size()-1);
+    std::uniform_real_distribution<double> f_distribution(0.0,1.0);
+
+    while (target > 0.009 && i< max_iter)
+    {
+        uint k = i_distribution(generator);
+        uint j = i_distribution(generator);
+        double pk = p[k];
+        double pj = p[j];
+
+        double prand = f_distribution(generator);
+        if (pk < pj)
+            prand = 0.1 * prand * pk;
+        else
+            prand = 0.1 * prand * pj;
+
+        p[k] = p.at(k) + prand;
+        p[j] = p.at(j) - prand;
+
+        double obj = obj_function(data,z,p);
+        if  (target <= obj)
+        {
+            p.at(k) = pk;
+            p.at(j) = pj;
+        }
+        else
+        {
+            target = obj;
+
+        }
+        i=i+1;
+    }
+
+
+}
+
+///
+/// \brief hist_smooth
+/// \param data
+/// \param weight
+/// \param z
+/// \param p
+/// \param min
+/// \param max
+/// \param num_elements
+///
+
+void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,double min,double max, uint num_elements)
+{
+
     double step = (max - min) / num_elements;
     double p_step = 1.0 / num_elements;
 

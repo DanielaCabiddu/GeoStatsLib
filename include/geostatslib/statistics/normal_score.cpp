@@ -112,7 +112,7 @@ double old_cumulative=0;
 
     for (unsigned int i=0; i<pp.size();i++)
     {
-    output.nsco.push_back(NormalCDFInverse(pp.at(i)));
+        output.nsco.push_back(NormalCDFInverse(pp.at(i)));
     //cout<<NormalCDFInverse(pp[i])<<endl;
     }
 
