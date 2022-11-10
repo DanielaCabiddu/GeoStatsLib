@@ -1,4 +1,5 @@
 #include "histogram_smoothing.h"
+#include <chrono>
 #include "stats.h"
 
 
@@ -36,20 +37,32 @@ double compute_cdf(vector<double> &z, vector<double> &p, double value )
     uint index = 0;
     double cdf = 0.0;
 
+    vector<double> z_sorted(z.size());
+    vector<double> p_sorted(z.size());
+
+
     vector<int> index_order = order(z);
 
+    int j=0;
+    for(int i:index_order)
+    {
+        z_sorted.at(i) = z.at(j);
+        p_sorted.at(i) = p.at(j);
+        j++;
+    }
 
-    if (value > z.at(z.size()-1))
+
+    if (value > z_sorted.at(z.size()-1))
     {
         cdf = 1;
         return cdf;
     }
     else
     {
-        while (z.at(i) <= value)
+        while (z_sorted.at(i) <= value)
         {
 
-            cdf = cdf + p.at(i);
+            cdf = cdf + p_sorted.at(i);
             i = i + 1;
         }
         return cdf;
@@ -265,6 +278,9 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,double min,double max, uint num_elements)
 {
 
+    unsigned seed1 = std::chrono::system_clock::now().time_since_epoch().count();
+
+
     double step = (max - min) / num_elements;
     double p_step = 1.0 / num_elements;
 
@@ -281,15 +297,15 @@ void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vect
         z.at(i) = z.at(i - 1) + step;
     }
 
-    double target = obj_function(data,z,p);
+    double target = obj_function(data,weight,z,p);
 
     uint max_iter = 20000;
     uint i = 0;
-    std::default_random_engine generator;
+    std::default_random_engine generator(seed1);
     std::uniform_int_distribution<int> i_distribution(0,p.size()-1);
     std::uniform_real_distribution<double> f_distribution(0.0,1.0);
 
-    while (target > 0.009 && i< max_iter)
+    while (target > 0.000001 && i< max_iter)
     {
         uint k = i_distribution(generator);
         uint j = i_distribution(generator);
@@ -305,7 +321,7 @@ void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vect
         p[k] = p.at(k) + prand;
         p[j] = p.at(j) - prand;
 
-        double obj = obj_function(data,z,p);
+        double obj = obj_function(data,weight,z,p);
         if  (target <= obj)
         {
             p.at(k) = pk;
@@ -318,6 +334,6 @@ void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vect
         }
         i=i+1;
     }
-
+    std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
 
 }
