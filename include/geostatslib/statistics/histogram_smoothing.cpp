@@ -198,6 +198,7 @@ double obj_function(vector<double> &zt, vector<double> &weight, vector<double> &
 /// \param z
 /// \param p
 /// \param num_elements
+/// \abstract
 ///
 
 
@@ -205,8 +206,7 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 {
     double min = *min_element(data.begin(),data.end());
     double max = *max_element(data.begin(),data.end());
-    min = 5;
-    max = 20;
+
     double step = (max - min) / num_elements;
     double p_step = 1.0 / num_elements;
 
@@ -273,9 +273,11 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 /// \param min
 /// \param max
 /// \param num_elements
+/// \param max_iterations
 ///
 
-void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,double min,double max, uint num_elements)
+void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
+                 double min,double max, uint num_elements, uint max_iterations)
 {
 
     unsigned seed1 = std::chrono::system_clock::now().time_since_epoch().count();
@@ -299,13 +301,13 @@ void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vect
 
     double target = obj_function(data,weight,z,p);
 
-    uint max_iter = 20000;
+    uint max_iter = max_iterations;
     uint i = 0;
     std::default_random_engine generator(seed1);
     std::uniform_int_distribution<int> i_distribution(0,p.size()-1);
     std::uniform_real_distribution<double> f_distribution(0.0,1.0);
 
-    while (target > 0.000001 && i< max_iter)
+    while (target > 100000 && i< max_iter)
     {
         uint k = i_distribution(generator);
         uint j = i_distribution(generator);
@@ -329,11 +331,13 @@ void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vect
         }
         else
         {
-            target = obj;
 
+
+            target = obj;
+            std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
         }
         i=i+1;
     }
-    std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
+
 
 }

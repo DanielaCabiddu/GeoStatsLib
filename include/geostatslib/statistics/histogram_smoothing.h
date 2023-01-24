@@ -50,10 +50,11 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 /// \param min
 /// \param max
 /// \param num_elements
+/// \param max_iterations
 ///
 
 void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
-                 double min, double max, uint num_elements=100);
+                 double min, double max, uint num_elements=100, uint max_iterations = 10000);
 
 
 #ifndef STATIC_GEOSTATSLIB
