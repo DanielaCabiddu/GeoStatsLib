@@ -20,6 +20,7 @@ using namespace arma;
 #include "utils/point.h"
 #endif
 
+
 #include <vector>
 
 typedef struct
