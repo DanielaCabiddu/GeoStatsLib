@@ -276,21 +276,23 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 /// \param max_iterations
 ///
 
-void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
+vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
                  double min,double max, uint num_elements, uint max_iterations)
 {
-
     unsigned seed1 = std::chrono::system_clock::now().time_since_epoch().count();
 
+    num_elements += 2;
 
-    double step = (max - min) / num_elements;
+    vector<double> c(num_elements,0);
+    double step = (max - min) / (num_elements-1);
     double p_step = 1.0 / num_elements;
 
 
     p.clear();
-    p.resize(100,p_step);
+    p.resize(num_elements,p_step);
+
     z.clear();
-    z.resize(100,min);
+    z.resize(num_elements,min);
 
 
 
@@ -298,6 +300,7 @@ void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vect
     {
         z.at(i) = z.at(i - 1) + step;
     }
+
 
     double target = obj_function(data,weight,z,p);
 
@@ -307,7 +310,7 @@ void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vect
     std::uniform_int_distribution<int> i_distribution(0,p.size()-1);
     std::uniform_real_distribution<double> f_distribution(0.0,1.0);
 
-    while (target > 100000 && i< max_iter)
+    while (i< max_iter)
     {
         uint k = i_distribution(generator);
         uint j = i_distribution(generator);
@@ -339,5 +342,24 @@ void hist_smooth(std::vector<double> data, std::vector<double> weight, std::vect
         i=i+1;
     }
 
+    c.at(0) = p.at(0);
+    for(uint i=1; i<p.size();i++)
+        c.at(i) = c.at(i-1) + p.at(i);
 
+    vector<double> return_values(data.size());
+
+    for(uint i=0; i<data.size(); i++)
+    {
+        double v=data.at(i);
+        uint j=1;
+        while(j<z.size() && v > z.at(j) )
+        {
+            j++;
+        }
+        return_values.at(i) = c.at(j-1) + (( v - z.at(j-1) ) / (z.at(j) - z.at(j - 1))) * (c.at(j) - c.at(j-1)) ;
+
+
+    }
+
+    return return_values;
 }
