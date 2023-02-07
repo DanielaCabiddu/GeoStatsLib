@@ -69,64 +69,64 @@ normalscore normal_score(const vector<double> & input)
 
 
 
-GEOSTATS_INLINE
-normalscore normal_score(const vector<double> &input, const vector<double> &weight)
-{
-    normalscore output;
-    vector<double> weight_ordered(weight.size());
+//GEOSTATS_INLINE
+//normalscore normal_score(const vector<double> &input, const vector<double> &weight)
+//{
+//    normalscore output;
+//    vector<double> weight_ordered(weight.size());
 
-    output.x = input;
+//    output.x = input;
 
-    double total_weights=0;
-    vector<int> index_ord = order(input);
-    for(uint j=0; j<weight.size(); j++)
-    {
-        weight_ordered.at(j) = weight.at(index_ord.at(j));
-        total_weights+=weight_ordered.at(j);
-    }
+//    double total_weights=0;
+//    vector<int> index_ord = order(input);
+//    for(uint j=0; j<weight.size(); j++)
+//    {
+//        weight_ordered.at(j) = weight.at(index_ord.at(j));
+//        total_weights+=weight_ordered.at(j);
+//    }
 
-    sort(output.x.begin(),output.x.end());
+//    sort(output.x.begin(),output.x.end());
 
 
-//La parte successiva è quella che corrisponde a ppoints
-    double a;
-    if(input.size()<=10)
-        a=3.0/8;
-    else
-        a=1.0/2;
+////La parte successiva è quella che corrisponde a ppoints
+//    double a;
+//    if(input.size()<=10)
+//        a=3.0/8;
+//    else
+//        a=1.0/2;
 
-    vector<double> pp;
-double cumulative=0;
-double old_cumulative=0;
-    for(unsigned int l=0; l<input.size(); l++)
-    {
-        cumulative += weight_ordered.at(l)/total_weights;
-        pp.push_back( (cumulative + old_cumulative) / 2 );
-        old_cumulative=cumulative;
+//    vector<double> pp;
+//double cumulative=0;
+//double old_cumulative=0;
+//    for(unsigned int l=0; l<input.size(); l++)
+//    {
+//        cumulative += weight_ordered.at(l)/total_weights;
+//        pp.push_back( (cumulative + old_cumulative) / 2 );
+//        old_cumulative=cumulative;
 
-    }
+//    }
 
-//La parte successiva è quella che corrisponde alla qnorm,
-// ossia alla CDF normale inversa che, passata una probabilità,
-// restituisce il valore assunto dalla distribuzione.
+////La parte successiva è quella che corrisponde alla qnorm,
+//// ossia alla CDF normale inversa che, passata una probabilità,
+//// restituisce il valore assunto dalla distribuzione.
 
-    for (unsigned int i=0; i<pp.size();i++)
-    {
-        output.nsco.push_back(NormalCDFInverse(pp.at(i)));
-    //cout<<NormalCDFInverse(pp[i])<<endl;
-    }
+//    for (unsigned int i=0; i<pp.size();i++)
+//    {
+//        output.nsco.push_back(NormalCDFInverse(pp.at(i)));
+//    //cout<<NormalCDFInverse(pp[i])<<endl;
+//    }
 
-    output.values= input;
+//    output.values= input;
 
-    int j=0;
-    for(int i : index_ord)
-    {
-        output.values[j]=output.nsco[i];
-        j+=1;
-    }
+//    int j=0;
+//    for(int i : index_ord)
+//    {
+//        output.values[j]=output.nsco[i];
+//        j+=1;
+//    }
 
-    return output;
-}
+//    return output;
+//}
 
 
 
@@ -229,10 +229,67 @@ vector<double> back_normal_score(const vector<double> & scores, const normalscor
 
 
 
+GEOSTATS_INLINE
+normalscore normal_score(const vector<double> &input, const vector<double> &weight, bool iscdf)
+{
+    normalscore output;
+    vector<double> weight_ordered(weight.size());
+
+    output.x = input;
+
+    double total_weights=0;
+    vector<int> index_ord = order(input);
+
+    for(uint j=0; j<weight.size(); j++)
+    {
+        weight_ordered.at(j) = weight.at(index_ord.at(j));
+        total_weights+=weight_ordered.at(j);
+    }
+
+    sort(output.x.begin(),output.x.end());
 
 
+    //La parte successiva è quella che corrisponde a ppoints
+    double a;
+    if(input.size()<=10)
+        a=3.0/8;
+    else
+        a=1.0/2;
 
+    vector<double> pp;
+    if(!iscdf)
+    {
+        double cumulative=0;
+        double old_cumulative=0;
 
+        for(unsigned int l=0; l<input.size(); l++)
+        {
+            cumulative += weight_ordered.at(l)/total_weights;
+            pp.push_back( (cumulative + old_cumulative) / 2 );
+            old_cumulative=cumulative;
+        }
+    }
+    else
+        pp = weight;
 
+    //La parte successiva è quella che corrisponde alla qnorm,
+    // ossia alla CDF normale inversa che, passata una probabilità,
+    // restituisce il valore assunto dalla distribuzione.
 
+    for (unsigned int i=0; i<pp.size();i++)
+    {
+        output.nsco.push_back(NormalCDFInverse(pp.at(i)));
+        //cout<<NormalCDFInverse(pp[i])<<endl;
+    }
 
+    output.values= input;
+
+    int j=0;
+    for(int i : index_ord)
+    {
+        output.values[j]=output.nsco[i];
+        j+=1;
+    }
+
+    return output;
+}

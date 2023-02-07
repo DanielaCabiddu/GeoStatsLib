@@ -337,7 +337,7 @@ vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight,
 
 
             target = obj;
-            std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
+            //std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
         }
         i=i+1;
     }
