@@ -75,6 +75,35 @@ SGSResults parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                          const uint max_iters,
                          const normalscore &gaussian_samples);
 
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
+std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
+                         const std::vector<double> &samples_values,
+                         const std::vector<double> &samples_x,
+                         const std::vector<double> &samples_y,
+                         const std::vector<double> &samples_z,
+                         const double range,
+                         const double sill,
+                         const double nugget,
+                         const variogram_type &type,
+                         const uint max_iters,
+                         );
+
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
+std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
+                                                const std::vector<double> &samples_values,
+                                                const std::vector<double> &samples_x,
+                                                const std::vector<double> &samples_y,
+                                                const std::vector<double> &samples_z,
+                                                Variogram &vario,
+                                                const uint max_iters,
+                                                );
+
 //Funzione aggiunta
 template<class M, // mesh attributes
          class V, // vert attributes
