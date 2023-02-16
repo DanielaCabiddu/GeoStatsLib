@@ -1859,6 +1859,32 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
                                                 const std::vector<double> &samples_x, const std::vector<double> &samples_y, const std::vector<double> &samples_z,
                                                 Variogram &vario, const uint max_iters)
 {
+
+    cinolib::Profiler profiler;
+    profiler.push("PARALLEL SGS");
+
+    srand(time(nullptr));
+
+    std::vector<point3d> cloud;
+
+    for (uint i = 0; i < samples_values.size(); i++)
+    {
+        //        if (samples_values.at(i) > DBL_MIN)
+        //        {
+        point3d inputData({samples_x.at(i),samples_y.at(i),samples_z.at(i)},{samples_values.at(i)});
+
+        bool is_the_same = false;
+        for (point3d pt: cloud)
+        {
+            if (dist(pt, inputData) < 0.05)
+                is_the_same = true;
+        }
+
+        if (!is_the_same)
+            cloud.push_back(inputData);
+
+    }
+
     covariance covar = covariance(vario);
     std::vector<double> perc;
     std::vector<point3d> krigCenter (mesh.num_polys()), results (mesh.num_polys());
@@ -1927,30 +1953,6 @@ std::vector<std::vector<point3d>> parallel_sgs2(const cinolib::AbstractMesh<M, V
 
 #else
 
-    cinolib::Profiler profiler;
-    profiler.push("PARALLEL SGS");
-
-    srand(time(nullptr));
-
-    std::vector<point3d> cloud;
-
-    for (uint i = 0; i < samples_values.size(); i++)
-    {
-        //        if (samples_values.at(i) > DBL_MIN)
-        //        {
-        point3d inputData({samples_x.at(i),samples_y.at(i),samples_z.at(i)},{samples_values.at(i)});
-
-        bool is_the_same = false;
-        for (point3d pt: cloud)
-        {
-            if (dist(pt, inputData) < 0.05)
-                is_the_same = true;
-        }
-
-        if (!is_the_same)
-            cloud.push_back(inputData);
-
-    }
 
     Variogram vario;
     vario.nugget = nugget;

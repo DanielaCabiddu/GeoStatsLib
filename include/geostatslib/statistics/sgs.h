@@ -88,7 +88,7 @@ std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V
                          const double sill,
                          const double nugget,
                          const variogram_type &type,
-                         const uint max_iters,
+                         const uint max_iters
                          );
 
 template<class M, // mesh attributes
@@ -101,7 +101,7 @@ std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V
                                                 const std::vector<double> &samples_y,
                                                 const std::vector<double> &samples_z,
                                                 Variogram &vario,
-                                                const uint max_iters,
+                                                const uint max_iters
                                                 );
 
 //Funzione aggiunta

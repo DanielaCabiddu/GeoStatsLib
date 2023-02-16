@@ -277,7 +277,7 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 ///
 
 vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
-                 double min,double max, uint num_elements, uint max_iterations)
+                           double min,double max, uint num_elements, uint max_iterations)
 {
     unsigned seed1 = std::chrono::system_clock::now().time_since_epoch().count();
 
@@ -305,61 +305,73 @@ vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight,
     double target = obj_function(data,weight,z,p);
 
     uint max_iter = max_iterations;
-    uint i = 0;
+    uint iter = 0;
     std::default_random_engine generator(seed1);
     std::uniform_int_distribution<int> i_distribution(0,p.size()-1);
     std::uniform_real_distribution<double> f_distribution(0.0,1.0);
-
-    while (i< max_iter)
+    try
     {
-        uint k = i_distribution(generator);
-        uint j = i_distribution(generator);
-        double pk = p[k];
-        double pj = p[j];
-
-        double prand = f_distribution(generator);
-        if (pk < pj)
-            prand = 0.1 * prand * pk;
-        else
-            prand = 0.1 * prand * pj;
-
-        p[k] = p.at(k) + prand;
-        p[j] = p.at(j) - prand;
-
-        double obj = obj_function(data,weight,z,p);
-        if  (target <= obj)
+        while (iter< max_iter)
         {
-            p.at(k) = pk;
-            p.at(j) = pj;
-        }
-        else
-        {
+            uint k = i_distribution(generator);
+            uint j = i_distribution(generator);
+            double pk = p[k];
+            double pj = p[j];
+
+            double prand = f_distribution(generator);
+            if (pk < pj)
+                prand = 0.1 * prand * pk;
+            else
+                prand = 0.1 * prand * pj;
+
+            p[k] = p.at(k) + prand;
+            p[j] = p.at(j) - prand;
+
+            double obj = obj_function(data,weight,z,p);
+            if  (target <= obj)
+            {
+                p.at(k) = pk;
+                p.at(j) = pj;
+            }
+            else
+            {
 
 
-            target = obj;
-            //std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
+                target = obj;
+                //std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
+            }
+            iter=iter+1;
         }
-        i=i+1;
+
+        c.at(0) = 0;//p.at(0);
+        for(uint i=1; i<p.size();i++)
+            c.at(i) = c.at(i-1) + p.at(i);
+        c.at(c.size()-1) = 1;
+    }
+    catch(std::exception e)
+    {
+        cout<<e.what()<<endl;
     }
 
-    c.at(0) = p.at(0);
-    for(uint i=1; i<p.size();i++)
-        c.at(i) = c.at(i-1) + p.at(i);
 
     vector<double> return_values(data.size());
-
-    for(uint i=0; i<data.size(); i++)
-    {
-        double v=data.at(i);
-        uint j=1;
-        while(j<z.size() && v > z.at(j) )
+    try {
+        for(uint i=0; i<data.size(); i++)
         {
-            j++;
+            double v=data.at(i);
+            uint j=1;
+            while(j<z.size()-1 && v > z.at(j) )
+            {
+
+                j++;
+            }
+
+            return_values.at(i) = c.at(j-1) + (( v - z.at(j-1) ) / (z.at(j) - z.at(j - 1))) * (c.at(j) - c.at(j-1)) ;
         }
-        return_values.at(i) = c.at(j-1) + (( v - z.at(j-1) ) / (z.at(j) - z.at(j - 1))) * (c.at(j) - c.at(j-1)) ;
-
-
+    } catch (std::exception e) {
+        cerr<<"histsmth 2 "<<e.what()<<endl;
     }
+
 
     return return_values;
 }
