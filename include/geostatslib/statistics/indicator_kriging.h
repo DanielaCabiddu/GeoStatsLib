@@ -1,0 +1,7 @@
+#ifndef INDICATOR_KRIGING_H
+#define INDICATOR_KRIGING_H
+
+
+
+
+#endif // INDICATOR_KRIGING_H

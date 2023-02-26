@@ -1,0 +1,59 @@
+{
+	"configurations" : 
+	[
+		{
+			"directories" : 
+			[
+				{
+					"build" : ".",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.9"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "ordinary_kriging",
+					"targetIndexes" : 
+					[
+						0
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "ordinary_kriging::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ordinary_kriging-Debug-38689f1c1e5e400b7a93.json",
+					"name" : "ordinary_kriging",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "/Users/pitta1981/Develop/geostatslib/Examples/build-ordinary_kriging-Qt_6_2_4_macos-Debug",
+		"source" : "/Users/pitta1981/Develop/geostatslib/Examples/ordinary_kriging"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 2
+	}
+}
