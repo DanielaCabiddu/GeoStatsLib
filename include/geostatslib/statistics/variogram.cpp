@@ -1088,7 +1088,10 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
                                   )
                         / ( 1 * std::sqrt(norma));
 
-                mat_directions_degree[i*dim_dati+j]= acos(coseno) * 180 / M_PI ;
+               // mat_directions_degree[i*dim_dati+j]= acos(coseno) * 180 / M_PI ;
+                mat_directions_degree[i*dim_dati+j]= 90 - (atan2((mat_directions.at(1).at(i*dim_dati+j)), (mat_directions.at(0).at(i*dim_dati+j)) ) * 180 / M_PI) ;
+
+
                 //cout<<"l'angolo di "<<i*dim_dati+j<<" = "<<mat_directions_degree[i*dim_dati+j]<<endl;
             }
 
@@ -1124,28 +1127,30 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
                 {
                     for(uint k=0; k<seq.size();k++)
                     {
-                        if(k==0)
+                        if(k==0 || k==seq.size()-1)
                         {
-                            if(mat_directions_degree[i*dim_dati+j]>seq[k]-degree_tolerance & mat_directions_degree[i*dim_dati+j]< seq[k]+degree_tolerance)
-                            {
-                                dir_class.push_back(k);
-                            }
-                        }
-
-                        if(k==seq.size()-1)
-                        {
-                            //in questo modo attribuisce la stessa classe alle coppie di punti tra 0 e degree_tolerance e tra 180 meno degree_tolerance
-                            //in modo che questi ultimi siano lo "specchio" di quelli che hanno direzione 0 meno degree_tolerance
-                            //che essendo in i<j non vengono presi
                             if(mat_directions_degree[i*dim_dati+j]>seq[k]-degree_tolerance & mat_directions_degree[i*dim_dati+j]< seq[k]+degree_tolerance)
                             {
                                 dir_class.push_back(0);
                             }
-
                         }
+
+                      /*  if(k==seq.size()-1)
+                        {
+                            //in questo modo attribuisce la stessa classe alle coppie di punti tra 0 e degree_tolerance e tra 180 meno degree_tolerance
+                            //in modo che questi ultimi siano lo "specchio" di quelli che hanno direzione 0 meno degree_tolerance
+                            //che essendo in i<j non vengono presi
+                            if(mat_directions_degree[i*dim_dati+j] > seq[k]-degree_tolerance & mat_directions_degree[i*dim_dati+j] < seq[k]+degree_tolerance)
+                            {
+                                dir_class.push_back(0);
+                            }
+
+                        }*/
                         else
                         {
-                            if(mat_directions_degree[i*dim_dati+j]>seq[k]-degree_tolerance & mat_directions_degree[i*dim_dati+j]< seq[k]+degree_tolerance)
+                            if(k==3)
+                                k=3;
+                            if(mat_directions_degree[i*dim_dati+j] > seq[k] - degree_tolerance & mat_directions_degree[i*dim_dati+j] < seq[k] + degree_tolerance)
                             {
                                 dir_class.push_back(k);
                                 //cout<<"(i,j) = ("<<i<<","<<j<<") ... "<<"classe K ="<< k<<endl;
@@ -1172,6 +1177,10 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
 
     vector<vector<double>> seq_dir;
     seq_dir.resize(n_directions,vector<double>(16));
+
+    mat_variog.clear();
+    mat_directions.clear();
+    mat_variog.clear();
 
 
     for(uint k=0; k< n_directions; k++)
@@ -1258,6 +1267,8 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
     dev.h = seq_dir;
     dev.gamma = dir_e_variog_discretized;
 
+
+    dist.clear();
 
     return dev;
 }

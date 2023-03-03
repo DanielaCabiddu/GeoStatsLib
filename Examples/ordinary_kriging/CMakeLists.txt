@@ -12,7 +12,6 @@ if(APPLE)
     set(CMAKE_CXX_FLAGS "-stdlib=libc++")
 endif()
 
-set (USE_PCL ON)
 set (USE_ARMADILLO ON)
 set (USE_PROJ OFF)
 
@@ -57,14 +56,6 @@ else()
 endif()
 
 
-#pcl
-if (DEFINED USE_PCL)
-    find_package(PCL 1.3 REQUIRED COMPONENTS common io)
-    add_definitions(${PCL_DEFINITIONS})
-    include_directories(${PCL_INCLUDE_DIRS})
-    link_directories(${PCL_LIBRARY_DIRS})
-    add_definitions(-DGEOSTATSLIB_USES_PCL)
-endif(DEFINED USE_PCL)
 
 list(REMOVE_ITEM PCL_LIBRARIES "vtkproj4")
 

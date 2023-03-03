@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <limits>
+#include <cmath>
 
 using namespace std;
 
@@ -33,10 +34,62 @@ typedef struct {
 
 typedef struct {
 
-    double range;
-    double sill;
-    double nugget;
+public:
+    double nugget = 0.0;
+    double sill = 1.0;
+    double range = 0.0;
+    double range_min = 0.0;
+    double range_max = 0.0;
+    double azimuth = 0.0;
     string type;
+
+    double get_degrees( double rad)
+    {
+        const double halfC = M_PI / 180;
+
+        return rad / halfC;
+    }
+
+    double get_radians( double deg)
+    {
+        const double halfC = M_PI / 180;
+
+        return deg * halfC;
+    }
+
+    void set_range(double r){
+        range_min = range_max = range = r;
+    }
+
+    void set_range(double r_min, double r_max){
+        range_min = r_min;
+        range_max = r_max;
+    }
+
+    void set_azimuth(double a_deg)
+    {
+
+        azimuth = get_radians( a_deg );
+    }
+
+    double get_range (double azmth_rad) const
+    {
+        double bck_rotation = azmth_rad - azimuth;
+
+        double x = range_max * cos(bck_rotation);
+        double y = range_min * sin(bck_rotation);
+
+
+        return sqrt((x * x) + (y * y));
+    }
+
+    double get_maxrange () const { return this->range_max; }
+
+    double get_azimuth ()
+    {
+        return get_degrees( azimuth );
+    }
+
 
 } variogram;
 

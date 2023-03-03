@@ -1,0 +1,4 @@
+# ninja log v5
+8	49	1675853458464062896	build.ninja	6a79a24a4c514414
+2	250	1668443416491219701	CMakeFiles/histogram_smoothing.dir/main.cpp.o	6fa2290573fee0ea
+250	281	1668443416523763664	histogram_smoothing	53bbbd8e04e414b5
