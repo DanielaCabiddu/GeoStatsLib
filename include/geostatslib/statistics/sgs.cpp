@@ -29,26 +29,21 @@ template<class M, // mesh attributes
          class E, // edge attributes
          class P> // polygon/polyhedra attributes
 GEOSTATS_INLINE
-SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
-                        const std::vector<double> &samples_values,
-                        const std::vector<double> &samples_x,
-                        const std::vector<double> &samples_y,
-                        const std::vector<double> &samples_z,
-                        const double range,
-                        const double sill,
-                        const double nugget,
-                        const variogram_type &type,
-                        const uint max_iters,
-                        const normalscore &gaussian_samples)
+    SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
+                  const std::vector<double> &samples_values,
+                  const std::vector<double> &samples_x,
+                  const std::vector<double> &samples_y,
+                  const std::vector<double> &samples_z,
+                  const double range,
+                  const double sill,
+                  const double nugget,
+                  const variogram_type &type,
+                  const uint max_iters,
+                  const normalscore &gaussian_samples)
 {
 
-#if !defined(GEOSTATSLIB_USES_PCL) || !defined(GEOSTATSLIB_USES_ARMADILLO)
+#if !defined(GEOSTATSLIB_USES_ARMADILLO)
 
-#ifndef GEOSTATSLIB_USES_PCL
-
-    std::cerr << "PCL Library is required to exploit " << __FUNCTION__ << std::endl;
-
-#endif
 
 #ifndef GEOSTATSLIB_USES_ARMADILLO
 
@@ -65,7 +60,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
 
     srand(time(nullptr));
 
-    pcl::PointCloud<pcl::PointXYZI>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZI>);
+    std::vector<point3d> cloud;
 
     for (uint i = 0; i < samples_values.size(); i++)
     {
@@ -76,30 +71,23 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
         bool is_the_same = false;
         for (point3d pt: cloud)
         {
-            if (dist(pt, inputData) < 0.00005)
+            if (dist(pt, inputData) < 0.05)
                 is_the_same = true;
         }
 
         if (!is_the_same)
-            cloud->points.push_back(inputData);
+            cloud.push_back(inputData);
 
     }
 
-
-
-
     Variogram vario;
-
     vario.nugget = nugget;
     vario.sill = sill;
     vario.set_range( range );
-
     vario.type = type;
 
     covariance covar = covariance(vario);
-
     std::vector<double> perc;
-
     std::vector<point3d> krigCenter (mesh.num_polys()), results (mesh.num_polys());
 
 #pragma omp parallel for
@@ -118,7 +106,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
     for (uint j = 0; j < max_iters; j++)
         resultsGs.at(j) = (krigCenter);
 
-   // std::default_random_engine generator(time(nullptr));
+// std::default_random_engine generator(time(nullptr));
 
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
@@ -140,14 +128,16 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
         std::vector<double> v(krigCenter.size());
 
         for (uint i = 0; i < krigCenter.size(); i++){
-            v.at(i) =  resultsGs.at(j).get_value(i);
+            v.at(i) =  resultsGs.at(j).at(i).get_value(0);
             sgs_output_data << v.at(i) << "\n";
         }
 
         back_transformed_estimates.at(j) = back_normal_score(v, gaussian_samples, "Extr", 5, 22);
 
-        for (uint i = 0; i < krigCenter.size(); i++){
-            results.set_value(i, results.get_value(i) + back_transformed_estimates.at(j).at(i));
+
+        for (uint i = 0; i < krigCenter.size(); i++)
+        {
+            results.at(i).set_value(0, results.at(i).get_value(0) + back_transformed_estimates.at(j).at(i));
             back_data << back_transformed_estimates.at(j).at(i) << endl;
         }
     }
@@ -158,7 +148,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
 
     for (uint i = 0; i < results.size(); i++)
     {
-        double mean = results.at(i).intensity / max_iters;
+        double mean = results.at(i).get_value(0) / max_iters;
         sgs_results.estimates.push_back(mean);
 
         double variance = 0.0;
@@ -353,12 +343,12 @@ template<class M, // mesh attributes
          class E, // edge attributes
          class P> // polygon/polyhedra attributes
 GEOSTATS_INLINE
-void singlesGs(const uint n_centers,
-               std::vector<pcl::PointXYZI> &krigCenter,
-               const cinolib::AbstractMesh<M,V,E,P> &mesh,
-               pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
-               covariance covar,
-               bool all_data, uint n_input_data, uint n_simulated_data)
+    void singlesGs(const uint n_centers,
+              std::vector<pcl::PointXYZI> &krigCenter,
+              const cinolib::AbstractMesh<M,V,E,P> &mesh,
+              pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
+              covariance covar,
+              bool all_data, uint n_input_data, uint n_simulated_data)
 {
 
     std::vector<uint32_t> centerIndex(n_centers);
@@ -366,7 +356,7 @@ void singlesGs(const uint n_centers,
 
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
-  //  std::srand ( unsigned ( std::time(0) + 2*omp_get_thread_num()+rand()) );
+    //  std::srand ( unsigned ( std::time(0) + 2*omp_get_thread_num()+rand()) );
     random_shuffle(centerIndex.begin(), centerIndex.end());
 
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
@@ -534,12 +524,12 @@ void singlesGs(const uint n_centers,
 
 
 
-                      for(int i=near->size()-1; i>0;i--)
-                        {
-                            if( dist(*center_OK, near->at(i)) > 1.5 * covar.v.get_maxrange() ){
-                                near->erase(near->begin() + i);
-                            }
-                        }
+            for(int i=near->size()-1; i>0;i--)
+            {
+                if( dist(*center_OK, near->at(i)) > 1.5 * covar.v.get_maxrange() ){
+                    near->erase(near->begin() + i);
+                }
+            }
 
 
 
@@ -734,7 +724,7 @@ void singlesGs(const uint n_centers,
             }
             else
             {
-        //        cout<<"!! Warning a completely random value has been generated !!"<<endl;
+                //        cout<<"!! Warning a completely random value has been generated !!"<<endl;
                 OK_mean = 0;
                 OK_var = 1;
             }
@@ -773,26 +763,28 @@ void singlesGs(const uint n_centers,
 #endif
 
 #ifndef GEOSTATSLIB_USES_PCL
-GEOSTATS_INLINE
-double dist(const point3d &P2, const point3d &P1)
+/*double dist(const point3d &P2, const point3d &P1)
 {
     // Point P1 = N1.location();
     double h = sqrt(pow(P1.get(0) - P2.get(0), 2) + pow(P1.get(1) - P2.get(1), 2) + pow(P1.get(2) - P2.get(2), 2));
 
-    return h;
-}
+return h;
+}*/
+#endif
 
-template<class M, // mesh attributes
-         class V, // vert attributes
-         class E, // edge attributes
-         class P> // polygon/polyhedra attributes
-GEOSTATS_INLINE
-void singlesGs(const uint n_centers,
-               std::vector<point3d> &krigCenter,
-               const cinolib::AbstractMesh<M,V,E,P> &mesh,
-               std<point3d> &inputData,
-               covariance covar,
-               bool all_data, uint n_input_data, uint n_simulated_data)
+#if defined(GEOSTATSLIB_USES_ARMADILLO) && defined(GEOSTATSLIB_USES_CINOLIB)
+
+    template<class M, // mesh attributes
+             class V, // vert attributes
+             class E, // edge attributes
+             class P> // polygon/polyhedra attributes
+    GEOSTATS_INLINE
+    void singlesGs(const uint n_centers,
+              std::vector<point3d> &krigCenter,
+              const cinolib::AbstractMesh<M,V,E,P> &mesh,
+              std::vector<point3d> &inputData,
+              covariance covar,
+              bool all_data, uint n_input_data, uint n_simulated_data)
 {
 
     std::vector<uint32_t> centerIndex(n_centers);
@@ -800,7 +792,7 @@ void singlesGs(const uint n_centers,
 
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
-  //  std::srand ( unsigned ( std::time(0) + 2*omp_get_thread_num()+rand()) );
+    //  std::srand ( unsigned ( std::time(0) + 2*omp_get_thread_num()+rand()) );
     random_shuffle(centerIndex.begin(), centerIndex.end());
 
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
@@ -821,9 +813,9 @@ void singlesGs(const uint n_centers,
 
     tree3d tree(inputData.begin(), inputData.end());
 
-    tree3d already_sim_tree();
-    
-/*     pcl::KdTreeFLANN<pcl::PointXYZI> *kdtree = new pcl::KdTreeFLANN<pcl::PointXYZI>();
+    tree3d already_sim_tree;
+
+    /*     pcl::KdTreeFLANN<pcl::PointXYZI> *kdtree = new pcl::KdTreeFLANN<pcl::PointXYZI>();
     if (inputData->points.size() > 0)
         kdtree->setInputCloud(inputData);
  */
@@ -847,16 +839,18 @@ void singlesGs(const uint n_centers,
             std::vector<point3d> near;
             int ndata=n_input_data;
 
-            if (inputData->points.size() > 0)
+            if (inputData.size() > 0)
+            {
                 near = tree.k_nearest(*center_OK, n_input_data);
+            }
 
             int ndata_inside = 0;
-            for(int i=0; i<near->size();i++)
+            for(int i=0; i<near.size();i++)
             {
-                if( dist(*center_OK, near->at(i)) < 5 )
+                if( dist(*center_OK, near.at(i)) < 5 )
                 {
                     //the data point is inside this cell, we use its values
-                    OK_mean += near.value;
+                    OK_mean += near.at(i).get_value(0);
                     OK_var = covar.v.nugget;
                     data_inside_this_cell = true;
                     ndata_inside++;
@@ -873,16 +867,16 @@ void singlesGs(const uint n_centers,
 
             std::map<uint, double> near_simulated; // the n_search closest simulated points
 
-            if(alreadySim.size() + near->size() <= 2)
+            if(alreadySim.size() + near.size() <= 2)
             {
                 OK_mean = 0;
                 OK_var = 1;
                 double value =(distribution(g));
-                center_OK->intensity = OK_mean + (value *  sqrt(OK_var));
+                center_OK->set_value(0, OK_mean + (value *  sqrt(OK_var)) );
 
-                mean += center_OK->intensity;
+                mean += center_OK->get_value(0);
                 //        alreadySim.insert(std::pair<uint, pcl::PointXYZI>(centerIndex.at(cid), *center_OK));
-                values.at(count) = center_OK->intensity;
+                values.at(count) = center_OK->get_value(0);
                 count++;
                 continue;
 
@@ -892,32 +886,18 @@ void singlesGs(const uint n_centers,
             if (alreadySim.size() <= n_search)
             {
                 for (const std::pair<uint, point3d> &p : alreadySim)
-                    near->push_back(p.second);
+                    near.push_back(p.second);
             }
-            else
-                for (const std::pair<uint, point3d> &p : alreadySim){
-
-                    near->push_back(already_sim_tree.k_nearest(*center_OK, n_search) );
-
-                }
-
-            }
-           /* else if (alreadySim.size() >= n_search && alreadySim.size() < n_search * 20)
+            else if( alreadySim.size() <= 30 * n_search )
             {
-                pcl::PointCloud<pcl::PointXYZI>::Ptr nearAS(new pcl::PointCloud<pcl::PointXYZI>);
-
-                pcl::PointCloud<pcl::PointXYZI>::Ptr AS(new pcl::PointCloud<pcl::PointXYZI> );
 
 
-                for (const std::pair<uint, pcl::PointXYZI> &p : alreadySim)
-                    AS->push_back(p.second);
+                std::vector<point3d> n =  already_sim_tree.k_nearest(*center_OK, n_search);
+                for (const point3d p: n)
+                    near.push_back(p);
 
-                pcl::KdTreeFLANN<pcl::PointXYZI> *kdtreeAS = new pcl::KdTreeFLANN<pcl::PointXYZI>();
-                kdtreeAS->setInputCloud(AS);
-
-                nearAS = kdtree_XYZI(*kdtreeAS, AS, n_search, *center_OK);
-                near->points.insert(near->points.end(), nearAS->points.begin(), nearAS->points.end());
             }
+
             else
             {
                 uint count_near_simulated = 0;
@@ -950,7 +930,7 @@ void singlesGs(const uint n_centers,
                         if (it != alreadySim.end())
                         {
                             count_near_simulated++;
-                            near_simulated.insert(std::pair<uint, double>(pid, it->second.intensity));
+                            near_simulated.insert(std::pair<uint, double>(pid, it->second.get_value(0)));
                         }
 
                         if (count_near_simulated == n_search)
@@ -969,42 +949,41 @@ void singlesGs(const uint n_centers,
 
                 for (const std::pair<uint, double> &p : near_simulated)
                 {
-                    pcl::PointXYZI punto;
-                    const cinolib::vec3d center = mesh.poly_centroid(p.first);
-                    punto.x = center.x();
-                    punto.y = center.y();
-                    punto.z = center.z();
-                    punto.intensity = p.second;
-                    near->push_back(punto);
+
+                   const cinolib::vec3d center = mesh.poly_centroid(p.first);
+
+                    point3d punto({center.x(),center.y(),center.z()}, {p.second});
+                    near.push_back(punto);
                 }
-            }*/
+            }
 
 
 
-                      for(int i=near->size()-1; i>0;i--)
-                        {
-                            if( dist(*center_OK, near->at(i)) > 1.5 * covar.v.get_maxrange() ){
-                                near->erase(near->begin() + i);
-                            }
-                        }
 
-
-
-            if( near->size() >2 )
+            for(int i=near.size()-1; i>0;i--)
             {
-                C = build_C(*near, covar);
+                if( dist(*center_OK, near.at(i)) > 2 * covar.v.get_maxrange() ){
+                    near.erase(near.begin() + i);
+                }
+            }
+
+
+
+            if( near.size() > 2 )
+            {
+                C = build_C(near, covar);
                 double detC = det(C);
                 if (detC > 1e-10 && detC < -1e-10)
                 {
 
-                    D = build_D(*near, *center_OK, covar);
+                    D = build_D(near, *center_OK, covar);
                     //        #pragma omp single
                     // pesi = solve(C,D,solve_opts::equilibrate);
                     //pesi = solve( trimatu(C), D );
                     //Ci= inv(C);
                     pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
                     // pesi = Ci * D;
-                    OK_mean = OK_combiner(pesi, *near);
+                    OK_mean = OK_combiner(pesi, near);
                     OK_var = OK_variance(pesi, D);
 
 
@@ -1013,7 +992,7 @@ void singlesGs(const uint n_centers,
                 }
                 else
                 {
-                    D = build_D(*near, *center_OK, covar);
+                    D = build_D(near, *center_OK, covar);
 
                     // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
 
@@ -1028,7 +1007,7 @@ void singlesGs(const uint n_centers,
                         OK_var = 0;
                         cerr << "SINGULAR" << endl;
                         cerr << " rank C "<<arma::rank(C) << " rank C D "<< arma::rank(joined_CD) << " " << C.n_rows-1<<  endl;
-                        cerr << " Center C:" << center_OK->x << " " << center_OK->y << endl;
+                        cerr << " Center C:" << center_OK->get(0) << " " << center_OK->get(1) << endl;
                         isSingular = true;
                     }
                     else
@@ -1151,7 +1130,7 @@ void singlesGs(const uint n_centers,
 #ifdef USEPCA
                             OK_mean = OK_combiner(pesi, *newNear);
 #else
-                            OK_mean = OK_combiner(pesi, *near);
+                            OK_mean = OK_combiner(pesi, near);
 #endif
                         }
                         catch(...)
@@ -1181,7 +1160,7 @@ void singlesGs(const uint n_centers,
             }
             else
             {
-        //        cout<<"!! Warning a completely random value has been generated !!"<<endl;
+                //        cout<<"!! Warning a completely random value has been generated !!"<<endl;
                 OK_mean = 0;
                 OK_var = 1;
             }
@@ -1192,25 +1171,31 @@ void singlesGs(const uint n_centers,
 
                 std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
 
-                center_OK->intensity = dist(g);
-                outdata <<setprecision(8)<< fixed <<  center_OK->intensity << ";" << OK_mean<< ";" << OK_var << endl;
-                mean += center_OK->intensity;
+                center_OK->set_value(0, dist(g));
+                outdata <<setprecision(8)<< fixed <<  center_OK->get_value(0) << ";" << OK_mean<< ";" << OK_var << endl;
+                mean += center_OK->get_value(0);
             }
             else {
-                center_OK->intensity = (-DBL_MAX);
+                center_OK->set_value(0, -DBL_MAX);
             }
-            alreadySim.insert(std::pair<uint, pcl::PointXYZI>(centerIndex.at(cid), *center_OK));
-            already_sim_tree.insert_point(center_OK);
-            values.at(count) = center_OK->get_value();
+
+
+            alreadySim.insert(std::pair<uint, point3d>(centerIndex.at(cid), *center_OK));
+
+            already_sim_tree.insert_point(*center_OK);
+
+
+            values.at(count) = center_OK->get_value(0);
+
             count++;
 
-            if (count % 50000 == 0)
+            if (count % 500 == 0)
                 cout << "Simulated nodes :" << count << " PROCESS: " << tid << " Actual mean: " << mean/count <<endl;
         }
         else //all data
         {
-            D = build_D(*inputData, *center_OK, covar);
-            OK_mean = OK_combiner(C, Ci, D, *inputData);
+            //   D = build_D(*inputData, *center_OK, covar);
+            //   OK_mean = OK_combiner(C, Ci, D, *inputData);
         }
     }
 
@@ -1224,4 +1209,470 @@ void singlesGs(const uint n_centers,
 
 
 
+#if defined(GEOSTATSLIB_USES_ARMADILLO) && !defined(GEOSTATSLIB_USES_CINOLIB)
 
+SGSResults parallel_sgs(const vector<point3d> &centers, const std::vector<double> &samples_values,
+                        const std::vector<double> &samples_x, const std::vector<double> &samples_y, const std::vector<double> &samples_z,
+                        const Variogram v,
+                        const uint max_iters, const normalscore &gaussian_samples)
+{
+
+
+#if !defined(GEOSTATSLIB_USES_ARMADILLO)
+
+
+#ifndef GEOSTATSLIB_USES_ARMADILLO
+
+    std::cerr << "ARMADILLO Library is required to exploit " << __FUNCTION__ << std::endl;
+
+#endif
+
+    return SGSResults();
+
+#else
+
+    srand(0);
+    //srand(time(nullptr));
+
+    std::vector<point3d> cloud;
+
+    for (uint i = 0; i < samples_values.size(); i++)
+    {
+        //        if (samples_values.at(i) > DBL_MIN)
+        //        {
+        point3d inputData({samples_x.at(i), samples_y.at(i), samples_z.at(i)},{gaussian_samples.nsco.at(i)});
+
+        bool is_the_same = false;
+        for (point3d pt: cloud)
+        {
+            if (dist(pt, inputData) < 0.05)
+                is_the_same = true;
+        }
+
+        if (!is_the_same)
+            cloud.push_back(inputData);
+
+    }
+
+
+    covariance covar = covariance(v);
+    std::vector<double> perc;
+    std::vector<point3d> results (centers.size());
+
+    results = centers;
+
+    std::vector<std::vector<point3d>> resultsGs (max_iters);
+
+#pragma omp parallel for
+    for (uint j = 0; j < max_iters; j++)
+        resultsGs.at(j) = (centers);
+
+    // std::default_random_engine generator(time(nullptr));
+    uint seed = 0;
+    std::default_random_engine g(seed);
+
+#pragma omp parallel for
+    for (uint j = 0; j < max_iters; j++)
+    {
+        singlesGs( resultsGs.at(j), cloud, covar, g);
+    }
+
+    string file2= "sgs_output_data";
+    ofstream sgs_output_data;
+    sgs_output_data.open(file2.c_str());
+
+    string file1= "back_transf_data";
+    ofstream back_data;
+    back_data.open(file1.c_str());
+
+    std::vector<std::vector<double>> back_transformed_estimates(max_iters);
+    for (uint j = 0; j < max_iters; j++)
+    {
+        std::vector<double> v(centers.size());
+
+        for (uint i = 0; i < centers.size(); i++){
+            v.at(i) =  resultsGs.at(j).at(i).get_value(0);
+            sgs_output_data << v.at(i) << "\n";
+        }
+
+        back_transformed_estimates.at(j) = back_normal_score(v, gaussian_samples, "Extr", 0, 23);
+
+        for (uint i = 0; i < centers.size(); i++){
+            results.at(i).set_value(0, results.at(i).get_value(0) + back_transformed_estimates.at(j).at(i));
+            back_data << back_transformed_estimates.at(j).at(i) << endl;
+        }
+    }
+    sgs_output_data.close();
+    back_data.close();
+
+    SGSResults sgs_results;
+
+    for (uint i = 0; i < results.size(); i++)
+    {
+        double mean = results.at(i).get_value(0) / max_iters;
+        sgs_results.estimates.push_back(mean);
+
+        double variance = 0.0;
+        for (uint j = 0; j < max_iters; j++)
+        {
+            variance = variance + pow(back_transformed_estimates.at(j).at(i) - mean, 2);
+        }
+        sgs_results.uncertainties.push_back(variance / max_iters);
+    }
+    back_transformed_estimates.resize(0);
+    std::cout << std::endl;
+
+
+    return sgs_results;
+
+#endif
+
+}
+
+
+void singlesGs(
+    std::vector<point3d> &krigCenter,
+    std::vector<point3d> &inputData,
+    covariance covar, std::default_random_engine &g,
+    bool all_data, uint n_input_data, uint n_simulated_data)
+{
+
+    const uint n_centers = krigCenter.size();
+    std::vector<uint32_t> centerIndex(n_centers);
+    std::vector<double> values(n_centers);
+
+    std::map<uint, point3d> alreadySim;
+
+    mat C, D, Ci, pesi;
+    int count = 0;
+    double mean = 0;
+
+    tree3d tree(inputData.begin(), inputData.end());
+    tree3d already_sim_tree;
+
+    for (uint32_t i = 0; i < n_centers; i++)
+        centerIndex.at(i) = i;
+
+    random_shuffle(centerIndex.begin(), centerIndex.end());
+
+    //    unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
+
+
+    std::normal_distribution<double> distribution(0, 1);
+    std::uniform_real_distribution<double> d(0,1);
+
+    std::cout << "*** START sGs ***" << endl;
+
+
+    int tid = omp_get_thread_num();
+
+    ofstream outdata;
+    outdata.open("output"+to_string(tid)+".dat");
+
+    for (uint cid = 0; cid < centerIndex.size(); cid++)
+    {
+        point3d *center_OK = &krigCenter.at(centerIndex.at(cid));
+
+        double OK_mean = 0.0;
+        double OK_var = 0.0;
+        bool data_inside_this_cell = false;
+        std::vector<int> count_dtset;
+        bool isSingular = false;
+
+        if (!all_data)
+        {
+            std::vector<point3d> near;
+            int ndata=n_input_data;
+
+            if (inputData.size() > 0)
+                near = tree.k_nearest(*center_OK, n_input_data);
+
+            int ndata_inside = 0;
+            for(int i=0; i<near.size(); i++)
+            {
+                if( dist(*center_OK, near.at(i)) < 0.5 )
+                {
+                    //the data point is inside this cell, we use its values
+                    OK_mean += near.at(i).get_value(0);
+                    OK_var = covar.v.nugget;
+                    data_inside_this_cell = true;
+                    ndata_inside++;
+                }
+            }
+            if(ndata_inside > 0)
+            {
+                OK_mean = OK_mean / ndata_inside;
+                continue;
+            }
+
+            const uint n_search = n_simulated_data;
+
+            std::map<uint, double> near_simulated; // the n_search closest simulated points
+
+            if(alreadySim.size() + near.size() <= 2)
+            {
+                OK_mean = 0;
+                OK_var = 1;
+                double value =(distribution(g));
+                center_OK->set_value(0, OK_mean + (value *  sqrt(OK_var)));
+
+                mean += center_OK->get_value(0);
+                //        alreadySim.insert(std::pair<uint, pcl::PointXYZI>(centerIndex.at(cid), *center_OK));
+                values.at(count) = center_OK->get_value(0);
+                count++;
+                continue;
+
+            }
+
+
+            if (alreadySim.size() <= n_search)
+            {
+                for (const std::pair<uint, point3d> &p : alreadySim)
+                    near.push_back(p.second);
+            }
+            else
+            {
+                std::vector<point3d> n =  already_sim_tree.k_nearest(*center_OK, n_search);
+                for (const point3d p: n)
+                    near.push_back(p);
+            }
+
+
+            for(int i=near.size()-1; i>0;i--)
+            {
+                if( dist(*center_OK, near.at(i)) > 1.5 * covar.v.get_maxrange() ){
+                    near.erase(near.begin() + i);
+                }
+            }
+
+
+
+            if( near.size() >2 )
+            {
+                C = build_C(near, covar);
+                double detC = det(C);
+                if (detC > 1e-10 && detC < -1e-10)
+                {
+
+                    D = build_D(near, *center_OK, covar);
+                    //        #pragma omp single
+                    // pesi = solve(C,D,solve_opts::equilibrate);
+                    //pesi = solve( trimatu(C), D );
+                    //Ci= inv(C);
+                    pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
+                    // pesi = Ci * D;
+                    OK_mean = OK_combiner(pesi, near);
+                    OK_var = OK_variance(pesi, D);
+
+
+                    isSingular = false;
+
+                }
+                else
+                {
+                    D = build_D(near, *center_OK, covar);
+
+                    // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
+
+                    mat joined_CD  = std::move(arma::join_rows( C, D ));
+
+
+
+
+                    if( arma::rank(C) != arma::rank(joined_CD))
+                    {
+                        OK_mean = -999;
+                        OK_var = 0;
+                        cerr << "SINGULAR" << endl;
+                        cerr << " rank C "<<arma::rank(C) << " rank C D "<< arma::rank(joined_CD) << " " << C.n_rows-1<<  endl;
+                        // cerr << " Center C:" << center_OK->x << " " << center_OK->y << endl;
+                        isSingular = true;
+                    }
+                    else
+                    {
+#ifdef USEPCA
+                        double threshold = 0.1;
+                        std::vector<uint> valid_variables;
+                        mat covC = cov(C);
+                        vec eigval;
+                        mat eigvec;
+
+                        eig_sym(eigval, eigvec, covC);
+
+                        mat diagonal = diagmat(eigval);
+
+                        mat e = eigvec * diagonal;
+
+                        //    cout << coeff << endl;
+                        //    cout << score << endl;
+                        //    cout << latent << endl;
+                        //    cout << tsquared << endl;
+                        //cout << eigval << endl;
+                        //    cout << eigvec << endl;
+                        //cout << e <<endl;
+
+
+                        while(true)
+                        {
+                            valid_variables.clear();
+                            //    cout<<"cleared "<<threshold<<endl;
+                            for (int i = e.n_rows-1; i>=1;i--){
+                                double min_dist = DBL_MAX;
+                                for (int j = i-1; j>=0; j--){
+                                    double p1_1 = e(i,e.n_cols-1);
+                                    double p1_2 = e(i,e.n_cols-2);
+                                    double p1_3 = e(i,e.n_cols-3);
+                                    double p2_1 = e(j,e.n_cols-1);
+                                    double p2_2 = e(j,e.n_cols-2);
+                                    double p2_3 = e(j,e.n_cols-3);
+
+                                    double dist = sqrt(pow(p1_1-p2_1,2) + pow(p1_2-p2_2,2) + pow(p1_3-p2_3,2));
+                                    if(dist < min_dist)
+                                        min_dist = dist;
+
+
+
+                                }
+                                if((min_dist > threshold)){
+                                    valid_variables.insert(valid_variables.begin(), i);
+                                    // cout<<min_dist<<" added"<<endl;
+                                }
+                            }
+                            if(valid_variables.size() > 2)
+                                break;
+                            else
+                                threshold = threshold * 0.5;
+
+                        }
+
+
+
+                        mat newC = zeros(valid_variables.size(),valid_variables.size());
+                        vec newD = zeros(valid_variables.size());
+
+
+
+                        pcl::PointCloud<pcl::PointXYZI>::Ptr newNear(new pcl::PointCloud<pcl::PointXYZI>);
+                        for (uint i = 0; i < valid_variables.size(); i++)
+                        {
+                            try {
+                                if(valid_variables.at(i) < near->size())
+                                    newNear->push_back(near->at(valid_variables.at(i)));
+
+                            } catch (...) {
+                                cout <<  valid_variables.at(i) << endl;
+                            }
+
+                            try{
+                                newD.at(i) = D(valid_variables.at(i));
+                            }
+                            catch(...)
+                            {
+                                cout<<"**** "<<i<<" "<< valid_variables.at(i) << " "<< newD.size()<<endl;
+                            }
+
+                            for(uint j = 0; j < valid_variables.size(); j++){
+                                try{
+                                    newC.at(i,j) = C(valid_variables.at(i),valid_variables.at(j));
+                                }
+                                catch(...)
+                                {
+                                    cout << i << " "<< j << endl << " - " << valid_variables.at(i) << endl << " * " << C.n_rows << endl;
+                                }
+                            }
+                        }
+
+
+                        try{
+                            pesi = solve( newC, newD );
+
+
+                        }
+                        catch(...)
+                        {
+                            outdata<<"Exception "<<newC<<endl<<"newd "<<newD<<endl;
+                            outdata.close();
+                            exit(-255);
+                        }
+#else
+                        if(!solve(pesi,C,D,solve_opts::refine))
+                        {
+                            cerr<<"Could not solve linear system"<<endl;
+
+                        }
+#endif
+
+
+
+                        try{
+#ifdef USEPCA
+                            OK_mean = OK_combiner(pesi, *newNear);
+#else
+                            OK_mean = OK_combiner(pesi, near);
+#endif
+                        }
+                        catch(...)
+                        {
+                            outdata<<"Exception in OK_combiner "<<pesi.size()<<" "<<endl;
+                            outdata.close();
+                            exit(9999);
+                        }
+
+                        if(isnan(OK_mean) ){
+                            cout<< pesi <<endl;
+                            exit(999);
+                        }
+#ifdef USEPCA
+                        OK_var = OK_variance(pesi, newD);
+#else
+                        OK_var = OK_variance(pesi, D);
+#endif
+                        isSingular = false;
+
+                    }
+                }
+
+                // D = build_D(*near, *center_OK, covar);
+                //
+
+            }
+            else
+            {
+                //        cout<<"!! Warning a completely random value has been generated !!"<<endl;
+                OK_mean = 0;
+                OK_var = 1;
+            }
+
+            if(!isSingular)
+            {
+                // std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
+
+
+                center_OK->set_value( 0, OK_mean + gauss_inv(d(g)) * sqrt(OK_var));
+                outdata <<setprecision(8)<< fixed <<center_OK->get(0)<<"; "<< center_OK->get(1) <<"; " << center_OK->get_value(0) << "; " << OK_mean<< "; " << OK_var << endl;
+                mean += center_OK->get_value(0);
+            }
+            else {
+                center_OK->set_value(0, -DBL_MAX);
+            }
+            alreadySim.insert(std::pair<uint, point3d>(centerIndex.at(cid), *center_OK));
+            already_sim_tree.insert_point(*center_OK);
+            values.at(count) = center_OK->get_value(0);
+            count++;
+
+            if (count % 50000 == 0)
+                cout << "Simulated nodes :" << count << " PROCESS: " << tid << " Actual mean: " << mean/count <<endl;
+        }
+        else //all data
+        {
+            D = build_D(inputData, *center_OK, covar);
+            //  OK_mean = OK_combiner(C, Ci, D, inputData);
+        }
+    }
+
+    cout<<"Simulation mean: "<< mean/count <<  " @ process: "<< omp_get_thread_num() <<endl;
+    summary(values);
+
+    alreadySim.clear();
+}
+#endif

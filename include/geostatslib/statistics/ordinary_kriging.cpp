@@ -20,27 +20,17 @@
 
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-/* 
-Variogram vario;
 
-    vario.nugget = nugget;
-    vario.sill = sill;
-    vario.range = range;
-    if(type == GAUSSIAN) vario.type = GAUSSIAN; //TODO: WARNING GAUSSIAN NEVER USED
-    else vario.type = type;
-
-    covariance covar = covariance(vario);
-     */
 #if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO)
 
 
 
 GEOSTATS_INLINE
-void ordinary_kriging(const uint n_centers,
-                      std::vector<pcl::PointXYZI> &krigCenter,
-                      pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
-                      covariance covar,
-                      bool all_data, uint n_input_data)
+    void ordinary_kriging(const uint n_centers,
+                     std::vector<pcl::PointXYZI> &krigCenter,
+                     pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData,
+                     covariance covar,
+                     bool all_data, uint n_input_data)
 {
 
     std::vector<uint32_t> centerIndex(n_centers);
@@ -195,7 +185,7 @@ void ordinary_kriging(const uint n_centers,
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-mat build_C(const pcl::PointCloud<pcl::PointXYZI> & list, covariance &covar)
+    mat build_C(const pcl::PointCloud<pcl::PointXYZI> & list, covariance &covar)
 {
     mat C = mat(list.size() + 1, list.size() + 1);
     //  mat dst = mat(list.size(), list.size());
@@ -237,7 +227,7 @@ mat build_C(const pcl::PointCloud<pcl::PointXYZI> & list, covariance &covar)
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-vec build_D(const pcl::PointCloud<pcl::PointXYZI> &list, const pcl::PointXYZI &ptbe, const covariance &covar)
+    vec build_D(const pcl::PointCloud<pcl::PointXYZI> &list, const pcl::PointXYZI &ptbe, const covariance &covar)
 {
     vec D = mat(list.size() + 1, 1);
     int j = 0;
@@ -258,7 +248,7 @@ vec build_D(const pcl::PointCloud<pcl::PointXYZI> &list, const pcl::PointXYZI &p
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-double OK_combiner(const vec &pesi, const pcl::PointCloud<pcl::PointXYZI> &list)
+    double OK_combiner(const vec &pesi, const pcl::PointCloud<pcl::PointXYZI> &list)
 {
     int j = 0;
     double result = 0.0;
@@ -280,7 +270,7 @@ double OK_combiner(const vec &pesi, const pcl::PointCloud<pcl::PointXYZI> &list)
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-double OK_combiner(mat C, mat Ci, vec D, const pcl::PointCloud<pcl::PointXYZI> &list)
+    double OK_combiner(mat C, mat Ci, vec D, const pcl::PointCloud<pcl::PointXYZI> &list)
 {
 
     //vec pesi1 = solve(C, D);
@@ -307,24 +297,22 @@ double OK_combiner(mat C, mat Ci, vec D, const pcl::PointCloud<pcl::PointXYZI> &
 #ifdef GEOSTATSLIB_USES_ARMADILLO
 
 GEOSTATS_INLINE
-double OK_variance(const vec &pesi, const vec &D)
+    double OK_variance(const vec &pesi, const vec &D, double cov0)
 {
     double variance = 0.0;
-    double lambda = pesi.at(pesi.size() - 1);
-    variance = -lambda;
 
-    for (int i = 0; i < (pesi.size() - 1); i++)
+    for (int i = 0; i < (pesi.size()); i++)
     {
         variance = variance + (pesi.at(i) * D.at(i));
     }
 
-    return variance;
+    return cov0 - variance;
 }
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-vec solveTria(mat C, vec D, int neq)
+    vec solveTria(mat C, vec D, int neq)
 {
 
     std::vector<double> a,r;
@@ -461,7 +449,7 @@ vec solveTria(mat C, vec D, int neq)
 #ifdef GEOSTATSLIB_USES_PCL
 
 GEOSTATS_INLINE
-pcl::PointCloud<pcl::PointXYZI>::Ptr kdtree_XYZI(const pcl::KdTreeFLANN<pcl::PointXYZI> &kdtree, pcl::PointCloud<pcl::PointXYZI>::Ptr cloud, int K, const pcl::PointXYZI &center_OK)
+    pcl::PointCloud<pcl::PointXYZI>::Ptr kdtree_XYZI(const pcl::KdTreeFLANN<pcl::PointXYZI> &kdtree, pcl::PointCloud<pcl::PointXYZI>::Ptr cloud, int K, const pcl::PointXYZI &center_OK)
 {
     std::vector<int> pointIdxNKNSearch(K);
     std::vector<float> pointNKNSquaredDistance(K);
@@ -486,7 +474,7 @@ pcl::PointCloud<pcl::PointXYZI>::Ptr kdtree_XYZI(const pcl::KdTreeFLANN<pcl::Poi
 
 
 GEOSTATS_INLINE
-double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1)
+    double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1)
 {
     // Point P1 = N1.location();
     double h = sqrt(pow(P1.x - P2.x, 2) + pow(P1.y - P2.y, 2) + pow(P1.z - P2.z, 2));
@@ -499,7 +487,7 @@ double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1)
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCenter, pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData, covariance covar, std::vector<double> &variance, bool all_data, uint n_input_data)
+    void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCenter, pcl::PointCloud<pcl::PointXYZI>::Ptr &inputData, covariance covar, std::vector<double> &variance, bool all_data, uint n_input_data)
 {
     std::vector<uint32_t> centerIndex(n_centers);
     variance = std::vector<double>(n_centers);
@@ -657,7 +645,7 @@ void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCen
 #ifndef GEOSTATSLIB_USES_PCL
 
 GEOSTATS_INLINE
-double dist(const point3d &P2, const point3d &P1)
+    double dist(const point3d &P2, const point3d &P1)
 {
     // Point P1 = N1.location();
     double h = sqrt(pow(P1.get(0) - P2.get(0), 2) + pow(P1.get(1) - P2.get(1), 2) + pow(P1.get(2) - P2.get(2), 2));
@@ -677,7 +665,10 @@ double dist(const point3d &P2, const point3d &P1)
 ///
 
 GEOSTATS_INLINE
-void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, std::vector<point3d> &inputData, covariance covar, std::vector<double> &variance, bool all_data, uint n_input_data)
+    void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, std::vector<point3d> &inputData,
+                     covariance covar, std::vector<double> &variance,
+                     double max_search_radii,
+                     uint n_input_data, bool all_data)
 {
     std::vector<uint32_t> centerIndex(n_centers);
     variance = std::vector<double>(n_centers);
@@ -688,12 +679,10 @@ void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, st
 
     std::cout << "Starting Ordinary Kriging " << endl;
 
-    //pcl::PointCloud<pcl::PointXYZI>::Ptr alreadySim(new pcl::PointCloud<pcl::PointXYZI>);
     mat C, D, Ci, pesi;
     int count = 0;
     double mean=0;
 
-    //  pcl::KdTreeFLANN<pcl::PointXYZI> *kdtree = new pcl::KdTreeFLANN<pcl::PointXYZI>();
     if (inputData.size() == 0)
         return;
 
@@ -722,12 +711,13 @@ void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, st
 
             if(!data_inside_this_cell)
             {
-//                for(int i=near.size()-1; i>0; i-- )
-//                {
-//                    if( dist(*center_OK, near.at(i)) > 6 * covar.v.get_maxrange() ){
-//                        near.erase(near.begin() + i);
-//                    }
-//                }
+                for(int k=near.size()-1; k >= 0; k-- )
+                {
+                    if( dist(*center_OK, near.at(k)) > max_search_radii )   //CHECK MAX DISTANCE BETWEEN SAMPLES AND PTBE
+                    {
+                        near.erase(near.begin() + k);
+                    }
+                }
 
                 //ORDINARY KRIGING
 
@@ -844,11 +834,12 @@ void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, st
 ///
 
 GEOSTATS_INLINE
-void ordinary_kriging(const uint n_centers,
-                      std::vector<point3d> &krigCenter,
-                      std::vector<point3d> &inputData,
-                      covariance covar,
-                      bool all_data, uint n_input_data)
+    void ordinary_kriging(const uint n_centers,
+                     std::vector<point3d> &krigCenter,
+                     std::vector<point3d> &inputData,
+                     covariance covar, double max_search_radii,
+                     uint n_input_data,
+                     bool all_data)
 {
     std::vector<uint32_t> centerIndex(n_centers);
 
@@ -890,12 +881,12 @@ void ordinary_kriging(const uint n_centers,
 
             if(!data_inside_this_cell)
             {
-//                for(int i = near.size() - 1; i>0; i--)
-//                {
-//                    if( dist(*center_OK, near.at(i)) > 2 * covar.v.get_maxrange() ){
-//                        near.erase(near.begin() + i);
-//                    }
-//                }
+                for(int i = near.size() - 1; i>0; i--)
+                {
+                    if( dist(*center_OK, near.at(i)) > max_search_radii ){
+                        near.erase(near.begin() + i);
+                    }
+                }
 
                 //ORDINARY KRIGING
 
@@ -1001,7 +992,7 @@ void ordinary_kriging(const uint n_centers,
 
 
 GEOSTATS_INLINE
-double OK_combiner(const vec &pesi,  std::vector<point3d> &list)
+    double OK_combiner(const vec &pesi,  std::vector<point3d> &list)
 {
     int j = 0;
     double result = 0.0;
@@ -1019,7 +1010,7 @@ double OK_combiner(const vec &pesi,  std::vector<point3d> &list)
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covariance &covar)
+    vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covariance &covar)
 {
     vec D = mat(list.size() + 1, 1);
     int j = 0;
@@ -1039,7 +1030,7 @@ vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covaria
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-mat build_C(const std::vector<point3d> & list, covariance &covar)
+    mat build_C(const std::vector<point3d> & list, covariance &covar)
 {
     mat C = mat(list.size() + 1, list.size() + 1);
 

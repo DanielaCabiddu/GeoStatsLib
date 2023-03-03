@@ -657,6 +657,7 @@ GEOSTATS_INLINE
 double dist(const point3d &P2, const point3d &P1)
 {
     // Point P1 = N1.location();
+
     double h = sqrt(pow(P1.get(0) - P2.get(0), 2) + pow(P1.get(1) - P2.get(1), 2) + pow(P1.get(2) - P2.get(2), 2));
 
     return h;

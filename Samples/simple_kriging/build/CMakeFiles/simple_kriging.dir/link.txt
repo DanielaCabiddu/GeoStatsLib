@@ -1,1 +1,0 @@
-/usr/bin/c++  -fopenmp   CMakeFiles/simple_kriging.dir/main.cpp.o  -o simple_kriging   -L/usr/lib/libarmadillo.so  -Wl,-rpath,/usr/lib/libarmadillo.so -llapack -lblas -larmadillo -llz4 -fopenmp 
