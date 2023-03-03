@@ -787,13 +787,19 @@ return h;
               bool all_data, uint n_input_data, uint n_simulated_data)
 {
 
+
     std::vector<uint32_t> centerIndex(n_centers);
     std::vector<double> values(n_centers);
 
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
-    //  std::srand ( unsigned ( std::time(0) + 2*omp_get_thread_num()+rand()) );
-    random_shuffle(centerIndex.begin(), centerIndex.end());
+
+    std::random_device rd;
+    std::mt19937 gg(rd());
+    shuffle(centerIndex.begin(), centerIndex.end(), gg);
+
+    double edge_avg = mesh.edge_avg_length();
+
 
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
 
@@ -847,7 +853,9 @@ return h;
             int ndata_inside = 0;
             for(int i=0; i<near.size();i++)
             {
-                if( dist(*center_OK, near.at(i)) < 5 )
+
+                if( dist(*center_OK, near.at(i)) < edge_avg )
+
                 {
                     //the data point is inside this cell, we use its values
                     OK_mean += near.at(i).get_value(0);
