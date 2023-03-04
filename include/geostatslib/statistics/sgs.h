@@ -6,6 +6,7 @@
 #include "ordinary_kriging.h"
 #include "normal_score.h"
 #include "hermite_polynomials.h"
+#include "utils/geom_utils.h"
 
 #ifdef GEOSTATSLIB_USES_CINOLIB
 #include <cinolib/meshes/abstract_mesh.h>
@@ -19,21 +20,11 @@
 using namespace arma;
 #endif
 
-#ifdef GEOSTATSLIB_USES_PCL
-#include <pcl/point_types.h>
-#include <pcl/point_cloud.h>
-#include <pcl/kdtree/kdtree_flann.h>
-#endif
 
 #include <random>
 #include <vector>
 
-#include "utils/kdtree.h"
-#include "utils/point.h"
 
-typedef point__<double, 3,1> point3d;
-typedef kdtree<double, 3,1> tree3d;
-//#endif
 
 typedef struct
 {
@@ -41,6 +32,10 @@ typedef struct
     std::vector<double> uncertainties;
 }
 SGSResults;
+
+
+
+
 
 #ifdef GEOSTATSLIB_USES_CINOLIB
 template<class M, // mesh attributes
