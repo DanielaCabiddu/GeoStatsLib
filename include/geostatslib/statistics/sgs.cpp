@@ -12,9 +12,7 @@
 #include <cinolib/meshes/abstract_mesh.h>
 #endif
 
-#ifdef GEOSTATSLIB_USES_PCL
-#include <pcl/kdtree/impl/kdtree_flann.hpp>
-#endif
+
 
 #include <omp.h>
 
@@ -1017,14 +1015,16 @@ GEOSTATS_INLINE
 
             if (inputData.size() > 0)
             {
-                near = tree.k_nearest(*center_OK, n_input_data);
+                near = get_nearest_by_octanct(tree, *center_OK, 2 *covar.v.get_maxrange() );
+                //tree.range_search(*center_OK, 2 * covar.v.get_maxrange() );
+                         //  .k_nearest(*center_OK, n_input_data);
             }
 
             int ndata_inside = 0;
             for(int i=0; i<near.size();i++)
             {
 
-                if( dist(*center_OK, near.at(i)) < edge_avg )
+                if( dist(*center_OK, near.at(i)) < 5 * edge_avg )
                 {
                     //the data point is inside this cell, we use its values
                     OK_mean += near.at(i).get_value(0);
