@@ -1,4 +1,6 @@
 #include "histogram_smoothing.h"
+#include <chrono>
+#include "stats.h"
 
 
 
@@ -31,20 +33,36 @@ double compute_cdf(vector<double> &z, double value )
 double compute_cdf(vector<double> &z, vector<double> &p, double value )
 {
     uint i = 0;
-    const double p_step = 1/z.size();
+
     uint index = 0;
     double cdf = 0.0;
-    if (value > z.at(z.size()-1))
+
+    vector<double> z_sorted(z.size());
+    vector<double> p_sorted(z.size());
+
+
+    vector<int> index_order = order(z);
+
+    int j=0;
+    for(int i:index_order)
+    {
+        z_sorted.at(i) = z.at(j);
+        p_sorted.at(i) = p.at(j);
+        j++;
+    }
+
+
+    if (value > z_sorted.at(z.size()-1))
     {
         cdf = 1;
         return cdf;
     }
     else
     {
-        while (z.at(i) <= value)
+        while (z_sorted.at(i) <= value)
         {
 
-            cdf = cdf + p.at(i);
+            cdf = cdf + p_sorted.at(i);
             i = i + 1;
         }
         return cdf;
@@ -109,7 +127,7 @@ double compute_mean(vector<double> &z, vector<double> *p)
 
 double get_sq_differences_bv(vector<double> v1, vector<double> v2)
 {
-    if( ! v1.size() == v2.size() ){
+    if( !(v1.size() == v2.size()) ){
         cerr<<"ERROR - different vectors size - can not compute difference element by element";
         exit(999);
     }
@@ -148,12 +166,39 @@ double obj_function(vector<double> &zt, vector<double> &z, vector<double> &p)
     return (2*dq) + da;
 }
 
+double obj_function(vector<double> &zt, vector<double> &weight, vector<double> &z, vector<double> &p)
+{
+    double min = *min_element(zt.begin(),zt.end());
+    double max = *max_element(zt.begin(),zt.end());
+
+    vector<double> step_q(10);
+    step_q.at(0) = min + ((max - min)/(step_q.size()+1));
+    for(uint i = 1; i< step_q.size(); i++)
+    {
+        step_q.at(i) = step_q.at(i-1) + ((max - min)/(step_q.size()+1));
+    }
+
+    vector<double> qt         = compute_cdf(zt,weight, step_q);
+
+    vector<double> initial_qi = compute_cdf(z,p, step_q);
+
+    double initial_av         = compute_mean(z, &p);
+    double at                 = compute_mean(zt, &weight);
+    double da                 = pow(initial_av - at, 2);
+    double dq                 = get_sq_differences_bv(initial_qi,qt);
+
+    //double      dv = np.sqrt(abs(compute_var(zi,pi,initial_av) - np.var(target)));
+
+    return (2*dq) + da;
+}
+
 ///
 /// \brief hist_smooth
 /// \param data
 /// \param z
 /// \param p
 /// \param num_elements
+/// \abstract
 ///
 
 
@@ -161,8 +206,7 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 {
     double min = *min_element(data.begin(),data.end());
     double max = *max_element(data.begin(),data.end());
-    min = 5;
-    max = 20;
+
     double step = (max - min) / num_elements;
     double p_step = 1.0 / num_elements;
 
@@ -218,4 +262,116 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
     }
 
 
+}
+
+///
+/// \brief hist_smooth
+/// \param data
+/// \param weight
+/// \param z
+/// \param p
+/// \param min
+/// \param max
+/// \param num_elements
+/// \param max_iterations
+///
+
+vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
+                           double min,double max, uint num_elements, uint max_iterations)
+{
+    unsigned seed1 = std::chrono::system_clock::now().time_since_epoch().count();
+
+    num_elements += 2;
+
+    vector<double> c(num_elements,0);
+    double step = (max - min) / (num_elements-1);
+    double p_step = 1.0 / num_elements;
+
+
+    p.clear();
+    p.resize(num_elements,p_step);
+
+    z.clear();
+    z.resize(num_elements,min);
+
+
+
+    for(uint i=1; i < z.size(); i++)
+    {
+        z.at(i) = z.at(i - 1) + step;
+    }
+
+
+    double target = obj_function(data,weight,z,p);
+
+    uint max_iter = max_iterations;
+    uint iter = 0;
+    std::default_random_engine generator(seed1);
+    std::uniform_int_distribution<int> i_distribution(0,p.size()-1);
+    std::uniform_real_distribution<double> f_distribution(0.0,1.0);
+    try
+    {
+        while (iter< max_iter)
+        {
+            uint k = i_distribution(generator);
+            uint j = i_distribution(generator);
+            double pk = p[k];
+            double pj = p[j];
+
+            double prand = f_distribution(generator);
+            if (pk < pj)
+                prand = 0.1 * prand * pk;
+            else
+                prand = 0.1 * prand * pj;
+
+            p[k] = p.at(k) + prand;
+            p[j] = p.at(j) - prand;
+
+            double obj = obj_function(data,weight,z,p);
+            if  (target <= obj)
+            {
+                p.at(k) = pk;
+                p.at(j) = pj;
+            }
+            else
+            {
+
+
+                target = obj;
+                //std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
+            }
+            iter=iter+1;
+        }
+
+        c.at(0) = 0;//p.at(0);
+        for(uint i=1; i<p.size();i++)
+            c.at(i) = c.at(i-1) + p.at(i);
+        c.at(c.size()-1) = 1;
+    }
+    catch(std::exception e)
+    {
+        cout<<e.what()<<endl;
+    }
+
+
+    vector<double> return_values(data.size());
+    try {
+        for(uint i=0; i<data.size(); i++)
+        {
+            double v=data.at(i);
+            uint j=1;
+            while(j<z.size()-1 && v > z.at(j) )
+            {
+
+                j++;
+            }
+
+            return_values.at(i) = c.at(j-1) + (( v - z.at(j-1) ) / (z.at(j) - z.at(j - 1))) * (c.at(j) - c.at(j-1)) ;
+        }
+    } catch (std::exception e) {
+        cerr<<"histsmth 2 "<<e.what()<<endl;
+    }
+
+
+    return return_values;
 }

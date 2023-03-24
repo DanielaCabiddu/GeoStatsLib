@@ -158,7 +158,7 @@ public:
         case variogram_type::EXPONENTIAL:
         {
             double cov = 0.0;
-            double esp = - (3*abs(h) / a);
+            double esp = - (abs(h) / a);
             cov =  exp(esp);
             if(h == 0)
                 return c * cov;
@@ -311,9 +311,10 @@ public:
         case variogram_type::EXPONENTIAL:
         {
             double cov = 0.0;
-            double esp = - (3*h / a);
+            double esp = - (h / a);
             cov =   c * exp(esp);
-            if(h==0) return c0+cov;
+            if(h==0)
+                return cov+c0;
             return (cov);
             break;
         }
@@ -347,5 +348,12 @@ public:
     }
 };
 
+
+typedef struct
+{
+    std::vector<double> estimates;
+    std::vector<double> uncertainties;
+}
+SGSResults;
 
 #endif // STATISTICS_DATA_STRUCTURES_HPP
