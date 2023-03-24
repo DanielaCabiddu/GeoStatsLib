@@ -26,15 +26,6 @@ using namespace arma;
 
 
 
-typedef struct
-{
-    std::vector<double> estimates;
-    std::vector<double> uncertainties;
-}
-SGSResults;
-
-
-
 
 
 #ifdef GEOSTATSLIB_USES_CINOLIB
@@ -69,7 +60,21 @@ SGSResults parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                          const variogram_type &type,
                          const uint max_iters,
                          const normalscore &gaussian_samples);
-
+///
+/// \brief parallel_sgs2
+/// \abstract this function takes variogram parameters individually (range,sill, nugget, type). Only omnidirectional variogram
+/// \param mesh
+/// \param samples_values
+/// \param samples_x
+/// \param samples_y
+/// \param samples_z
+/// \param range
+/// \param sill
+/// \param nugget
+/// \param type
+/// \param max_iters
+/// \return a vector(size num of sim) of point3d vectors (size number of mesh elements)
+///
 template<class M, // mesh attributes
          class V, // vert attributes
          class E, // edge attributes
@@ -86,6 +91,19 @@ std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V
                          const uint max_iters
                          );
 
+
+///
+/// \brief parallel_sgs2
+/// \abstract this funtion take directional variogram
+/// \param mesh
+/// \param samples_values
+/// \param samples_x
+/// \param samples_y
+/// \param samples_z
+/// \param vario
+/// \param max_iters
+/// \return a vector(size num of sim) of point3d vectors (size number of mesh elements)
+///
 template<class M, // mesh attributes
          class V, // vert attributes
          class E, // edge attributes
@@ -99,7 +117,46 @@ std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V
                                                 const uint max_iters
                                                 );
 
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
+SGSResults parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
+                                                const std::vector<double> &samples_values,
+                                                const std::vector<double> &samples_x,
+                                                const std::vector<double> &samples_y,
+                                                const std::vector<double> &samples_z,
+                                                Variogram &vario,
+                                                const uint max_iters,
+                                                const normalscore &gaussian_samples
+                                                );
+
+
+
 //Funzione aggiunta
+///
+/// \brief parallel_sgs2
+/// \abstract This function runs sGs taking variogram parameters individually (range,sill, nugget, type). Only omnidirectional variogram
+/// \param mesh
+/// \param samples_values
+/// \param samples_x
+/// \param samples_y
+/// \param samples_z
+/// \param range
+/// \param sill
+/// \param nugget
+/// \param type
+/// \param max_iters
+/// \param gaussian_samples
+/// \param do_back_normal_score
+/// \param type_extraction
+/// \param min_extr
+/// \param max_extr
+/// \param n_input_data
+/// \param n_simulated_data
+/// \return
+///
+
 template<class M, // mesh attributes
          class V, // vert attributes
          class E, // edge attributes
@@ -118,7 +175,50 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                   bool do_back_normal_score,
                   std::string type_extraction,
                   const double min_extr,
-                  const double max_extr);
+                  const double max_extr,
+                         const uint n_input_data = 12,
+                         const uint n_simulated_data = 6       );
+
+
+///
+/// \brief parallel_sgs2
+/// \abstract This parallel_sgs2 runs the sGs using a Variogram passed as parameter; directional variogram allowed
+/// \param mesh
+/// \param samples_values
+/// \param samples_x
+/// \param samples_y
+/// \param samples_z
+/// \param vario
+/// \param max_iters
+/// \param gaussian_samples
+/// \param do_back_normal_score
+/// \param type_extraction
+/// \param min_extr
+/// \param max_extr
+/// \param n_input_data
+/// \param n_simulated_data
+/// \return
+///
+
+
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
+SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
+                         const std::vector<double> &samples_values,
+                         const std::vector<double> &samples_x,
+                         const std::vector<double> &samples_y,
+                         const std::vector<double> &samples_z,
+                         const Variogram &vario,
+                         const uint max_iters,
+                         const normalscore &gaussian_samples,
+                         bool do_back_normal_score,
+                         std::string type_extraction,
+                         const double min_extr,
+                         const double max_extr,
+                         const uint n_input_data = 12,
+                         const uint n_simulated_data = 6);
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 #endif
@@ -139,6 +239,18 @@ void singlesGs(const uint n_centers,
 #endif
 
 #if defined(GEOSTATSLIB_USES_ARMADILLO) && defined(GEOSTATSLIB_USES_CINOLIB)
+///
+/// \brief singlesGs
+/// \abstract single run of sequential Gaussian simulation.
+/// \param n_centers number of the points to be simulated
+/// \param krigCenter points
+/// \param mesh
+/// \param inputData
+/// \param covar
+/// \param n_input_data
+/// \param n_simulated_data
+///
+
 template<class M, // mesh attributes
          class V, // vert attributes
          class E, // edge attributes
@@ -148,7 +260,9 @@ void singlesGs(const uint n_centers,
                const cinolib::AbstractMesh<M,V,E,P> &mesh,
                std::vector<point3d> &inputData,
                covariance covar,
-               bool all_data = false, uint n_input_data = 12, uint n_simulated_data = 6);
+               uint run_id,
+               uint n_input_data = 12, uint n_simulated_data = 6
+               );
 #endif
 
 #if defined(GEOSTATSLIB_USES_ARMADILLO) && !defined(GEOSTATSLIB_USES_CINOLIB)

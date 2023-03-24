@@ -69,7 +69,34 @@ std::vector<point3d> get_nearest_by_octanct(tree3d &tree, point3d pt, double ran
     return nearest_points;
 }
 
+double get_search_radius(const double P1x, const double P1y, const double P1z,
+ const double P2x, const double P2y, const double P2z,
+                         double azimuth,double max_search_r,double min_search_r)
+{
+    azimuth = (azimuth/180)*M_PI;
+
+    double e = 2.71828182846f;
+    double h = sqrt( pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2) );
+
+    double dx = P2x - P1x;
+    double dy = P2y - P1y;
+    double dz = P2z - P1z;
+
+    double v1 = atan2( dx, dy ); // versore
+    double phi = 0;
+    if(h > 0)
+        phi = asin(dz / h);
 
 
+    double bck_rotation = v1 - azimuth;
 
+    phi = phi + M_PI/2.0;
+
+    double x = max_search_r * cos( bck_rotation ) * sin( phi );
+    double y = min_search_r * sin( bck_rotation ) * sin( phi );
+    double z = 0 * cos( phi );
+
+    return sqrt((x * x) + (y * y) + (z * z));
+
+}
 #endif // GEOM_UTILS_H

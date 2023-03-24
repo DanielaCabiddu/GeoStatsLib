@@ -300,13 +300,13 @@ GEOSTATS_INLINE
     double OK_variance(const vec &pesi, const vec &D, double cov0)
 {
     double variance = 0.0;
-
+   // variance = variance + dot(pesi, D);
     for (int i = 0; i < (pesi.size()); i++)
     {
-        variance = variance + (pesi.at(i) * D.at(i));
+               variance = variance + (pesi.at(i)* D.at(i));
     }
 
-    return cov0 - variance;
+    return 0.0<(cov0 - variance) ? cov0 - variance : 0;
 }
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -661,7 +661,7 @@ GEOSTATS_INLINE
 /// \param covar
 /// \param variance
 /// \param all_data
-/// \param n_input_data 
+/// \param n_input_data
 ///
 
 GEOSTATS_INLINE
@@ -1000,7 +1000,7 @@ GEOSTATS_INLINE
     {
         double peso = pesi(j);
         result = result + (p.get_value(0) * peso);
-        //cout<<((pcl::PointXYZI) * it).intensity<<endl;
+
         j++;
     }
 
@@ -1055,6 +1055,7 @@ GEOSTATS_INLINE
         C(j, i) = C(i, j);
         i++;
         j = i;
+
     }
     C(i, j) = 0;
 
