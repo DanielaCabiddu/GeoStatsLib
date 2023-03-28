@@ -11,6 +11,7 @@ if(APPLE)
     set(CMAKE_CXX_FLAGS "-stdlib=libc++")
 endif()
 
+configure_file(./data/data.dat data.dat COPYONLY)
 
 set (USE_ARMADILLO ON)
 
@@ -22,7 +23,7 @@ if(APPLE)
 
     if(CMAKE_C_COMPILER_ID MATCHES "Clang")
         set(OpenMP_C "${CMAKE_C_COMPILER}")
-        set(OpenMP_C_FLAGS "-Xclang -fopenmp -lomp -Wno-unused-command-line-argument")
+        set(OpenMP_C_FLAGS "-Xclang -fopenmp /usr/local/Cellar/libomp/15.0.6/lib/libomp.dylib -I /usr/local/include/")
         set(OpenMP_C_LIB_NAMES "omp") #"libomp" "libgomp" "libiomp5"
         set(OpenMP_omp_LIBRARY ${OpenMP_C_LIB_NAMES})
         set(OpenMP_libomp_LIBRARY ${OpenMP_C_LIB_NAMES})
@@ -31,7 +32,9 @@ if(APPLE)
     endif()
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         set(OpenMP_CXX "${CMAKE_CXX_COMPILER}")
-        set(OpenMP_CXX_FLAGS "-Xclang -fopenmp -lomp -Wno-unused-command-line-argument")
+        #set(OpenMP_CXX_FLAGS "-Xclang -fopenmp -lomp -Wno-unused-command-line-argument")
+        set(OpenMP_CXX_FLAGS "-Xpreprocessor -fopenmp /usr/local/Cellar/libomp/15.0.6/lib/libomp.dylib -I /usr/local/include/")
+        set (OpenMP_CXX_LIB_NAMES "libomp")
         set(OpenMP_CXX_LIB_NAMES "omp")
         set(OpenMP_omp_LIBRARY ${OpenMP_CXX_LIB_NAMES})
         set(OpenMP_libomp_LIBRARY ${OpenMP_CXX_LIB_NAMES})
@@ -41,8 +44,8 @@ if(APPLE)
     find_package(OpenMP REQUIRED)
     if (OPENMP_FOUND)
 
-        include_directories("/opt/homebrew/Cellar/libomp/15.0.7/include/")
-        link_directories("/opt/homebrew/Cellar/libomp/15.0.7/lib/")
+        include_directories("/usr/local/Cellar/libomp/15.0.6/include")
+        link_directories("/usr/local/Cellar/libomp/15.0.6/lib/")
 
         set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
         set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
@@ -71,7 +74,6 @@ if(EXISTS ${ARMADILLO_INCLUDE_DIRS})
 endif()
 
 include_directories( BEFORE "../../../include/")
-
 
 
 add_executable(idkr main.cpp)
