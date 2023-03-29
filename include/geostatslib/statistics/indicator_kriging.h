@@ -1,27 +1,16 @@
 #ifndef INDICATOR_KRIGING_H
 #define INDICATOR_KRIGING_H
 
-#ifndef GEOSTATSLIB_USES_PCL
-#include "utils/kdtree.h"
-#include "utils/point.h"
+#include "ordinary_kriging.h"
+
+void indicator_kriging(std::vector<point3d> &nodes,
+                      std::vector<point3d> &input_data,
+                      const std::vector<int> categories,
+                      const std::vector<Variogram> variograms, const uint n_input_data = 10, double search_radius_scale = 1.1
+                     );
+
+#ifndef STATIC_GEOSTATSLIB
+#include "indicator_kriging.cpp"
 #endif
-
-#include <vector>
-
-typedef struct
-{
-    double x = 0.0;
-    double y = 0.0;
-    double z = 0.0;
-    double val = 0.0;
-}
-InputData;
-
-#ifndef GEOSTATSLIB_USES_PCL
-typedef point__<double,3,1> point3d;
-typedef kdtree<double,3,1> tree3d;
-#endif
-
-
 
 #endif // INDICATOR_KRIGING_H

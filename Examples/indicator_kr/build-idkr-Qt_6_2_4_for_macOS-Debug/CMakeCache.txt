@@ -339,11 +339,11 @@ CMAKE_UNAME:INTERNAL=/usr/bin/uname
 //ADVANCED property for variable: CMAKE_VERBOSE_MAKEFILE
 CMAKE_VERBOSE_MAKEFILE-ADVANCED:INTERNAL=1
 //Details about finding Armadillo
-FIND_PACKAGE_MESSAGE_DETAILS_Armadillo:INTERNAL=[/opt/homebrew/include][/opt/homebrew/lib/libarmadillo.dylib][v11.4.4()]
+FIND_PACKAGE_MESSAGE_DETAILS_Armadillo:INTERNAL=[/opt/homebrew/include][/opt/homebrew/lib/libarmadillo.dylib][v12.0.1()]
 //Details about finding OpenMP
 FIND_PACKAGE_MESSAGE_DETAILS_OpenMP:INTERNAL=[TRUE][c ][v()]
 //Details about finding OpenMP_CXX
-FIND_PACKAGE_MESSAGE_DETAILS_OpenMP_CXX:INTERNAL=[-Xclang -fopenmp -lomp -Wno-unused-command-line-argument][omp][v()]
+FIND_PACKAGE_MESSAGE_DETAILS_OpenMP_CXX:INTERNAL=[-Xpreprocessor -fopenmp /opt/homebrew/Cellar/libomp/15.0.7/lib/libomp.dylib -I /usr/local/include/][omp][v()]
 //CXX compiler's OpenMP specification date
 OpenMP_CXX_SPEC_DATE:INTERNAL=
 //Result of TRY_COMPILE
