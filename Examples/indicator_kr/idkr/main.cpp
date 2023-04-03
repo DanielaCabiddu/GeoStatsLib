@@ -10,12 +10,12 @@ using namespace std;
 
 int main()
 {
-    uint n_cells_x = 50;
-    uint n_cells_y = 50;
+    uint n_cells_x = 100;
+    uint n_cells_y = 100;
     vector<point3d> centri(n_cells_x * n_cells_y), data;
     double range_precision = 5;
 
-    string inputFile = "data.dat";
+    string inputFile = "test.dat";
 
     vector<double> samples_values;
     vector<double> samples_x;
@@ -29,15 +29,14 @@ int main()
     ifstream ifile;
     ifile.open(inputFile);
 
-    double x,y,v,s,c;
-    while (ifile >> x >> y >> v
-           >> s>> c)
+    double x,y,z,var,s,c;
+    while (ifile >> x >> y >> z>>var)
     {
         samples_x.push_back(x);
         samples_y.push_back(y);
-        samples_z.push_back(0);
-        samples_values.push_back(v);
-        data.push_back(point3d({x,y,0}, {v}));
+        samples_z.push_back(1);
+        samples_values.push_back(var);
+        data.push_back(point3d({x,y,1}, {var}));
     }
     ifile.close();
     ///
@@ -54,20 +53,45 @@ int main()
         }
     }
 
-    uint num_of_classes = 6;
-    vector<int> classes = {0,1,2,3,4,5};
+    uint num_of_classes = 4;
+    vector<int> classes = {1,2,3,4};
     vector<Variogram> varios(num_of_classes);
-    for(int i = 0; i< num_of_classes; i++)
-    {
+
         Variogram v;
-        v.set_range(10);
-        v.nugget = 0.1;
-        v.sill = 0.9;
-        varios.at(i) = v;
-    }
+        v.set_range(26);
+        v.nugget = 0.005;
+        v.sill = 0.23;
+        v.type = SPHERIC;
+        varios.at(0) = v;
+        v.set_range(31);
+        v.nugget = 0.005;
+        v.sill = 0.24;
+        v.type = SPHERIC;
+        varios.at(1) = v;
+        v.set_range(26);
+        v.nugget = 0.05;
+        v.sill = 0.24;
+        v.type = SPHERIC;
+        varios.at(2) = v;
+        v.set_range(23.8);
+        v.nugget = 0.05;
+        v.sill = 1.27;
+        v.type = SPHERIC;
+        varios.at(3) = v;
+
+
+
 
     indicator_kriging(centri, data, classes,varios);
 
-    cout << "Hello World!" << endl;
+
+    ofstream myfile;
+    myfile.open ("ik_example.dat");
+    for(point3d c: centri){
+        myfile << c.get(0) <<" "<<c.get(1) <<" "<<c.get(2) <<" "<<c.get_value(0) <<endl;
+    }
+
+    myfile.close();
+
     return 0;
 }

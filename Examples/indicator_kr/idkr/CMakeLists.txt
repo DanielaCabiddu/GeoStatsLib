@@ -11,6 +11,7 @@ if(APPLE)
     set(CMAKE_CXX_FLAGS "-stdlib=libc++")
 endif()
 
+configure_file(./data/test.dat test.dat COPYONLY)
 configure_file(./data/data.dat data.dat COPYONLY)
 
 set (USE_ARMADILLO ON)

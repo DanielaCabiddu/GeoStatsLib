@@ -661,7 +661,7 @@ double dist(const point3d &P2, const point3d &P1)
 /// \param covar
 /// \param variance
 /// \param all_data
-/// \param n_input_data 
+/// \param n_input_data
 ///
 
 GEOSTATS_INLINE

@@ -1,12 +1,15 @@
 #include "indicator_kriging.h"
 #include <limits>
 
+#include <omp.h>
+
 
 void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                        const std::vector<int> categories, const std::vector<Variogram> variograms, const uint n_input_data,
                        double search_radius_scale)
 {
     const double NO_ESTIMATE = std::numeric_limits<double>::max() ;
+    const double pdf_epsilon = 1E-10;
 
     std::cout << "Starting Indicator Kriging " << endl;
 
@@ -21,7 +24,9 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
     std::vector<std::vector<double>> results(categories.size());
     ///
     /// main loop over all categories
+    /// todo: move parallel to the loop over all nodes but needs thread safe variables
     ///
+#pragma omp parallel for
     for(uint j = 0; j<categories.size(); j++)
     {
         std::vector<point3d> indicator_variable = input_data;
@@ -68,7 +73,8 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
             {
                 for(int k = near.size() - 1; k>0; k--)
                 {
-                    if( dist(*center_OK, near.at(k)) > search_radius_scale * covar.v.get_maxrange() ){
+                    if( dist(*center_OK, near.at(k)) > search_radius_scale * covar.v.get_maxrange() ) //trim data behind the search radius
+                    {
                         near.erase(near.begin() + k);
                     }
                 }
@@ -79,7 +85,7 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
                 {
                     if(compute_ordinary_kriging(*center_OK,near, covar, OK_mean,OK_var))
                     {
-                        if(OK_mean < 0 ) OK_mean = 0;
+                        if(OK_mean < 0 ) OK_mean = 0;  //quick check if data is in 0-1 range
                         if(OK_mean > 1 )
                             OK_mean = 1;
                         result.at(i) = OK_mean;
@@ -98,5 +104,45 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
         } //end loop over all nodes
 
         results.at(j) = result;
-    } //endloop over all categories
+    }//endloop over all categories
+
+    //order violation check
+    for (uint i = 0; i < nodes.size(); i++)
+    {
+
+        double cumulative  =0.0;
+        for(uint j = 0; j<categories.size(); j++)
+        {
+            if(results.at(j).at(i)<pdf_epsilon)   //make cdf monotonic increasing by adding a small value to all pdf==0;
+                results.at(j).at(i) = results.at(j).at(i) + pdf_epsilon;
+            cumulative += results.at(j).at(i);
+        }
+        if(cumulative <= 0)
+            exit(-223);
+        for(uint j = 0; j<categories.size(); j++)//ensure that cpdf cumulate at 1
+        {
+            results.at(j).at(i) = results.at(j).at(i) / cumulative;
+        }
+
+    }
+    //bestguess
+    for (uint i = 0; i < nodes.size(); i++)
+    {
+
+        uint best_cat = 0;
+        double best_pdf = 0;
+        for(uint j = 0; j<categories.size(); j++)
+        {
+            if(best_pdf < results.at(j).at(i))  {
+
+                best_pdf = results.at(j).at(i);
+                best_cat = categories.at(j);
+            }
+        }
+
+        nodes.at(i).set_value(0,best_cat);
+
+    }
+
+
 }
