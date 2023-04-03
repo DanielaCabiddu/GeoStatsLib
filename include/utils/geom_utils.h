@@ -69,6 +69,7 @@ std::vector<point3d> get_nearest_by_octanct(tree3d &tree, point3d pt, double ran
     return nearest_points;
 }
 
+<<<<<<< HEAD
 double get_search_radius(const double P1x, const double P1y, const double P1z,
  const double P2x, const double P2y, const double P2z,
                          double azimuth,double max_search_r,double min_search_r)
@@ -99,4 +100,9 @@ double get_search_radius(const double P1x, const double P1y, const double P1z,
     return sqrt((x * x) + (y * y) + (z * z));
 
 }
+=======
+
+
+
+>>>>>>> indicator_kr
 #endif // GEOM_UTILS_H

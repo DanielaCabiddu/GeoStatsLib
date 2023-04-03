@@ -76,4 +76,4 @@ include_directories( BEFORE "../../include/")
 add_executable(ordinary_kriging main.cpp)
 
 string(STRIP ${CMAKE_CXX_FLAGS} CMAKE_CXX_FLAGS)
-target_link_libraries (${PROJECT_NAME} ${PCL_LIBRARIES} ${proj_lib_file} lapack blas armadillo lz4 ${CMAKE_CXX_FLAGS} )
+target_link_libraries (${PROJECT_NAME} ${proj_lib_file} lapack blas armadillo lz4 ${CMAKE_CXX_FLAGS} )
