@@ -366,7 +366,8 @@ vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight,
                 j++;
             }
 
-            return_values.at(i) = c.at(j-1) + (( v - z.at(j-1) ) / (z.at(j) - z.at(j - 1))) * (c.at(j) - c.at(j-1)) ;
+            return_values.at(i) =  c.at(j) - c.at(j-1) ;
+        //    return_values.at(i) = c.at(j-1) + (( v - z.at(j-1) ) / (z.at(j) - z.at(j - 1))) * (c.at(j) - c.at(j-1)) ;
         }
     } catch (std::exception e) {
         cerr<<"histsmth 2 "<<e.what()<<endl;

@@ -45,6 +45,23 @@ SGSResults parallel_sgs (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                         const uint max_iters,
                         const normalscore &gaussian_samples);
 
+
+
+///
+/// \brief parallel_sgs2
+/// \param mesh
+/// \param samples_values
+/// \param samples_x
+/// \param samples_y
+/// \param samples_z
+/// \param range
+/// \param sill
+/// \param nugget
+/// \param type
+/// \param max_iters
+/// \param gaussian_samples
+/// \return
+///
 template<class M, // mesh attributes
          class V, // vert attributes
          class E, // edge attributes
@@ -177,7 +194,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                   const double min_extr,
                   const double max_extr,
                          const uint n_input_data = 12,
-                         const uint n_simulated_data = 6       );
+                         const uint n_simulated_data = 0 );
 
 
 ///
@@ -218,9 +235,24 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          const double min_extr,
                          const double max_extr,
                          const uint n_input_data = 12,
-                         const uint n_simulated_data = 6);
+                         const uint n_simulated_data = 0);
+
+///
+/// \brief multimesh_sGs
+/// \param mesh
+/// \param first_set_id
+/// \param second_set_id
+///
+
+template<class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
+void multimesh_sGs(const cinolib::AbstractMesh<M, V, E, P> &mesh,std::vector<uint> &first_set_id, std::vector<uint> &second_set_id);
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+
 #endif
 
 #if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO) && defined(GEOSTATSLIB_USES_CINOLIB)
@@ -260,8 +292,8 @@ void singlesGs(const uint n_centers,
                const cinolib::AbstractMesh<M,V,E,P> &mesh,
                std::vector<point3d> &inputData,
                covariance covar,
-               uint run_id,
-               uint n_input_data = 12, uint n_simulated_data = 6
+               uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set,
+               uint n_input_data = 10, uint n_simulated_data = 4
                );
 #endif
 
@@ -276,11 +308,13 @@ SGSResults parallel_sgs (const  vector<point3d> &centers,
                          const normalscore &gaussian_samples);
 
 void singlesGs(std::vector<point3d> &krigCenter,
-               std::vector<point3d> &inputData,
+               std::vector<point3d> inputData,
                covariance covar, std::default_random_engine &g,
-               bool all_data = false, uint n_input_data = 10, uint n_simulated_data = 3);
+               std::vector<uint> first_set, std::vector<uint> remaining_set, uint n_input_data = 10, uint n_simulated_data = 3);
 
 #endif
+void multimesh_sGs(std::vector<point3d> &krigCenter, std::vector<uint> &first_set_id, std::vector<uint> &second_set_id);
+
 
 #ifndef STATIC_GEOSTATSLIB
 #include "sgs.cpp"

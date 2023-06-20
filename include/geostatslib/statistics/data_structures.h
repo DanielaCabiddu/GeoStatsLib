@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <vector>
 
 enum variogram_type{
     GAUSSIAN,
@@ -292,7 +293,7 @@ public:
         {
         case variogram_type::SPHERIC:
         {
-            double cov = 0.0;
+            double cov = 1.0;
             if(h<a)
             {
                 double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
@@ -301,7 +302,7 @@ public:
             else
                 cov = 0;
             if(h==0.0)
-                return c * cov + c0 ;
+                return 1 ;
             else
                 return c * cov;
 
@@ -310,20 +311,21 @@ public:
         }
         case variogram_type::EXPONENTIAL:
         {
-            double cov = 0.0;
-            double esp = - (h / a);
+            double cov = 1.0;
+            double esp = - (3 * h / a);
             cov =   c * exp(esp);
             if(h==0)
-                return cov+c0;
+                return 1;
             return (cov);
             break;
         }
         case variogram_type::GAUSSIAN:
         {
             double cov = 0.0;
-            double esp = -1.0 * (pow(h, 2) / pow( a, 2));
+            double esp = -1.0 * (3 * pow(h, 2) / pow( a, 2));
             cov =  c * exp(esp) ;
-            if(h==0) return c0+cov;
+            if(h==0)
+                return 1;
             return (cov);
 
             break;
@@ -337,10 +339,12 @@ public:
         }
         default:
         {
-            double cov = 0.0;
-            double esp = - (pow(h, 1) / pow(3 * a, 1));
-            cov =  1 - pow(e, esp);
-            return (c+c0)-(c * cov + c0);
+            double cov = 1.0;
+            double esp = - (h / a);
+            cov =   c * exp(esp);
+            if(h==0)
+                return 1/*+c0*/;
+            return (cov);
             break;
         }
         }

@@ -301,12 +301,13 @@ GEOSTATS_INLINE
 {
     double variance = 0.0;
    // variance = variance + dot(pesi, D);
-    for (int i = 0; i < (pesi.size()); i++)
+    for (int i = 0; i < (pesi.size() -1); i++)
     {
                variance = variance + (pesi.at(i)* D.at(i));
     }
 
-    return 0.0<(cov0 - variance) ? cov0 - variance : 0;
+    return cov0 - variance;
+    //return 0.0<(cov0 - variance) ? cov0 - variance : 0;
 }
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -1012,13 +1013,15 @@ GEOSTATS_INLINE
 GEOSTATS_INLINE
     vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covariance &covar)
 {
-    vec D = mat(list.size() + 1, 1);
+    vec D = vec(list.size() + 1, 1);
     int j = 0;
     for (const point3d &p : list )
     {
         /* std::cout << *it; ... */
         D(j) = covar.getCov(p.get(0), p.get(1), p.get(2),
                             ptbe.get(0), ptbe.get(1), ptbe.get(2));
+        if(D(j) == 1)
+            cout << "qualcosa" <<endl;
         //    D(j,i)=D(i,j);
         j++;
     }
@@ -1062,3 +1065,37 @@ GEOSTATS_INLINE
     return C;
 }
 #endif
+
+bool check_coherence( arma::vec &pesi, const arma::vec &D)
+{
+    double min_weight = 0;
+    double max_weight = 0;
+
+    for(uint i=0; i < pesi.n_elem-1 ; i++)
+    {
+        if( pesi(i) < min_weight )
+            min_weight = pesi(i);
+        if( pesi(i) > max_weight )
+            max_weight = pesi(i);
+    }
+
+    if(min_weight < 0)
+    {
+        double somma = 0;
+
+        for(uint i=0; i < pesi.n_elem-1 ; i++)
+        {
+            pesi(i) = pesi(i) + fabs(min_weight);
+         //   if(pesi(i)<0 && (fabs(pesi(i)) > D(i)))
+         //       pesi(i)= 0;
+            somma += pesi(i);
+        }
+        for(uint i=0; i < pesi.n_elem-1 ; i++)
+        {
+            pesi(i) = pesi(i) / somma;
+        }
+
+    }
+
+    return true;
+}
