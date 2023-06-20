@@ -1,3 +1,0 @@
-/Users/pitta1981/Develop/tuttomatrac/matrac_lib/external/geostatslib/Examples/build-ordinary_kriging-Qt5_Homebrew-Debug/CMakeFiles/rebuild_cache.dir
-/Users/pitta1981/Develop/tuttomatrac/matrac_lib/external/geostatslib/Examples/build-ordinary_kriging-Qt5_Homebrew-Debug/CMakeFiles/edit_cache.dir
-/Users/pitta1981/Develop/tuttomatrac/matrac_lib/external/geostatslib/Examples/build-ordinary_kriging-Qt5_Homebrew-Debug/CMakeFiles/ordinary_kriging.dir
