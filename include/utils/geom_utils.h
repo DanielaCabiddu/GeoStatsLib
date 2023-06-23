@@ -41,8 +41,7 @@ int get_octant(point3d pt1, point3d pt2)
 
 }
 
-<<<<<<< HEAD
-=======
+
 ///
 /// \brief get_nearest_by_octanct
 /// \param tree

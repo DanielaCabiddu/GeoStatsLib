@@ -155,13 +155,16 @@ vector<double> back_normal_score(const vector<double> & scores, const normalscor
 
     std::cout << "Type extrapolation: " << type_extrapolation << std::endl;
 
-    std::cout << "Extrapolation min: " << min_value << std::endl;
-    std::cout << "Extrapolation max: " << max_value << std::endl;
+
 
     if(type_extrapolation=="none")
     {
         min_x = * min_element(ns.x.begin(),ns.x.end());
         max_x = * max_element(ns.x.begin(),ns.x.end());
+        std::cout << "Type extrapolation: " << type_extrapolation << std::endl;
+
+
+
 
         cout<<"min_x : "<<min_x<<"; Min Originali "<<*min_element(ns.x.begin(), ns.x.end())<<"; mean_x: "<<mean(ns.x)<<"; minimo di scores: "<<* min_element(scores.begin(),scores.end()) <<"; sd_x: "<<stdev(ns.x)<<endl;
         cout<<"max_x : "<<max_x<<"; Max Originali "<<*max_element(ns.x.begin(), ns.x.end())<<"; mean_x: "<<mean(ns.x) <<"; massimo di scores: "<<* max_element(scores.begin(),scores.end()) <<"; sd_x: "<<stdev(ns.x)<<endl;
@@ -173,6 +176,11 @@ vector<double> back_normal_score(const vector<double> & scores, const normalscor
             cerr<<"Non hai inserito i valori minimi e massimi della quantità misurata per l'estrapolazione"<<endl;
             return vector<double>();
         }
+        std::cout << "Type extrapolation: " << type_extrapolation << std::endl;
+
+        std::cout << "Extrapolation min: " << min_value << std::endl;
+        std::cout << "Extrapolation max: " << max_value << std::endl;
+
 
         double mean_x = mean(ns.x);
         double sd_x = stdev(ns.x);
@@ -197,6 +205,8 @@ vector<double> back_normal_score(const vector<double> & scores, const normalscor
 
     }
 
+    std::cout << "Extrapolation min: " << min_x << std::endl;
+    std::cout << "Extrapolation max: " << max_x << std::endl;
 
     double min_sc = * min_element(scores.begin(), scores.end());
     double max_sc = * max_element(scores.begin(), scores.end());
@@ -288,7 +298,7 @@ normalscore normal_score(const vector<double> &input, const vector<double> &weig
     for(int i : index_ord)
     {
         output.values[j]=output.nsco[i];
-        j+=1;
+        j++;
     }
 
     return output;
