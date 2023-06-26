@@ -51,9 +51,9 @@ public:
 
     /**
      * return the variable value associated to a point
-     * 
+     *
      * @param index the index of variable
-     * 
+     *
      */
 
     double get_value(size_t index) const {
@@ -76,7 +76,7 @@ public:
 
 
     /**
-     * Returns the distance squared from this point to another
+     * Returns the distance from this point to another
      * point.
      *
      * @param pt another point
@@ -88,7 +88,7 @@ public:
             double d = get(i) - pt.get(i);
             dist += d * d;
         }
-        return dist;
+        return sqrt(dist);
     }
 private:
     std::array<coordinate_type, dimensions> coords_;

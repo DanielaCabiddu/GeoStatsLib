@@ -119,7 +119,7 @@ std::vector<point3d> get_nearest_by_octanct(tree3d &tree, point3d pt, double ran
 
     for(int i= nearest_points.size()-1; i>0;i--)
     {
-        if( dist(pt, nearest_points.at(i)) >  get_search_radius(pt.get(0),pt.get(1),pt.get(2),
+        if( dist(pt, nearest_points.at(i)) > get_search_radius(pt.get(0),pt.get(1),pt.get(2),
                                                                             nearest_points.at(i).get(0),
                                                                             nearest_points.at(i).get(1),
                                                                             nearest_points.at(i).get(2),

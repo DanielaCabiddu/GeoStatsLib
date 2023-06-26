@@ -297,7 +297,7 @@ void singlesGs(const uint n_centers,
                std::vector<point3d> &inputData,
                covariance covar,
                uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set,
-               uint n_input_data = 10, uint n_simulated_data = 4
+               uint n_input_data = 12, uint n_simulated_data = 4
                );
 #endif
 

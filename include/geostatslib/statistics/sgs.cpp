@@ -963,7 +963,7 @@ GEOSTATS_INLINE
 
     double edge_avg = mesh.edge_avg_length();
 
-    double search_scale = 10;
+    double search_scale = 1.5;
 
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
 
@@ -980,7 +980,7 @@ GEOSTATS_INLINE
     vec D, pesi;
     int count = 0;
     double mean = 0;
-    cout << " size " <<inputData.size()<<endl;
+   // cout << " size " <<inputData.size()<<endl;
     tree3d tree(inputData.begin(), inputData.end());
     //cout << " size 1"<<tree.nodes_.size()<<endl;
     tree3d already_sim_tree;
@@ -1154,9 +1154,7 @@ GEOSTATS_INLINE
 
             if( near.size() > 2 )
             {
-
-
-                C = build_C(near, covar);
+               C = build_C(near, covar);
                 double detC = det(C);
 
                 if (fabs(detC) > 1e-4)
@@ -1327,7 +1325,7 @@ GEOSTATS_INLINE
 
 
 
-        if(cid <= 100 * n_simulated_data + 1)
+        if(alreadySim.size() <= 100 * n_simulated_data + 1)
             already_sim_tree.insert_point(*center_OK);
 
         alreadySim.insert(std::pair<uint, point3d>(local_id, *center_OK));
@@ -1758,7 +1756,22 @@ void singlesGs(std::vector<point3d> &krigCenter,
 #endif
 
 
+
+
+
 #if defined(GEOSTATSLIB_USES_ARMADILLO) && defined(GEOSTATSLIB_USES_CINOLIB)
+
+///
+/// \brief parallel_sgs2
+/// \param mesh cinolib's mesh
+/// \param samples_values
+/// \param samples_x
+/// \param samples_y
+/// \param samples_z
+/// \param vario
+/// \param max_iters
+/// \return
+///
 template<class M, class V, class E, class P>
 std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh, const std::vector<double> &samples_values,
                                                 const std::vector<double> &samples_x, const std::vector<double> &samples_y, const std::vector<double> &samples_z,
@@ -1817,7 +1830,6 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
     //build a multimesh
     multimesh_sGs(mesh, subset_id, remaining_set_id);
     cout<<"*** Multimeshing complete"<<endl;
-
 
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
