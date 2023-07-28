@@ -51,7 +51,7 @@ private:
     };
 
 public:
-std::priority_queue<node, std::vector<node>,compare_node> knn_nodes;
+    std::priority_queue<node, std::vector<node>,compare_node> knn_nodes;
 
 private:
 
@@ -263,7 +263,7 @@ public:
         if(knn_nodes.size() < k)
         {
             knn_nodes.push(*root);
-
+            best_dist_ = d;
         }
         else
         {
@@ -296,10 +296,75 @@ public:
         //        nearest(dx > 0 ? root->right_ : root->left_, point, index);
     }
 
+
+    void KNnearest_by_octant(node* root, const point_type& point, size_t index, size_t k) {
+        if (root == nullptr)
+            return;
+        ++visited_;
+        size_t n_octants = pow(2,dimensions);
+        // std::cout<<root->bbox << std::endl;
+        std::vector<std::priority_queue<node, std::vector<node>, compare_node>> oct(n_octants);
+        double d = root->distance(point);
+
+        uint o = 0;
+        for(uint i = 0; i<dimensions; i++)
+        {
+            if(point.get(i) -  root->point_.get(i) >= 0)
+                o = o + pow(2,i);
+
+        }
+
+
+
+        if(oct.at(o).size() < k)
+        {
+            oct.at(o).push(*root);
+            best_dist_ = d;
+        }
+        else
+        {
+            if ( d < oct.at(o).top().return_distance(point) /* best_dist_*/)
+            {
+                oct.at(o).pop();
+                oct.at(o).push(*root);
+                best_dist_ = d;
+            }
+        }
+
+
+        double top_dist_ = root->distance(oct.at(o).top().point_);
+        if( root->left_ != nullptr)
+            if(pt_is_in_bbox(root->left_, point)||compare_BB_pt_dist( root->left_,point,  top_dist_))
+            {
+                KNnearest(root->left_, point, index, k);
+            }
+        if( root->right_ != nullptr)
+            if(pt_is_in_bbox(root->right_, point) || compare_BB_pt_dist( root->right_, point,  top_dist_))
+            {
+                KNnearest(root->right_, point, index, k);
+            }
+
+        //        double dx = root->get(index) - point.get(index);
+        //        index = (index + 1) % dimensions;
+        //        nearest(dx > 0 ? root->left_ : root->right_, point, index);
+        //        if (dx * dx >= best_dist_)
+        //            return;
+        //        nearest(dx > 0 ? root->right_ : root->left_, point, index);
+        for(std::priority_queue<node, std::vector<node>, compare_node> q:oct)
+        {
+            while(!q.empty()){
+                knn_nodes.push(q.top());
+                q.pop();
+            }
+        }
+
+    }
+
+
 private:
     ///
     /// \abstract range_search
-    /// \param r is the squared range
+    /// \param r is the range
     ///
 
     void range_search(node* root, const point_type& point, size_t index, double r) {
@@ -350,6 +415,55 @@ public:
         size_t index = 0;
         knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
         KNnearest(root_, pt,index,k);
+
+        std::vector<point_type> nearest_nodes;
+        while(!knn_nodes.empty()){
+            nearest_nodes.push_back(knn_nodes.top().point_);
+            knn_nodes.pop();
+        }
+        return nearest_nodes;
+    }
+
+    const std::vector<point_type> k_nearest_per_octant(const point_type& pt, size_t k)
+    {
+        if (root_ == nullptr)
+            throw std::logic_error("tree is empty");
+        best_ = nullptr;
+        visited_ = 0;
+        best_dist_ = MAXFLOAT;
+        size_t index = 0;
+
+
+        knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
+
+        KNnearest_by_octant(root_, pt,index,k);
+
+        std::vector<point_type> nearest_nodes;
+        while(!knn_nodes.empty()){
+            nearest_nodes.push_back(knn_nodes.top().point_);
+            knn_nodes.pop();
+        }
+        return nearest_nodes;
+    }
+
+    /**
+     * return all points ordered from nearest to farthest
+     *
+     * @brief nearest_list
+     * @param pt
+     * @return
+     */
+
+    const std::vector<point_type> nearest_list(const point_type& pt)
+    {
+        if (root_ == nullptr)
+            throw std::logic_error("tree is empty");
+        best_ = nullptr;
+        visited_ = 0;
+        best_dist_ = MAXFLOAT;
+        size_t index = 0;
+        knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
+        KNnearest(root_, pt,index,nodes_.size());
 
         std::vector<point_type> nearest_nodes;
         while(!knn_nodes.empty()){

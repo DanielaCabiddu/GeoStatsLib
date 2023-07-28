@@ -61,6 +61,14 @@ public:
         return values_.at(index);
     }
 
+    ///
+    /// \brief get_dimensions
+    /// \return
+    ///
+     size_t get_dimensions()
+    {
+        return dimensions;
+    }
     /**
      * set the variable value associated to a point
      *

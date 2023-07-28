@@ -15,11 +15,15 @@ using namespace arma;
 #include <pcl/kdtree/kdtree_flann.h>
 #endif
 
+//#ifndef GEOSTATSLIB_USES_PCL
+//#include "utils/kdtree.h"
+//#include "utils/point.h"
+//#endif
 #ifndef GEOSTATSLIB_USES_PCL
-#include "utils/kdtree.h"
-#include "utils/point.h"
+//typedef point__<double,3,1> point3d;
+//typedef kdtree<double,3,1> tree3d;
+#include <utils/geom_utils.h>
 #endif
-
 
 #include <vector>
 
@@ -32,10 +36,7 @@ typedef struct
 }
 InputData;
 
-#ifndef GEOSTATSLIB_USES_PCL
-typedef point__<double,3,1> point3d;
-typedef kdtree<double,3,1> tree3d;
-#endif
+
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 

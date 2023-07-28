@@ -1,11 +1,21 @@
 #ifndef GEOM_UTILS_H
 #define GEOM_UTILS_H
 
+#ifdef GEOSTATLIB_USES_FLANN
+#include "nn_search.h"
+#endif
+//#include "nano_nn_search.h"
 #include "kdtree.h"
+
 #include "point.h"
 #include "geostatslib/statistics/data_structures.h"
 #include <vector>
 typedef point__<double, 3,1> point3d;
+
+#ifdef GEOSTATLIB_USES_FLANN
+typedef nn_search<double,3,1> nn_search3d;
+//typedef nano_nn_search<double,3,1> nano_nn_search3d;
+#endif
 typedef kdtree<double, 3,1> tree3d;
 
 
@@ -77,7 +87,7 @@ double get_search_radius(const double P1x, const double P1y, const double P1z,
 {
     azimuth = (azimuth/180)*M_PI;
 
-    double e = 2.71828182846f;
+    //double e = 2.71828182846f;
     double h = sqrt( pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2) );
 
     double dx = P2x - P1x;
@@ -112,32 +122,44 @@ double get_search_radius(const double P1x, const double P1y, const double P1z,
 /// \param num_per_octanct
 /// \return
 ///
-std::vector<point3d> get_nearest_by_octanct(tree3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4)
+std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4)
 {
-    std::vector<point3d> nearest_points = tree.range_search(pt,range);
+    std::vector<double> dists;
+    std::vector<point3d> nearest_points = tree.range_search(pt,range,dists);
     std::vector<std::vector<point3d>> points_by_octant (8);
 
     for(int i= nearest_points.size()-1; i>0;i--)
     {
-        if( dist(pt, nearest_points.at(i)) > get_search_radius(pt.get(0),pt.get(1),pt.get(2),
-                                                                            nearest_points.at(i).get(0),
-                                                                            nearest_points.at(i).get(1),
-                                                                            nearest_points.at(i).get(2),
-                                                                            v.get_azimuth(),
-                                                                            v.get_maxrange(),
-                                                                            v.get_minrange()) )
+        if( sqrt(dists.at(i)) > get_search_radius(pt.get(0),pt.get(1),pt.get(2),
+                                                               nearest_points.at(i).get(0),
+                                                               nearest_points.at(i).get(1),
+                                                               nearest_points.at(i).get(2),
+                                                               v.get_azimuth(),
+                                                               v.get_maxrange(),
+                                                               v.get_minrange()) )
         {
 
 
             nearest_points.erase(nearest_points.begin() + i);
         }
     }
-
-    for( int n = nearest_points.size()-1; n >= 0; n--){
+    size_t is_full = points_by_octant.size();
+    std::vector<bool> not_have_enough_samples(points_by_octant.size(),true);
+    for( int n = 0; n < nearest_points.size(); n++){
         int oct = get_octant(pt,nearest_points.at(n));
-        if( points_by_octant.at(oct).size() < num_per_octanct)
-            points_by_octant.at(oct).push_back(nearest_points.at(n));
+        if(not_have_enough_samples.at(oct))
+        {
+            if( points_by_octant.at(oct).size() < num_per_octanct)
+                points_by_octant.at(oct).push_back(nearest_points.at(n));
+            else
+            {
+                is_full--;
+                not_have_enough_samples.at(oct) = false;
+            }
+        }
+        if(is_full<=0) break;
     }
+
 
     nearest_points.clear();
     for(std::vector<point3d> v:points_by_octant)
@@ -148,5 +170,62 @@ std::vector<point3d> get_nearest_by_octanct(tree3d &tree, point3d pt, double ran
     return nearest_points;
 }
 
+/*
+///
+/// \brief get_nearest_by_octanct
+/// \param tree
+/// \param pt
+/// \param range
+/// \param num_per_octanct
+/// \return
+///
+std::vector<point3d> get_nearest_by_octanct(nano_nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4)
+{
+    std::vector<double> dists;
+    std::vector<point3d> nearest_points = tree.range_search(pt,range,dists);
+    std::vector<std::vector<point3d>> points_by_octant (8);
+
+    for(int i= nearest_points.size()-1; i>0;i--)
+    {
+        if( sqrt(dists.at(i)) > get_search_radius(pt.get(0),pt.get(1),pt.get(2),
+                                                  nearest_points.at(i).get(0),
+                                                  nearest_points.at(i).get(1),
+                                                  nearest_points.at(i).get(2),
+                                                  v.get_azimuth(),
+                                                  v.get_maxrange(),
+                                                  v.get_minrange()) )
+        {
+
+
+            nearest_points.erase(nearest_points.begin() + i);
+        }
+    }
+    size_t is_full = points_by_octant.size();
+    std::vector<bool> not_have_enough_samples(points_by_octant.size(),true);
+    for( int n = 0; n < nearest_points.size(); n++){
+        int oct = get_octant(pt,nearest_points.at(n));
+        if(not_have_enough_samples.at(oct))
+        {
+            if( points_by_octant.at(oct).size() < num_per_octanct)
+                points_by_octant.at(oct).push_back(nearest_points.at(n));
+            else
+            {
+                is_full--;
+                not_have_enough_samples.at(oct) = false;
+            }
+        }
+        if(is_full<=0) break;
+    }
+
+
+    nearest_points.clear();
+    for(std::vector<point3d> v:points_by_octant)
+        for(point3d p:v){
+            nearest_points.push_back( p );
+        }
+
+    return nearest_points;
+}
+*/
 
 #endif // GEOM_UTILS_H
