@@ -14,7 +14,7 @@ public:
 
 private:
     // Construct index
-    flann::Index<flann::L2<double>> *index = nullptr;//(dataset, flann::KDTreeIndexParams());
+    flann::KDTreeIndex<flann::L2<double>> *index = nullptr;//(dataset, flann::KDTreeIndexParams());
     std::vector<point_type> pt_list;
 
 public:
@@ -55,8 +55,9 @@ public:
         }
         // Construct index
         //flann::Index<flann::L2<float>> loc_index(dataset, flann::KDTreeIndexParams());
-        index = new flann::Index<flann::L2<double>>(dataset, flann::KDTreeIndexParams());
-        //index = new flann::Index<flann::L2<double>>(dataset, flann::AutotunedIndexParams(0.8,  0.01f, 0., 0.3));
+        //index = new flann::Index<flann::L2<double>>(dataset, flann::KDTreeIndexParams());
+
+        index = new flann::KDTreeIndex<flann::L2<double>>(dataset, flann::AutotunedIndexParams(1,  0.01f, 0., 0.05));
         index->buildIndex();
     }
 
@@ -200,8 +201,10 @@ public:
         searchParams.sorted = true;// Sort results by distan
         //  searchParams.matrices_in_gpu_ram = true;
         searchParams.cores = 0;
+        searchParams.max_neighbors = 30;
+        //uint k=30;
         index->radiusSearch(query, indices, distances, r*r, searchParams);
-       //     knnSearch(query, indices, distances, k, searchParams);
+        //index->knnSearch(query, indices, distances, k, searchParams);
         for (int i = 0; i < indices.at(0).size(); i++) {
             int indx = indices[0][i];
             nearest_nodes.push_back(pt_list.at(indx));
@@ -220,7 +223,7 @@ public:
             p[0][j] = pt.get(j);
 
         if(index == nullptr)
-            index= new flann::Index<flann::L2<double>>(p, flann::KDTreeIndexParams());
+            index= new flann::KDTreeIndex<flann::L2<double>>(p, flann::KDTreeIndexParams());
         else
             index->addPoints(p);
 
