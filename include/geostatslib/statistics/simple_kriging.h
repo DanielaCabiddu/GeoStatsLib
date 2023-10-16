@@ -16,8 +16,9 @@ using namespace arma;
 #endif
 
 #ifndef GEOSTATSLIB_USES_PCL
-#include "utils/kdtree.h"
-#include "utils/point.h"
+//typedef point__<double,3,1> point3d;
+//typedef kdtree<double,3,1> tree3d;
+#include <utils/geom_utils.h>
 #endif
 
 #include <vector>
@@ -31,11 +32,11 @@ typedef struct
 }
 InputData;
 
-#ifndef GEOSTATSLIB_USES_PCL
+/*#ifndef GEOSTATSLIB_USES_PCL
 typedef point<double, 3,1> point3d;
 typedef kdtree<double, 3,1> tree3d;
 #endif
-
+*/
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 #if defined(GEOSTATSLIB_USES_PCL) && defined(GEOSTATSLIB_USES_ARMADILLO)
@@ -93,12 +94,15 @@ double dist(const point3d &P2, const point3d &P1);
 
 mat build_C(const std::vector<point3d> & list, covariance &covar); //without pcl
 vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covariance &covar); // without pcl
-double OK_combiner(const vec &pesi, std::vector<point3d> &list); //without pcl
+double OK_combiner(const vec &pesi, std::vector<point3d> &list, double global_mean = 0); //without pcl
 void simple_kriging(const uint n_centers,
                       std::vector<point3d> &krigCenter,
                       std::vector<point3d> &inputData,
                       covariance covar,
                       bool all_data = false, uint n_input_data = 10);   //without pcl
+
+bool compute_simple_kriging(const point3d &p,std::vector<point3d> nearest, covariance &covar, double &estimate, double &kr_variance, double global_mean = 0.0);
+
 
 #endif
 #ifdef GEOSTATSLIB_USES_PCL

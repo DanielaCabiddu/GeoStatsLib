@@ -1030,7 +1030,11 @@ GEOSTATS_INLINE
         if (inputData.size() > 0)
         {
             //tree.k_nearest_per_octant(*center_OK,n_input_data/4);
+#ifdef GEOSTATLIB_USES_FLANN
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data / 4  );
+#else
+            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
+#endif
             //tree.range_search(*center_OK, 2 * covar.v.get_maxrange() );
             //near = tree.k_nearest(*center_OK, n_input_data);
         }
@@ -1635,7 +1639,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
 
         for(int i=near.size()-1; i>0;i--)
         {
-            if( dist(*center_OK, near.at(i)) > 5 *  get_search_radius(center_OK->get(0),center_OK->get(1),center_OK->get(2),
+            if( dist(*center_OK, near.at(i)) > 1.5 *  get_search_radius(center_OK->get(0),center_OK->get(1),center_OK->get(2),
                                                                      near.at(i).get(0), near.at(i).get(1), near.at(i).get(2),
                                                                      covar.v.get_azimuth(), covar.v.get_maxrange(),covar.v.get_minrange())){
                 near.erase(near.begin() + i);
@@ -1823,7 +1827,7 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
     {
         cinolib::vec3d center = mesh.poly_centroid(pid);
         point3d center_OK({center.x(),center.y(),center.z()},{0.0});
-
+        //std::cout << std::fixed << std::setprecision(2)<< center_OK<<endl;
         krigCenter.at(pid) = (center_OK);
         results.at(pid) = (center_OK);
     }
@@ -1849,8 +1853,8 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
     }
 
     string file2= "sgs_output_data";
-    ofstream sgs_output_data;
-    sgs_output_data.open(file2.c_str());
+    ofstream sgs_output_data2;
+    sgs_output_data2.open(file2.c_str());
 
 
     for (uint j = 0; j < max_iters; j++)
@@ -1863,9 +1867,10 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
         for (uint i = 0; i < krigCenter.size(); i++){
             v.at(i) =  resultsGs.at(j).at(i).get_value(0);
             sgs_output_data << v.at(i) << "\n";
-        }
+       }
         sgs_output_data.close();
     }
+
     return resultsGs;
 }
 
@@ -1957,7 +1962,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
     {
         cinolib::vec3d center = mesh.poly_centroid(pid);
         point3d center_OK({center.x(),center.y(),center.z()},{0.0});
-
+        cout << center_OK<<endl;
         krigCenter.at(pid) = (center_OK);
         results.at(pid) = (center_OK);
     }

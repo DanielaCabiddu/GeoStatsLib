@@ -11,7 +11,7 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
     const double NO_ESTIMATE = std::numeric_limits<double>::max() ;
     const double pdf_epsilon = 1E-10;
 
-    std::cout << "Starting Indicator Kriging " << endl;
+    std::cout << "Starting Indicator Kriging " << std::endl;
 
 
     mat C, D, Ci, pesi;
@@ -58,7 +58,7 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
             double OK_var = 0.0;
             bool data_inside_this_cell = false;
 
-            std::vector<int> count_dtset;
+            //std::vector<int> count_dtset;
 
             bool isSingular = false;
 

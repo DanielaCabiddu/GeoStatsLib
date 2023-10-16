@@ -2,7 +2,8 @@
 #include <fstream>
 #include <vector>
 
-#include "geostatslib/statistics/indicator_kriging.h"
+//#include "geostatslib/statistics/indicator_kriging.h"
+#include "geostatslib/statistics/sis.h"
 #include "utils/geom_utils.h"
 #include "utils/point.h"
 
@@ -36,6 +37,7 @@ int main()
         samples_y.push_back(y);
         samples_z.push_back(1);
         samples_values.push_back(var);
+        cout << x << " " << y << " " << z <<" " << var << endl;
         data.push_back(point3d({x,y,1}, {var}));
     }
     ifile.close();
@@ -75,14 +77,14 @@ int main()
         varios.at(2) = v;
         v.set_range(23.8);
         v.nugget = 0.05;
-        v.sill = 1.27;
+        v.sill = 0.27; //1.27
         v.type = SPHERIC;
         varios.at(3) = v;
 
 
 
 
-    indicator_kriging(centri, data, classes,varios);
+        parallel_sis(centri, data, classes,varios, 20);
 
 
     ofstream myfile;

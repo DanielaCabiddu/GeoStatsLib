@@ -20,7 +20,7 @@
 
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-/* 
+/*
 Variogram vario;
 
     vario.nugget = nugget;
@@ -246,7 +246,7 @@ vec build_D(const pcl::PointCloud<pcl::PointXYZI> &list, const pcl::PointXYZI &p
         //    D(j,i)=D(i,j);
         j++;
     }
-    
+
 
     return D;
 }
@@ -999,19 +999,19 @@ void simple_kriging(const uint n_centers,
 
 
 GEOSTATS_INLINE
-double OK_combiner(const vec &pesi,  std::vector<point3d> &list)
+double OK_combiner(const vec &pesi,  std::vector<point3d> &list, double global_mean)
 {
     int j = 0;
     double result = 0.0;
     for (point3d &p : list)
     {
         double peso = pesi(j);
-        result = result + (p.get_value(0) * peso);
+        result = result + ((p.get_value(0)-global_mean) * peso);
         //cout<<((pcl::PointXYZI) * it).intensity<<endl;
         j++;
     }
 
-    return result;
+    return global_mean + result;
 }
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -1029,7 +1029,7 @@ vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covaria
         //    D(j,i)=D(i,j);
         j++;
     }
-    
+
 
     return D;
 }
@@ -1062,7 +1062,54 @@ mat build_C(const std::vector<point3d> & list, covariance &covar)
         i++;
   //      j = i;
     }
-   
+
     return C;
 }
 #endif
+
+bool compute_simple_kriging(const point3d &p, std::vector<point3d> nearest, covariance &covar, double &estimate, double &kr_variance, double global_mean)
+{
+    mat C;
+    vec D,pesi;
+    C = build_C(nearest, covar);  //COVARIANCE MATRIX samples to samples
+
+    if (abs(det(C)) > 1e-9)
+    {
+        D = build_D(nearest, p, covar);  //COVARIANCE VECTOR samples to point to be estimate
+
+        pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
+
+        estimate = OK_combiner(pesi, nearest, global_mean);
+        kr_variance = OK_variance(pesi, D);
+        return true;
+
+    }
+    else
+    {
+        D = build_D(nearest, p, covar);
+
+        // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
+
+        mat joined_CD  = std::move(arma::join_rows( C, D ));
+
+        if( arma::rank(C) != arma::rank(joined_CD))
+        {
+            estimate = -99999;
+            kr_variance = 0;
+            cerr << "SINGULAR" << endl;
+            cerr << " rank C "<<arma::rank(C) << " rank C D "<< arma::rank(joined_CD) << " " << C.n_rows-1<<  endl;
+            cerr << " Center C:" << p.get(0) << " " << p.get(1) << endl;
+            return false;
+        }
+        else
+        {
+            pesi= solve(C,D,solve_opts::refine);
+
+            estimate = OK_combiner(pesi, nearest, global_mean);
+            kr_variance = OK_variance(pesi, D);
+            return true;
+
+        }
+    }
+    return false;
+}

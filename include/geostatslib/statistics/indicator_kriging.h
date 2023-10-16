@@ -2,6 +2,7 @@
 #define INDICATOR_KRIGING_H
 
 #include "ordinary_kriging.h"
+#include "utils/geom_utils.h"
 
 ///
 /// \brief indicator_kriging

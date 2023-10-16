@@ -113,9 +113,9 @@ double get_search_radius(const double P1x, const double P1y, const double P1z,
 }
 
 
-
+#ifdef GEOSTATLIB_USES_FLANN
 ///
-/// \brief get_nearest_by_octanct
+/// \brief get_nearest_by_octanct using FLANN
 /// \param tree
 /// \param pt
 /// \param range
@@ -169,6 +169,8 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, doubl
 
     return nearest_points;
 }
+
+#endif
 
 /*
 ///
