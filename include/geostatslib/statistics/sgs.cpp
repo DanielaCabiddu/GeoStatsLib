@@ -1030,7 +1030,13 @@ GEOSTATS_INLINE
         if (inputData.size() > 0)
         {
             //tree.k_nearest_per_octant(*center_OK,n_input_data/4);
+#ifdef GEOSTATLIB_USES_FLANN
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data / 4  );
+#else
+            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
+#endif
+
+
             //tree.range_search(*center_OK, 2 * covar.v.get_maxrange() );
             //near = tree.k_nearest(*center_OK, n_input_data);
         }
