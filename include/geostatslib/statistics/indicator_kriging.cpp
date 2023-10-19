@@ -10,6 +10,7 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
 {
     const double NO_ESTIMATE = std::numeric_limits<double>::max() ;
     const double pdf_epsilon = 1E-10;
+    const double search_scale = 1.5;
 
     std::cout << "Starting Indicator Kriging " << endl;
 
@@ -65,8 +66,12 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
             std::vector<point3d> near;
 
             if (input_data.size() > 0)
-                near = tree.k_nearest(*center_OK,n_input_data);
-
+                //                near = tree.k_nearest(*center_OK,n_input_data);
+                //#ifdef GEOSTATLIB_USES_FLANN
+                //            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data / 4  );
+                //#else
+                near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
+            //#endif
 
 
             if(!data_inside_this_cell)
