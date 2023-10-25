@@ -1031,7 +1031,7 @@ GEOSTATS_INLINE
         {
             //tree.k_nearest_per_octant(*center_OK,n_input_data/4);
 #ifdef GEOSTATLIB_USES_FLANN
-            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data / 4  );
+            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data / 8  );
 #else
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
 #endif
@@ -1085,7 +1085,7 @@ GEOSTATS_INLINE
             else if( alreadySim.size() <= 100 * n_simulated_data )
             {
                 std::vector<point3d> n =  already_sim_tree.k_nearest(*center_OK, n_simulated_data);
-                //std::vector<point3d> n = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , 2  );
+                //std::vector<point3d> n = get_nearest_by_octanct(already_sim_tree, *center_OK,  search_scale * covar.v.get_maxrange(), 2  );
                   //  get_nearest_by_octanct(already_sim_tree, *center_OK,  1*covar.v.get_maxrange(),covar.v , 2 );
                 for (const point3d p: n)
                     near.push_back(p);
@@ -1176,7 +1176,7 @@ GEOSTATS_INLINE
                 {
                     D = build_D(near, *center_OK, covar);
 
-                    //      pesi = solveTria(C,D,C.n_rows);  //
+                   // pesi = solveTria(C,D,C.n_rows);
                     if(!solve(pesi,C,D))
                     {
                         cerr << "ERROR "<<endl;
@@ -1202,6 +1202,10 @@ GEOSTATS_INLINE
                 }
                 else
                 {
+                    //arma::vec noise = arma::randu(C.n_rows)*0.005;
+
+                    //C.diag() += noise;
+                  //  cout << noise << endl <<C<<endl;
                     D = build_D(near, *center_OK, covar);
 
                     // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
@@ -1229,13 +1233,7 @@ GEOSTATS_INLINE
                             cerr<<"Could not solve linear system"<<endl;
 
                         }
-                        //                        if(fabs(detC) < 1e-6)
-                        //                        {
-                        //                            if(!check_coherence(pesi,D)){
-                        //                                OK_mean = 0;
-                        //                                OK_var = 1;
-                        //                            }
-                        //                        }
+                        //pesi = solveTria(C,D,C.n_rows);
 
 
                         try{
@@ -1243,6 +1241,16 @@ GEOSTATS_INLINE
                             OK_mean = OK_combiner(pesi, *newNear);
 #else
                             OK_mean = OK_combiner(pesi, near);
+                            if(fabs(OK_mean) > 5)
+                            {
+                                cout << "Warning "<<endl<<pesi<<endl;
+                                cout << "C" <<endl<<C<<endl<<D<<endl;
+                                for(point3d p : near)
+                                    cout << p <<endl;
+                                cout << *center_OK <<endl;
+                                cout << OK_mean<<endl;
+                                exit(9);
+                            }
 
 #endif
                         }

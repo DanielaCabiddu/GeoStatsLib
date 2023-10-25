@@ -128,7 +128,7 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, doubl
     std::vector<point3d> nearest_points = tree.range_search(pt,range,dists);
     std::vector<std::vector<point3d>> points_by_octant (8);
 
-    for(int i= nearest_points.size()-1; i>0;i--)
+ /*   for(int i= nearest_points.size()-1; i>0;i--)
     {
         if( sqrt(dists.at(i)) > get_search_radius(pt.get(0),pt.get(1),pt.get(2),
                                                                nearest_points.at(i).get(0),
@@ -143,6 +143,7 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, doubl
             nearest_points.erase(nearest_points.begin() + i);
         }
     }
+*/
     size_t is_full = points_by_octant.size();
     std::vector<bool> not_have_enough_samples(points_by_octant.size(),true);
     for( int n = 0; n < nearest_points.size(); n++){
