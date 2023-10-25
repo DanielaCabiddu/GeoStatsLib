@@ -6,8 +6,8 @@
 #include "hermite_polynomials.h"
 #include "utils/geom_utils.h"
 
-#include "simple_kriging.h"
-//#include "ordinary_kriging.h"
+//#include "simple_kriging.h"
+#include "ordinary_kriging.h"
 
 #ifdef GEOSTATSLIB_USES_CINOLIB
 #include <cinolib/meshes/abstract_mesh.h>
@@ -36,7 +36,7 @@ void parallel_sis(std::vector<point3d> &nodes,
                        std::vector<point3d> &input_data,
                        const std::vector<int> categories,
                        const std::vector<Variogram> variograms, const uint n_sim = 10,
-                       const uint n_input_data = 10, double search_radius_scale = 1.1
+                       const uint n_input_data = 8, double search_radius_scale = 1.1
                        );
 
 

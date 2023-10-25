@@ -64,6 +64,7 @@ int main()
         v.nugget = 0.005;
         v.sill = 0.23;
         v.type = SPHERIC;
+        v.set_azimuth(45);
         varios.at(0) = v;
         v.set_range(31);
         v.nugget = 0.005;
@@ -78,13 +79,14 @@ int main()
         v.set_range(23.8);
         v.nugget = 0.05;
         v.sill = 0.27; //1.27
+        v.set_azimuth(45);
         v.type = SPHERIC;
         varios.at(3) = v;
 
 
 
 
-        parallel_sis(centri, data, classes,varios, 20);
+        parallel_sis(centri, data, classes,varios, 50,6);
 
 
     ofstream myfile;

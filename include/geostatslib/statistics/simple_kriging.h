@@ -93,7 +93,7 @@ double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1);
 double dist(const point3d &P2, const point3d &P1);
 
 mat build_C(const std::vector<point3d> & list, covariance &covar); //without pcl
-vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covariance &covar); // without pcl
+vec build_D(const std::vector<point3d> &list, const point3d &ptbe, covariance &covar); // without pcl
 double OK_combiner(const vec &pesi, std::vector<point3d> &list, double global_mean = 0); //without pcl
 void simple_kriging(const uint n_centers,
                       std::vector<point3d> &krigCenter,

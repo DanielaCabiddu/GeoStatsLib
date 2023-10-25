@@ -144,14 +144,14 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 std::vector<point3d> near,as_near;
                 std::vector<double> dists;
                 if (input_data.size() > 0)
-                    near = tree.range_search(*center_OK,31, dists);
+                    near = tree.range_search(*center_OK,search_scale * covar.v.get_maxrange(), dists);
                 //    near = get_nearest_by_octanct(tree, *center_OK,  35 ,covar.v , n_input_data / 2  );
 
 
 
 
-                if(near.size() > 12)
-                    near.resize(12);
+                if(near.size() > n_input_data)
+                    near.resize(n_input_data);
 
                 vector<double> marg_p(categories.size());
                 for( int k = near.size() - 1; k >= 0; k--)
@@ -159,8 +159,8 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                     for (int c = 0; c < categories.size(); c++)
                     {
                         unsigned int l = near.at(k).get_value(0);
-                        if(indicator_variables.at(1).at(l) == 1)
-                            cout<<"2"<<endl;
+                      //  if(indicator_variables.at(1).at(l) == 1)
+                      //      cout<<"2"<<endl;
                         marg_p.at(c) = marg_p.at(c) + indicator_variables.at(c).at(l);
                     }
 
@@ -173,9 +173,9 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 }
 
                 if(ind > 4)
-                    as_near = already_sim_tree.range_search(*center_OK,31, dists);
-                if(as_near.size() > 5)
-                    as_near.resize(5);
+                    as_near = already_sim_tree.range_search(*center_OK,covar.v.get_maxrange(), dists);
+                if(as_near.size() > 4)
+                    as_near.resize(4);
 
 
                 if(!data_inside_this_cell)
@@ -205,21 +205,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
                     if(near.size() > 0)
                     {
-                     /*   if(compute_ordinary_kriging(*center_OK, near, covar, OK_mean, OK_var))
-                        {
-                            if(OK_mean < 0 )
-                                OK_mean = 0;  //quick check if data is in 0-1 range
-                            if(OK_mean > 1 )
-                                OK_mean = 1;
-                            result.at(cat) = OK_mean;
-                        }
-                        else
-                        {
-                            result.at(cat) = NO_ESTIMATE;
-                        }*/
-
-
-                        if(compute_simple_kriging(*center_OK, near, covar, OK_mean, OK_var,marg_p.at(cat)))
+                        if(compute_ordinary_kriging(*center_OK, near, covar, OK_mean, OK_var))
                         {
                             if(OK_mean < 0 )
                                 OK_mean = 0;  //quick check if data is in 0-1 range
@@ -232,6 +218,20 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                             result.at(cat) = NO_ESTIMATE;
                         }
 
+
+                      /*  if(compute_simple_kriging(*center_OK, near, covar, OK_mean, OK_var,marginal_probability.at(cat)))
+                        {
+                            if(OK_mean < 0 )
+                                OK_mean = 0;  //quick check if data is in 0-1 range
+                            if(OK_mean > 1 )
+                                OK_mean = 1;
+                            result.at(cat) = OK_mean;
+                        }
+                        else
+                        {
+                            result.at(cat) = NO_ESTIMATE;
+                        }
+*/
                     }
 
 
