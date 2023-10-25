@@ -95,7 +95,7 @@ double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1);
 double dist(const point3d &P2, const point3d &P1);
 
 mat build_C(const std::vector<point3d> & list, covariance &covar); //without pcl
-vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covariance &covar); // without pcl
+vec build_D(const std::vector<point3d> &list, const point3d &ptbe, covariance &covar); // without pcl
 bool check_coherence(arma::vec &pesi, const arma::vec &D);
 
 

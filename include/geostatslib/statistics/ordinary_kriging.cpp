@@ -1011,7 +1011,7 @@ double OK_combiner(const vec &pesi,  std::vector<point3d> &list)
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-vec build_D(const std::vector<point3d> &list, const point3d &ptbe, const covariance &covar)
+vec build_D(const std::vector<point3d> &list, const point3d &ptbe,  covariance &covar)
 {
     vec D = vec(list.size() + 1, 1);
     int j = 0;
