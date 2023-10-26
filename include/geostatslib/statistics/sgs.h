@@ -197,8 +197,8 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                   std::string type_extraction,
                   const double min_extr,
                   const double max_extr,
-                         const uint n_input_data = 12,
-                         const uint n_simulated_data = 0 );
+                         const uint n_input_data = 6,
+                         const uint n_simulated_data = 2 );
 
 
 ///
@@ -238,8 +238,8 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          std::string type_extraction,
                          const double min_extr,
                          const double max_extr,
-                         const uint n_input_data = 12,
-                         const uint n_simulated_data = 0);
+                         const uint n_input_data = 6,
+                         const uint n_simulated_data = 2);
 
 ///
 /// \brief multimesh_sGs
@@ -283,8 +283,9 @@ void singlesGs(const uint n_centers,
 /// \param mesh
 /// \param inputData
 /// \param covar
-/// \param n_input_data
+/// \param n_input_data number of input data for each octant
 /// \param n_simulated_data
+/// \param search_scale
 ///
 
 template<class M, // mesh attributes
@@ -297,7 +298,7 @@ void singlesGs(const uint n_centers,
                std::vector<point3d> &inputData,
                covariance covar,
                uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set,
-               uint n_input_data = 12, uint n_simulated_data = 12
+               uint n_input_data = 6, uint n_simulated_data = 4, double search_scale  = 2.5
                );
 #endif
 

@@ -185,7 +185,7 @@ public:
      * @return the points in the tree within a range r from the given point
      */
 
-    std::vector<point_type> range_search(const point_type& pt, double r, std::vector<double> &dists)
+    std::vector<point_type> range_search(const point_type& pt, double r, std::vector<double> &dists,uint max_NN)
     {
         const uint d  = 3;
         flann::Matrix<double> query(new double[d], 1, d);
@@ -201,7 +201,7 @@ public:
         searchParams.sorted = true;// Sort results by distan
         //  searchParams.matrices_in_gpu_ram = true;
         searchParams.cores = 0;
-        searchParams.max_neighbors = 30;
+        searchParams.max_neighbors = max_NN;
         //uint k=30;
         index->radiusSearch(query, indices, distances, r*r, searchParams);
         //index->knnSearch(query, indices, distances, k, searchParams);
