@@ -1266,13 +1266,13 @@ GEOSTATS_INLINE
                             OK_mean = OK_combiner(pesi, near);
                             if(fabs(OK_mean) > 5)
                             {
-                                cout << "Warning "<<endl<<pesi<<endl;
-                                cout << "C" <<endl<<C<<endl<<D<<endl;
+                                cerr << "Warning "<<endl<<pesi<<endl;
+                                cerr << "C" <<endl<<C<<endl<<D<<endl;
                                 for(point3d p : near)
-                                    cout << p <<endl;
-                                cout << *center_OK <<endl;
-                                cout << OK_mean<<endl;
-                                exit(9);
+                                    cerr << p <<endl;
+                                cerr << *center_OK <<endl;
+                                cerr << OK_mean<<endl;
+
                             }
 
 #endif
