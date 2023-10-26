@@ -166,7 +166,27 @@ GEOSTATS_INLINE
 
 #endif
 }
-
+///
+/// \brief parallel_sgs2
+/// \param mesh
+/// \param samples_values
+/// \param samples_x
+/// \param samples_y
+/// \param samples_z
+/// \param range
+/// \param sill
+/// \param nugget
+/// \param type
+/// \param max_iters
+/// \param gaussian_samples
+/// \param do_back_normal_score
+/// \param type_extraction
+/// \param min_extr
+/// \param max_extr
+/// \param n_input_data n input data each octant
+/// \param n_simulated_data
+/// \return
+///
 
 template<class M, // mesh attributes
          class V, // vert attributes
@@ -947,7 +967,8 @@ GEOSTATS_INLINE
               std::vector<point3d> &krigCenter,
               const cinolib::AbstractMesh<M,V,E,P> &mesh,
               std::vector<point3d> &inputData,
-              covariance covar, uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set, uint n_input_data, uint n_simulated_data  )
+              covariance covar, uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set, uint n_input_data,
+                               uint n_simulated_data, double search_scale  )
 {
 
 
@@ -963,7 +984,7 @@ GEOSTATS_INLINE
 
     double edge_avg = mesh.edge_avg_length();
 
-    double search_scale = 1.5;
+
 
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
 
@@ -1031,7 +1052,7 @@ GEOSTATS_INLINE
         {
             //tree.k_nearest_per_octant(*center_OK,n_input_data/4);
 #ifdef GEOSTATLIB_USES_FLANN
-            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data / 8  );
+            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data , n_input_data*3  );
 #else
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
 #endif

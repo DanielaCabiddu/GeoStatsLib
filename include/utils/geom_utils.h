@@ -115,17 +115,21 @@ double get_search_radius(const double P1x, const double P1y, const double P1z,
 
 #ifdef GEOSTATLIB_USES_FLANN
 ///
-/// \brief get_nearest_by_octanct using FLANN
+/// \brief get_nearest_by_octanct
 /// \param tree
 /// \param pt
 /// \param range
+/// \param v
 /// \param num_per_octanct
+/// \param max_NN_searched
 /// \return
 ///
-std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4)
+std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4, uint max_NN_searched = 20)
 {
     std::vector<double> dists;
-    std::vector<point3d> nearest_points = tree.range_search(pt,range,dists);
+    std::vector<point3d> nearest_points = tree.range_search(pt,range,dists,max_NN_searched);
+ //   std::vector<point3d> nearest_points = tree.k_nearest(pt,range);
+
     std::vector<std::vector<point3d>> points_by_octant (8);
 
  /*   for(int i= nearest_points.size()-1; i>0;i--)
