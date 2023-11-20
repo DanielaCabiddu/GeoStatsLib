@@ -25,16 +25,9 @@ using namespace arma;
 #include <utils/geom_utils.h>
 #endif
 
+#include "utils/solvers.h"
 #include <vector>
 
-typedef struct
-{
-    double x = 0.0;
-    double y = 0.0;
-    double z = 0.0;
-    double val = 0.0;
-}
-InputData;
 
 
 
@@ -92,7 +85,7 @@ double dist(const pcl::PointXYZI &P2, const pcl::PointXYZI &P1);
 #endif
 
 #ifndef GEOSTATSLIB_USES_PCL
-double dist(const point3d &P2, const point3d &P1);
+
 
 mat build_C(const std::vector<point3d> & list, covariance &covar); //without pcl
 vec build_D(const std::vector<point3d> &list, const point3d &ptbe, covariance &covar); // without pcl

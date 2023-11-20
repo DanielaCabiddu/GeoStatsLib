@@ -18,6 +18,21 @@ typedef nn_search<double,3,1> nn_search3d;
 #endif
 typedef kdtree<double, 3,1> tree3d;
 
+///
+/// \brief dist
+/// \param P2
+/// \param P1
+/// \return
+///
+double dist(const point3d &P2, const point3d &P1)
+{
+    // Point P1 = N1.location();
+
+    double h = sqrt(pow(P1.get(0) - P2.get(0), 2) + pow(P1.get(1) - P2.get(1), 2) + pow(P1.get(2) - P2.get(2), 2));
+
+    return h;
+}
+
 
 ///
 /// \brief get_octant

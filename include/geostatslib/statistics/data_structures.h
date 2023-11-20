@@ -17,6 +17,16 @@ enum variogram_type{
     DEFAULT
 };
 
+
+typedef struct
+{
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    double val = 0.0;
+}
+InputData;
+
 void setrot(double ang1, double ang2, double ang3, double anis1, double anis2,
             std::vector<std::vector<double>>& rotmat) {
     double afac1, afac2, sina, sinb, sint, cosa, cosb, cost;
@@ -411,10 +421,7 @@ public:
         double dy = P2y - P1y;
         double dz = P2z - P1z;
 
-        double azimuth = atan2( dx, dy ); // versore
-        double phi = 0;
-        if(h > 0)
-            phi = asin(dz / h);
+
 
         double a = v.get_maxrange();
         //double a = v.get_range(azimuth, phi);
@@ -436,11 +443,11 @@ public:
                 cov = c-esp;
             }
             else
-                cov = 0;
+                cov = c;
             if(h==0.0)
                 return c + c0;
             else
-                return c * cov;
+                return c ;
 
             break;
 
@@ -458,11 +465,11 @@ public:
         }
         case variogram_type::GAUSSIAN:
         {
-            double cov = 0.0;
+            double cov = 1.0;
             double esp = -1.0 * (3 * pow(h, 2) / pow( a, 2));
             cov =  c * exp(esp) ;
             if(h==0)
-                return c+c0;
+                return c+ c0;
             return (cov);
 
             break;

@@ -304,7 +304,7 @@ double OK_combiner(mat C, mat Ci, vec D, const pcl::PointCloud<pcl::PointXYZI> &
 #ifdef GEOSTATSLIB_USES_ARMADILLO
 
 GEOSTATS_INLINE
-double OK_variance(const vec &pesi, const vec &D)
+double SK_variance(const vec &pesi, const vec &D)
 {
     double variance = 0.0;
    // double lambda = pesi.at(pesi.size() - 1);
@@ -321,135 +321,7 @@ double OK_variance(const vec &pesi, const vec &D)
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-vec solveTria(mat C, vec D, int neq)
-{
 
-    std::vector<double> a,r;
-
-    int row = C.n_rows;
-
-    for (int rs = 0; rs<row; rs++) {
-        for (int c =0 ; c<=rs ; c++) {
-            a.push_back( C(rs,c) );
-            // cout<<"a "<<C(rs,c)<<endl;
-        }
-        r.push_back(D(rs));
-    }
-
-
-    int nsb = 1;
-    int nright = 1;
-
-
-    vec s(neq);
-
-    int ij = 0;
-
-    double tol   = 0.1e-15;
-    int ising = 0;
-    int nn    = neq*(neq+1)/2;
-    int nm    = nsb*neq;
-    int m1    = neq -1;
-    int kk    = 0;
-
-    for (int k = 1; k<=m1; k++)
-    {
-        kk=kk+k;
-        double ak = a[kk-1];
-
-        if(abs(ak) < tol)
-        {
-            ising=k;
-            for(double v:a){
-                cerr << v <<endl;
-            }
-            cerr << "Error "<< ak << endl;
-            return 0;
-        }
-        //     cout << "ak" <<ak<<endl;
-        int km1=k-1;
-        for (int iv = 1; iv <=nright; iv++)
-        {
-            int nm1=nm*(iv-1);
-            int ii = static_cast<int>(kk+nn*(iv-1));
-
-            double piv= 1.0 / a[ii-1];
-            int lp=0;
-            for (int i=k; i<=m1; i++)
-            {
-                int ll=ii;
-                ii=ii+i;
-                double ap=a[ii-1]*piv;
-
-                lp = lp+1;
-                ij= ii - km1;
-                for (int j = i; j<=m1; j++)
-                {
-                    ij=ij+j;
-                    ll=ll+j;
-                    a[ij-1] = a[ij-1] - ap*a[ll-1];
-
-
-
-                }
-                for (int llb = k; llb <= nm; llb=llb+neq)
-                {
-                    int ind = llb + lp + nm1;
-                    int ll1 = llb + nm1;
-                    r[ind-1] = r[ind-1] - ap * r[ll1-1];
-                }
-            }
-        }
-    }
-
-
-    // Error checking - singular matrix:
-
-    int ijm=static_cast<int> (ij-nn*(nright-1));
-    if(abs( a[ijm-1] ) < tol)
-    {
-        ising=neq;
-        cerr << "error singular matrix" << endl;
-        return 0;
-    }
-
-    for (int iv = 1;iv<=nright; iv++)
-    {
-
-        int nm1 = nm * (iv-1);
-        int ij= static_cast<int>(ijm+nn*(iv-1));
-        double piv=1.0 / a[ij-1];
-        for (int llb = neq; llb <= nm; llb=llb+neq)
-        {
-            int ll1=llb+nm1;
-            s.at(ll1-1) = r.at(ll1-1) * piv;
-        }
-        int i=neq;
-        kk = ij;
-        for (int ii = 1; ii <= m1; ii++)
-        {
-            kk= kk - i;
-            piv = 1.0 / a[kk-1];
-            i=i - 1;
-            for (int llb = i; llb<= nm; llb= llb + neq)
-            {
-                int ll1=llb + nm1;
-                int ind = ll1;
-                double ap = r[ind-1];
-                ij = kk;
-                for (int j = i; j <= m1; j++)
-                {
-                    ij = ij+j;
-                    ind=ind+1;
-                    ap=ap - a[ij-1] * s[ind-1];
-                }
-                s[ll1-1]= ap * piv;
-            }
-        }
-
-    }
-    return s;
-}
 
 #endif
 
@@ -654,14 +526,7 @@ void simple_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCente
 #ifndef GEOSTATSLIB_USES_PCL
 
 GEOSTATS_INLINE
-double dist(const point3d &P2, const point3d &P1)
-{
-    // Point P1 = N1.location();
 
-    double h = sqrt(pow(P1.get(0) - P2.get(0), 2) + pow(P1.get(1) - P2.get(1), 2) + pow(P1.get(2) - P2.get(2), 2));
-
-    return h;
-}
 
 ///
 /// \brief simple_kriging
@@ -730,23 +595,23 @@ void simple_kriging(const uint n_centers, std::vector<point3d> &krigCenter, std:
                 //simple KRIGING
 
                 if(near.size() >0){
-                    C = build_C(near, covar);  //COVARIANCE MATRIX samples to samples
+                    C = build_C_SK(near, covar);  //COVARIANCE MATRIX samples to samples
 
                     if (abs(det(C)) > 1e-10)
                     {
 
-                        D = build_D(near, *center_OK, covar);  //COVARIANCE VECTOR samples to point to be estimate
+                        D = build_D_SK(near, *center_OK, covar);  //COVARIANCE VECTOR samples to point to be estimate
 
                         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
 
-                        OK_mean = OK_combiner(pesi, near);
-                        OK_var = OK_variance(pesi, D);
+                        OK_mean = SK_combiner(pesi, near);
+                        OK_var = SK_variance(pesi, D);
                         isSingular = false;
 
                     }
                     else
                     {
-                        D = build_D(near, *center_OK, covar);
+                        D = build_D_SK(near, *center_OK, covar);
 
                         // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
 
@@ -769,8 +634,8 @@ void simple_kriging(const uint n_centers, std::vector<point3d> &krigCenter, std:
 
                             pesi= solve(C,D,solve_opts::refine);
 
-                            OK_mean = OK_combiner(pesi, near);
-                            OK_var = OK_variance(pesi, D);
+                            OK_mean = SK_combiner(pesi, near);
+                            OK_var = SK_variance(pesi, D);
                             isSingular = false;
 
                         }
@@ -819,7 +684,7 @@ void simple_kriging(const uint n_centers, std::vector<point3d> &krigCenter, std:
         }
         else //all data
         {
-            D = build_D(inputData, *center_OK, covar);
+            D = build_D_SK(inputData, *center_OK, covar);
 
 
             //   OK_mean = OK_combiner(C, Ci, D, inputData);
@@ -898,23 +763,23 @@ void simple_kriging(const uint n_centers,
                 //simple KRIGING
 
                 if(near.size() > 0){
-                    C = build_C(near, covar);  //COVARIANCE MATRIX samples to samples
+                    C = build_C_SK(near, covar);  //COVARIANCE MATRIX samples to samples
 
                     if (abs(det(C)) > 1e-10)
                     {
 
-                        D = build_D(near, *center_OK, covar);  //COVARIANCE VECTOR samples to point to be estimate
+                        D = build_D_SK(near, *center_OK, covar);  //COVARIANCE VECTOR samples to point to be estimate
 
                         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
 
-                        OK_mean = OK_combiner(pesi, near);
-                        OK_var = OK_variance(pesi, D);
+                        OK_mean = SK_combiner(pesi, near);
+                        OK_var = SK_variance(pesi, D);
                         isSingular = false;
 
                     }
                     else
                     {
-                        D = build_D(near, *center_OK, covar);
+                        D = build_D_SK(near, *center_OK, covar);
 
                         // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
 
@@ -937,8 +802,8 @@ void simple_kriging(const uint n_centers,
 
                             pesi= solve(C,D,solve_opts::refine);
 
-                            OK_mean = OK_combiner(pesi, near);
-                            OK_var = OK_variance(pesi, D);
+                            OK_mean = SK_combiner(pesi, near);
+                            OK_var = SK_variance(pesi, D);
                             isSingular = false;
 
                         }
@@ -984,7 +849,7 @@ void simple_kriging(const uint n_centers,
         }
         else //all data
         {
-            D = build_D(inputData, *center_OK, covar);
+            D = build_D_SK(inputData, *center_OK, covar);
 
 
             //      OK_mean = OK_combiner(C, Ci, D, inputData);
@@ -999,7 +864,7 @@ void simple_kriging(const uint n_centers,
 
 
 GEOSTATS_INLINE
-double OK_combiner(const vec &pesi,  std::vector<point3d> &list, double global_mean)
+double SK_combiner(const vec &pesi,  std::vector<point3d> &list, double global_mean)
 {
     int j = 0;
     double result = 0.0;
@@ -1017,7 +882,7 @@ double OK_combiner(const vec &pesi,  std::vector<point3d> &list, double global_m
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-vec build_D(const std::vector<point3d> &list, const point3d &ptbe,  covariance &covar)
+vec build_D_SK(const std::vector<point3d> &list, const point3d &ptbe,  covariance &covar)
 {
     vec D = mat(list.size(), 1);
     int j = 0;
@@ -1037,7 +902,7 @@ vec build_D(const std::vector<point3d> &list, const point3d &ptbe,  covariance &
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 GEOSTATS_INLINE
-mat build_C(const std::vector<point3d> & list, covariance &covar)
+mat build_C_SK(const std::vector<point3d> & list, covariance &covar)
 {
     mat C = mat(list.size() , list.size());
 
@@ -1071,22 +936,22 @@ bool compute_simple_kriging(const point3d &p, std::vector<point3d> nearest, cova
 {
     mat C;
     vec D,pesi;
-    C = build_C(nearest, covar);  //COVARIANCE MATRIX samples to samples
+    C = build_C_SK(nearest, covar);  //COVARIANCE MATRIX samples to samples
 
     if (abs(det(C)) > 1e-9)
     {
-        D = build_D(nearest, p, covar);  //COVARIANCE VECTOR samples to point to be estimate
+        D = build_D_SK(nearest, p, covar);  //COVARIANCE VECTOR samples to point to be estimate
 
         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
 
-        estimate = OK_combiner(pesi, nearest, global_mean);
-        kr_variance = OK_variance(pesi, D);
+        estimate = SK_combiner(pesi, nearest, global_mean);
+        kr_variance = SK_variance(pesi, D);
         return true;
 
     }
     else
     {
-        D = build_D(nearest, p, covar);
+        D = build_D_SK(nearest, p, covar);
 
         // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
 
@@ -1105,8 +970,8 @@ bool compute_simple_kriging(const point3d &p, std::vector<point3d> nearest, cova
         {
             pesi= solve(C,D,solve_opts::refine);
 
-            estimate = OK_combiner(pesi, nearest, global_mean);
-            kr_variance = OK_variance(pesi, D);
+            estimate = SK_combiner(pesi, nearest, global_mean);
+            kr_variance = SK_variance(pesi, D);
             return true;
 
         }
