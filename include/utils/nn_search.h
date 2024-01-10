@@ -40,8 +40,10 @@ public:
      * @param end end of range
      */
     template<typename iterator>
-    nn_search(iterator begin, iterator end) {
-        pt_list = std::vector(begin,end);
+    nn_search(iterator begin, iterator end)
+    {
+        set_points(begin,end);
+  /*      pt_list = std::vector(begin,end);
         int count = std::distance(begin, end);
         auto it = begin;
         uint d  = 3;//it->get_dimensions();
@@ -58,7 +60,7 @@ public:
         //index = new flann::Index<flann::L2<double>>(dataset, flann::KDTreeIndexParams());
 
         index = new flann::KDTreeIndex<flann::L2<double>>(dataset, flann::AutotunedIndexParams(1,  0.01f, 0., 0.05));
-        index->buildIndex();
+        index->buildIndex();*/
     }
 
 
@@ -125,6 +127,30 @@ public:
 
         return nearest_nodes;
     }
+
+    template<typename iterator>
+    void set_points(iterator begin, iterator end)
+    {
+        pt_list = std::vector(begin,end);
+        int count = std::distance(begin, end);
+        auto it = begin;
+        uint d  = 3;//it->get_dimensions();
+        flann::Matrix<double> dataset(new double[count * d], count, d);
+        uint i = 0;
+        for (auto it = begin; it != end; it+=1)
+        {
+            for(uint j = 0; j<d; j++)
+                dataset[i][j] = it->get(j);
+            i++;
+        }
+        // Construct index
+        //flann::Index<flann::L2<float>> loc_index(dataset, flann::KDTreeIndexParams());
+        //index = new flann::Index<flann::L2<double>>(dataset, flann::KDTreeIndexParams());
+
+        index = new flann::KDTreeIndex<flann::L2<double>>(dataset, flann::AutotunedIndexParams(1,  0.01f, 0., 0.05));
+        index->buildIndex();
+    }
+
 
 /*    const std::vector<point_type> k_nearest_per_octant(const point_type& pt, size_t k)
     {
@@ -219,6 +245,7 @@ public:
     {
         uint d  = 3;//pt.get_dimensions();
         flann::Matrix<double> p(new double[d], 1, d);
+        pt_list.push_back(pt);
         for(uint j = 0; j<d; j++)
             p[0][j] = pt.get(j);
 

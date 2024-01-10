@@ -1,0 +1,48 @@
+#ifndef SIS_H
+#define SIS_H
+#include "omp.h"
+#include "data_structures.h"
+#include "normal_score.h"
+#include "hermite_polynomials.h"
+#include "utils/geom_utils.h"
+
+//#include "simple_kriging.h"
+#include "ordinary_kriging.h"
+
+#ifdef GEOSTATSLIB_USES_CINOLIB
+#include <cinolib/meshes/abstract_mesh.h>
+#endif
+
+#ifdef GEOSTATSLIB_USES_ARMADILLO
+#define ARMA_DONT_PRINT_ERRORS
+#define ARMA_NO_DEBUG
+#define ARMA_WARN_LEVEL 0
+#include <armadillo>
+using namespace arma;
+#endif
+
+#include <random>
+#include <vector>
+
+
+///
+/// \brief definition of some constants
+///
+const double NO_ESTIMATE = std::numeric_limits<double>::max() ;
+const double pdf_epsilon = 1E-10;
+
+
+void parallel_sis(std::vector<point3d> &nodes,
+                       std::vector<point3d> &input_data,
+                       const std::vector<int> categories,
+                       const std::vector<Variogram> variograms, const uint n_sim = 10,
+                       const uint n_input_data = 8, double search_radius_scale = 1.1
+                       );
+
+
+#ifndef STATIC_GEOSTATSLIB
+#include "sis.cpp"
+#endif
+
+
+#endif // SIS_H
