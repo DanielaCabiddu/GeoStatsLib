@@ -422,10 +422,6 @@ public:
         double dz = P2z - P1z;
 
 
-<<<<<<< HEAD
-=======
-
->>>>>>> sisim
         double a = v.get_maxrange();
         //double a = v.get_range(azimuth, phi);
         double c = v.sill;

@@ -191,7 +191,6 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, doubl
 }
 #endif
 
-#endif
 
 /*
 ///
