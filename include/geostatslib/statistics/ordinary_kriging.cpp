@@ -516,8 +516,6 @@ void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCen
 
 #ifndef GEOSTATSLIB_USES_PCL
 
-GEOSTATS_INLINE
-
 ///
 /// \brief ordinary_kriging
 /// \param n_centers
@@ -930,6 +928,7 @@ mat build_C(const std::vector<point3d> & list, covariance &covar)
 }
 #endif
 
+GEOSTATS_INLINE
 bool check_coherence( arma::vec &pesi, const arma::vec &D)
 {
     double min_weight = 0;
@@ -964,7 +963,7 @@ bool check_coherence( arma::vec &pesi, const arma::vec &D)
     return true;
 }
 
-
+GEOSTATS_INLINE
 bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> nearest, covariance &covar, double &estimate, double &kr_variance)
 {
     mat C;

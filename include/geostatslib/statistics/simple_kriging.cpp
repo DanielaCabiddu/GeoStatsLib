@@ -320,9 +320,6 @@ double SK_variance(const vec &pesi, const vec &D)
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-GEOSTATS_INLINE
-
-
 #endif
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -524,8 +521,6 @@ void simple_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCente
 #endif
 
 #ifndef GEOSTATSLIB_USES_PCL
-
-GEOSTATS_INLINE
 
 
 ///
@@ -932,6 +927,7 @@ mat build_C_SK(const std::vector<point3d> & list, covariance &covar)
 }
 #endif
 
+GEOSTATS_INLINE
 bool compute_simple_kriging(const point3d &p, std::vector<point3d> nearest, covariance &covar, double &estimate, double &kr_variance, double global_mean)
 {
     mat C;
