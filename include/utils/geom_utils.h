@@ -64,6 +64,8 @@ int get_octant(point3d pt1, point3d pt2)
     if(d0 < 0 && d1 >= 0 && d2 < 0 )
         return 7;
 
+    return INT_MAX;
+
 }
 
 
