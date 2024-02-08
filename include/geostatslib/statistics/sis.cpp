@@ -144,7 +144,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 std::vector<point3d> near,as_near;
                 std::vector<double> dists;
                 if (input_data.size() > 0)
-                    near = tree.range_search(*center_OK,search_scale * covar.v.get_maxrange(), dists);
+                    near = tree.range_search(*center_OK, search_scale * covar.v.get_maxrange(), dists, n_input_data);
                 //    near = get_nearest_by_octanct(tree, *center_OK,  35 ,covar.v , n_input_data / 2  );
 
 
@@ -173,7 +173,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 }
 
                 if(ind > 4)
-                    as_near = already_sim_tree.range_search(*center_OK,covar.v.get_maxrange(), dists);
+                    as_near = already_sim_tree.range_search(*center_OK, covar.v.get_maxrange(), dists, n_input_data);
                 if(as_near.size() > 4)
                     as_near.resize(4);
 
