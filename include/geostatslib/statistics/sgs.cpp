@@ -39,7 +39,7 @@ GEOSTATS_INLINE
                   const double nugget,
                   const variogram_type &type,
                   const uint max_iters,
-                  const normalscore &gaussian_samples)
+                  const normalscore &gaussian_samples, const uint seed)
 {
 
 #if !defined(GEOSTATSLIB_USES_ARMADILLO)
@@ -58,7 +58,7 @@ GEOSTATS_INLINE
     cinolib::Profiler profiler;
     profiler.push("PARALLEL SGS");
 
-    srand(time(nullptr));
+    srand(seed);
 
     std::vector<point3d> cloud;
 
@@ -967,10 +967,12 @@ GEOSTATS_INLINE
               std::vector<point3d> &krigCenter,
               const cinolib::AbstractMesh<M,V,E,P> &mesh,
               std::vector<point3d> &inputData,
-              covariance covar, uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set, uint n_input_data,
+              covariance covar, uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set,
+                               const uint s, uint n_input_data,
                                uint n_simulated_data, double search_scale  )
 {
 
+    unsigned seed = s + omp_get_thread_num();
 
     std::vector<uint32_t> centerIndex(n_centers);
     std::vector<double> values(n_centers);
@@ -978,7 +980,7 @@ GEOSTATS_INLINE
         centerIndex.at(i) = i;
 
     std::random_device rd;
-    std::mt19937 gg(rd());
+    std::mt19937 gg(seed);
     //shuffle(remaining_set.begin(), remaining_set.end(), gg);
     shuffle(centerIndex.begin(), centerIndex.end(), gg);
 
@@ -986,10 +988,10 @@ GEOSTATS_INLINE
 
 
 
-    unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
+    //unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
 
 
-    std::default_random_engine g(seed + 2*omp_get_thread_num()+rand());
+    std::default_random_engine g(seed);
 
     std::normal_distribution<double> distribution(0, 1);
 
@@ -1819,13 +1821,13 @@ void singlesGs(std::vector<point3d> &krigCenter,
 template<class M, class V, class E, class P>
 std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh, const std::vector<double> &samples_values,
                                                 const std::vector<double> &samples_x, const std::vector<double> &samples_y, const std::vector<double> &samples_z,
-                                                Variogram &vario, const uint max_iters)
+                                                Variogram &vario, const uint max_iters,const uint seed)
 {
 
     cinolib::Profiler profiler;
     profiler.push("PARALLEL SGS");
 
-    srand(time(nullptr));
+    srand(seed);
 
     std::vector<point3d> cloud;
 
@@ -1878,7 +1880,7 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
     {
-        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j,subset_id,remaining_set_id);
+        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j,subset_id,remaining_set_id,seed);
     }
 
     string file2= "sgs_output_data";

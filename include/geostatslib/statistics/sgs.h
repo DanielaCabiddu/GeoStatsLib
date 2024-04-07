@@ -80,7 +80,7 @@ SGSResults parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                          const double nugget,
                          const variogram_type &type,
                          const uint max_iters,
-                         const normalscore &gaussian_samples);
+                         const normalscore &gaussian_samples, const uint seed = 1);
 ///
 /// \brief parallel_sgs2
 /// \abstract this function takes variogram parameters individually (range,sill, nugget, type). Only omnidirectional variogram
@@ -135,7 +135,7 @@ std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V
                                                 const std::vector<double> &samples_y,
                                                 const std::vector<double> &samples_z,
                                                 Variogram &vario,
-                                                const uint max_iters
+                                                const uint max_iters, const uint seed =1
                                                 );
 
 template<class M, // mesh attributes
@@ -298,6 +298,7 @@ void singlesGs(const uint n_centers,
                std::vector<point3d> &inputData,
                covariance covar,
                uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set,
+               const uint  s = 1,
                uint n_input_data = 6, uint n_simulated_data = 4, double search_scale  = 2.5
                );
 #endif
