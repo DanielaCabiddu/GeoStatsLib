@@ -1054,7 +1054,7 @@ GEOSTATS_INLINE
         {
             //tree.k_nearest_per_octant(*center_OK,n_input_data/4);
 #ifdef GEOSTATLIB_USES_FLANN
-            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data , n_input_data*3  );
+            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data , n_input_data*6  );
 #else
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
 #endif

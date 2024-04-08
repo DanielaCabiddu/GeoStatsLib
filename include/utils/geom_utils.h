@@ -141,7 +141,7 @@ double get_search_radius(const double P1x, const double P1y, const double P1z,
 /// \param max_NN_searched
 /// \return
 ///
-std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4, uint max_NN_searched = 20)
+std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4, uint max_NN_searched = 40)
 {
     std::vector<double> dists;
     std::vector<point3d> nearest_points = tree.range_search(pt,range,dists,max_NN_searched);
