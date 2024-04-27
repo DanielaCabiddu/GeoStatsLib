@@ -149,7 +149,8 @@ SGSResults parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                                                 const std::vector<double> &samples_z,
                                                 Variogram &vario,
                                                 const uint max_iters,
-                                                const normalscore &gaussian_samples
+                                                const normalscore &gaussian_samples,
+                                                const uint seed = 1
                                                 );
 
 
@@ -198,7 +199,9 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                   const double min_extr,
                   const double max_extr,
                          const uint n_input_data = 6,
-                         const uint n_simulated_data = 2 );
+                         const uint n_simulated_data = 2,
+                         const uint seed = 1
+                         );
 
 
 ///
@@ -239,7 +242,8 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          const double min_extr,
                          const double max_extr,
                          const uint n_input_data = 6,
-                         const uint n_simulated_data = 2);
+                         const uint n_simulated_data = 2,
+                         const uint seed = 1);
 
 ///
 /// \brief multimesh_sGs
@@ -297,9 +301,9 @@ void singlesGs(const uint n_centers,
                const cinolib::AbstractMesh<M,V,E,P> &mesh,
                std::vector<point3d> &inputData,
                covariance covar,
-               uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set,
+               uint run_id,
                const uint  s = 1,
-               uint n_input_data = 6, uint n_simulated_data = 4, double search_scale  = 2.5
+               uint n_input_data = 6, uint n_simulated_data = 12, double search_scale  = 1
                );
 #endif
 

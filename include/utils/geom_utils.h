@@ -51,14 +51,14 @@ int get_octant(point3d pt1, point3d pt2)
         return 0;
     if(d0 >= 0 && d1 < 0 && d2 >= 0 )
         return 1;
-    if(d0 < 0 && d1 < 0 && d2 >= 0 )
-        return 2;
-    if(d0 < 0 && d1 >= 0 && d2 >= 0 )
-        return 3;
     if(d0 >= 0 && d1 >= 0 && d2 < 0 )
         return 4;
     if(d0 >= 0 && d1 < 0 && d2 < 0 )
         return 5;
+    if(d0 < 0 && d1 < 0 && d2 >= 0 )
+        return 2;
+    if(d0 < 0 && d1 >= 0 && d2 >= 0 )
+        return 3;
     if(d0 < 0 && d1 < 0 && d2 < 0 )
         return 6;
     if(d0 < 0 && d1 >= 0 && d2 < 0 )
@@ -141,15 +141,21 @@ double get_search_radius(const double P1x, const double P1y, const double P1z,
 /// \param max_NN_searched
 /// \return
 ///
-std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4, uint max_NN_searched = 40)
+std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4, uint max_NN_searched = 32)
 {
     std::vector<double> dists;
+    std::vector<std::vector<double>> rotmat;
+    rotmat = std::vector<std::vector<double>>(3,std::vector<double>(3));
+    double ang1 = v.get_azimuth(), ang2 = v.get_roll(), ang3 = v.get_pitch(), anis1 = v.get_minrange()/v.get_maxrange() , anis2 = v.get_zrange() / v.get_maxrange();
+
+    setrot(ang1, ang2, ang3, anis1, anis2, rotmat);
+
     std::vector<point3d> nearest_points = tree.range_search(pt,range,dists,max_NN_searched);
  //   std::vector<point3d> nearest_points = tree.k_nearest(pt,range);
 
     std::vector<std::vector<point3d>> points_by_octant (8);
-
- /*   for(int i= nearest_points.size()-1; i>0;i--)
+/*
+    for(int i= nearest_points.size()-1; i>0;i--)
     {
         if( sqrt(dists.at(i)) > get_search_radius(pt.get(0),pt.get(1),pt.get(2),
                                                                nearest_points.at(i).get(0),
@@ -171,7 +177,8 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, doubl
         int oct = get_octant(pt,nearest_points.at(n));
         if(not_have_enough_samples.at(oct))
         {
-            if( points_by_octant.at(oct).size() < num_per_octanct)
+            if( points_by_octant.at(oct).size() < num_per_octanct &&
+                sqdist(nearest_points.at(n).get(0), nearest_points.at(n).get(1), nearest_points.at(n).get(2), pt.get(0), pt.get(1), pt.get(2), rotmat) < dists.at(n)*dists.at(n))
                 points_by_octant.at(oct).push_back(nearest_points.at(n));
             else
             {
@@ -184,8 +191,10 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, doubl
 
 
     nearest_points.clear();
-    for(std::vector<point3d> v:points_by_octant)
-        for(point3d p:v){
+    for(std::vector<point3d> &v:points_by_octant)
+        for(point3d p:v)
+        {
+
             nearest_points.push_back( p );
         }
 

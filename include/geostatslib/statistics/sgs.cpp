@@ -207,7 +207,7 @@ GEOSTATS_INLINE
                   bool do_back_normal_score,
                   std::string type_extraction,
                   const double min_extr,
-                  const double max_extr, const uint n_input_data, const uint n_simulated_data)
+                  const double max_extr, const uint n_input_data, const uint n_simulated_data, const uint seed)
 {
 
 #if !defined(GEOSTATSLIB_USES_ARMADILLO)
@@ -226,7 +226,7 @@ GEOSTATS_INLINE
     cinolib::Profiler profiler;
     profiler.push("PARALLEL SGS");
 
-    srand(time(nullptr));
+    srand(seed);
 
     std::vector<point3d> cloud;
 
@@ -277,7 +277,7 @@ GEOSTATS_INLINE
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
     {
-        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar, j, n_input_data, n_simulated_data);
+        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar, j, n_input_data, n_simulated_data, seed);
     }
 
     string file2= "sgs_output_data";
@@ -967,7 +967,7 @@ GEOSTATS_INLINE
               std::vector<point3d> &krigCenter,
               const cinolib::AbstractMesh<M,V,E,P> &mesh,
               std::vector<point3d> &inputData,
-              covariance covar, uint run_id, std::vector<uint> first_set, std::vector<uint> remaining_set,
+              covariance covar, uint run_id,
                                const uint s, uint n_input_data,
                                uint n_simulated_data, double search_scale  )
 {
@@ -1022,10 +1022,10 @@ GEOSTATS_INLINE
     ofstream outdata;
     outdata.open("output"+to_string(run_id)+".dat");
 
-    for (uint cid = 0; cid < krigCenter.size(); cid++)
+    for (unsigned int cid = 0; cid < krigCenter.size(); cid++)
     {
 
-        uint local_id = centerIndex.at(cid);
+        unsigned int local_id = centerIndex.at(cid);
         /*
         if(cid < first_set.size())
         {
@@ -1038,7 +1038,11 @@ GEOSTATS_INLINE
         }
 */
         point3d *center_OK = &krigCenter.at(local_id);
-
+     /*   if(local_id == 15209)
+        {
+            cout <<"debug"<<endl;
+        }
+*/
         //     point3d *center_OK = &krigCenter.at(centerIndex.at(cid));
 
         double OK_mean = 0.0;
@@ -1054,7 +1058,7 @@ GEOSTATS_INLINE
         {
             //tree.k_nearest_per_octant(*center_OK,n_input_data/4);
 #ifdef GEOSTATLIB_USES_FLANN
-            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data , n_input_data*6  );
+            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data , n_input_data*8  );
 #else
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
 #endif
@@ -1103,15 +1107,17 @@ GEOSTATS_INLINE
             if (alreadySim.size() <= n_simulated_data)
             {
                 for (const std::pair<uint, point3d> &p : alreadySim)
-                    near.push_back(p.second);
+                    if(dist(p.second,*center_OK) < search_scale * covar.v.get_maxrange())
+                        near.push_back(p.second);
             }
             else if( alreadySim.size() <= 100 * n_simulated_data )
             {
                 std::vector<point3d> n =  already_sim_tree.k_nearest(*center_OK, n_simulated_data);
                 //std::vector<point3d> n = get_nearest_by_octanct(already_sim_tree, *center_OK,  search_scale * covar.v.get_maxrange(), 2  );
                   //  get_nearest_by_octanct(already_sim_tree, *center_OK,  1*covar.v.get_maxrange(),covar.v , 2 );
-                for (const point3d p: n)
-                    near.push_back(p);
+                for (const point3d &p: n)
+                    if(dist(p,*center_OK) < search_scale * covar.v.get_maxrange())
+                        near.push_back(p);
 
             }
             else
@@ -1169,7 +1175,9 @@ GEOSTATS_INLINE
                     const cinolib::vec3d center = mesh.poly_centroid(p.first);
 
                     point3d punto({center.x(),center.y(),center.z()}, {p.second});
-                    near.push_back(punto);
+
+                    if(dist(punto,*center_OK) < search_scale * covar.v.get_maxrange())
+                        near.push_back(punto);
                 }
             }
 
@@ -1880,7 +1888,7 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
     {
-        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j,subset_id,remaining_set_id,seed);
+        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j, seed);
     }
 
     string file2= "sgs_output_data";
@@ -1934,7 +1942,7 @@ std::vector<std::vector<point3d>> parallel_sgs2(const cinolib::AbstractMesh<M, V
 
 
 
-    return parallel_sgs2(mesh, samples_values, samples_x, samples_y, samples_z, vario, max_iters);
+    return parallel_sgs2(mesh, samples_values, samples_x, samples_y, samples_z, vario);
 
 #endif
 }
@@ -1943,7 +1951,7 @@ template<class M, class V, class E, class P>
 SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          const std::vector<double> &samples_values, const std::vector<double> &samples_x,
                          const std::vector<double> &samples_y, const std::vector<double> &samples_z,
-                         Variogram &vario, const uint max_iters, const normalscore &gaussian_samples)
+                         Variogram &vario, const uint max_iters, const normalscore &gaussian_samples, const uint seed)
 {
 #if !defined(GEOSTATSLIB_USES_ARMADILLO)
 
@@ -1961,7 +1969,8 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
     cinolib::Profiler profiler;
     profiler.push("PARALLEL SGS");
 
-    srand(time(nullptr));
+    srand(seed);
+ //   srand(time(nullptr));
 
     std::vector<point3d> cloud;
 
@@ -2009,7 +2018,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
     {
-        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j);
+        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j,seed);
     }
 
     string file2= "sgs_output_data";
@@ -2071,7 +2080,9 @@ template<class M, class V, class E, class P>
 SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          const std::vector<double> &samples_values, const std::vector<double> &samples_x, const std::vector<double> &samples_y, const std::vector<double> &samples_z,
                          const Variogram &vario, const uint max_iters, const normalscore &gaussian_samples, bool do_back_normal_score,
-                         string type_extraction, const double min_extr, const double max_extr, const uint n_input_data, const uint n_simulated_data)
+                         string type_extraction, const double min_extr, const double max_extr,
+                         const uint n_input_data, const uint n_simulated_data,
+                         const uint seed)
 {
 
 #if !defined(GEOSTATSLIB_USES_ARMADILLO)
@@ -2148,7 +2159,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
     for (uint j = 0; j < max_iters; j++)
     {
         singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar, j,
-                  subset_id, remaining_set_id,
+                  seed,
                   n_input_data, n_simulated_data);
     }
 
