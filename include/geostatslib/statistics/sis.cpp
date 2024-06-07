@@ -65,7 +65,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 indicator_variable.at(k) = 1;
                 marginal_probability.at(j) += 1;
             }
-                else
+            else
                 indicator_variable.at(k) = 0;
         }
         indicator_variables.push_back(indicator_variable);
@@ -81,7 +81,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         variable.at(k) = input_data.at(k).get_value(0);
         input_data.at(k).set_value(0,k);
     }
-   // tree3d   tree(input_data.begin(), input_data.end());
+    // tree3d   tree(input_data.begin(), input_data.end());
     nn_search3d tree(input_data.begin(), input_data.end());
 
     for(unsigned int index = 0; index < centerIndex.size(); index++)
@@ -96,10 +96,10 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     for(unsigned int n = 0; n< n_sim; n++)
     {
         std::cout << "ITERATION N° " << n <<std::endl;
-                ///
-                /// \brief shuffle the order of visiting nodes
-                ///
-                shuffle(centerIndex.begin(), centerIndex.end(), gg);
+        ///
+        /// \brief shuffle the order of visiting nodes
+        ///
+        shuffle(centerIndex.begin(), centerIndex.end(), gg);
 
         double search_scale = 1.2;
 
@@ -107,10 +107,10 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
         unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
 
-     //   std::default_random_engine g(seed + 2*omp_get_thread_num()+rand());
+        //   std::default_random_engine g(seed + 2*omp_get_thread_num()+rand());
         std::default_random_engine g(seed + rand());
 
-     //   std::normal_distribution<double> distribution(0, 1);
+        //   std::normal_distribution<double> distribution(0, 1);
         std::uniform_real_distribution<double> distr(0, 1);
 
 
@@ -120,7 +120,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         for(unsigned int ind = 0; ind < centerIndex.size(); ind++)
         {
 
-           // std::map<uint, point3d> alreadySim;
+            // std::map<uint, point3d> alreadySim;
 
             std::vector<double> result(categories.size());
 
@@ -128,8 +128,6 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
             for(uint cat = 0; cat<categories.size(); cat++)
             {
-
-
                 covariance covar(variograms.at(cat));
                 point3d *center_OK = &nodes.at(index);
 
@@ -139,19 +137,20 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
                 //std::vector<int> count_dtset;
 
-              //  bool isSingular = false;
+                //  bool isSingular = false;
 
                 std::vector<point3d> near,as_near;
                 std::vector<double> dists;
+                uint nearest_as = 3;
                 if (input_data.size() > 0)
-                    near = tree.range_search(*center_OK, search_scale * covar.v.get_maxrange(), dists, n_input_data);
-                //    near = get_nearest_by_octanct(tree, *center_OK,  35 ,covar.v , n_input_data / 2  );
+                    //   near = tree.range_search(*center_OK, search_scale * covar.v.get_maxrange(), dists, n_input_data);
+                    near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), covar.v , n_input_data );
 
 
 
 
-                if(near.size() > n_input_data)
-                    near.resize(n_input_data);
+             //   if(near.size() > n_input_data)
+             //       near.resize(n_input_data);
 
                 vector<double> marg_p(categories.size());
                 for( int k = near.size() - 1; k >= 0; k--)
@@ -159,8 +158,8 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                     for (int c = 0; c < categories.size(); c++)
                     {
                         unsigned int l = near.at(k).get_value(0);
-                      //  if(indicator_variables.at(1).at(l) == 1)
-                      //      cout<<"2"<<endl;
+                        //  if(indicator_variables.at(1).at(l) == 1)
+                        //      cout<<"2"<<endl;
                         marg_p.at(c) = marg_p.at(c) + indicator_variables.at(c).at(l);
                     }
 
@@ -173,9 +172,13 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 }
 
                 if(ind > 4)
-                    as_near = already_sim_tree.range_search(*center_OK, covar.v.get_maxrange(), dists, n_input_data);
-                if(as_near.size() > 4)
-                    as_near.resize(4);
+                {
+                    uint nearest_as = 3;
+                    as_near = get_nearest_by_octanct(already_sim_tree, *center_OK,  covar.v.get_maxrange() ,covar.v , nearest_as );
+                }
+                //   as_near = already_sim_tree.range_search(*center_OK, covar.v.get_maxrange(), dists, n_input_data);
+                //if(as_near.size() > 8)
+                //    as_near.resize(8);
 
 
                 if(!data_inside_this_cell)
@@ -219,7 +222,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                         }
 
 
-                      /*  if(compute_simple_kriging(*center_OK, near, covar, OK_mean, OK_var,marginal_probability.at(cat)))
+                        /*  if(compute_simple_kriging(*center_OK, near, covar, OK_mean, OK_var,marginal_probability.at(cat)))
                         {
                             if(OK_mean < 0 )
                                 OK_mean = 0;  //quick check if data is in 0-1 range
@@ -283,18 +286,18 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             std::vector<unsigned short> var(categories.size(),0);
             var.at(guessed_cat_index) = 1;
             already_sim_indicator_variables.at(index) = var;
-            if(ind < 4)
+            if(ind < 2)
             {
                 v_n.push_back( nodes.at(index) );
                 //already_sim_tree.set_points(v_n.begin(), v_n.end());
             }
-            else if(ind == 4)
+            else if(ind == 2)
             {
                 v_n.push_back( nodes.at(index) );
                 already_sim_tree.set_points(v_n.begin(), v_n.end());
 
             }
-            else if(ind > 4)
+            else if(ind > 2)
                 already_sim_tree.insert_point(nodes.at(index));
 
             //                if (count % 50000 == 0)

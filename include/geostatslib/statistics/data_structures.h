@@ -27,12 +27,14 @@ typedef struct
 }
 InputData;
 
+//Set rotation matrix for variogram
+
 void setrot(double ang1, double ang2, double ang3, double anis1, double anis2,
             std::vector<std::vector<double>>& rotmat) {
     double afac1, afac2, sina, sinb, sint, cosa, cosb, cost;
 
-    if (ang1 >= 0.0 && ang1 < 270.0) {
-        double alpha = (90.0 - ang1) * DEG2RAD;
+    if (ang1 >= 0.0 && ang1 < (270)) {
+        double alpha = (90 - ang1) * DEG2RAD;
         double beta = -1.0 * ang2 * DEG2RAD;
         double theta = ang3 * DEG2RAD;
 
@@ -75,6 +77,85 @@ double sqdist(double x1, double y1, double z1, double x2, double y2, double z2, 
     }
 
     return sqdist;
+}
+
+// Rotazione e distanza per anisotropia
+
+
+// Calcola la matrice di rotazione da un angolo di rotazione
+/**
+ * Calculates the rotation matrix based on the given roll, pitch, and azimuth angles.
+ *
+ * @param roll The roll angle in degrees.
+ * @param pitch The pitch angle in degrees.
+ * @param azimuth The azimuth angle in degrees.
+ * @return The rotation matrix as a 3x3 array of doubles.
+ */
+std::vector<std::vector<double>> rotationMatrix(double roll, double pitch, double azimuth)
+{
+    // Converti l'azimuth in senso orario dal nord
+    azimuth = 90 - azimuth;
+    azimuth = azimuth * M_PI / 180.0;
+    roll = roll * M_PI / 180.0;
+    pitch = pitch * M_PI / 180.0;
+
+    // Calcola i coseni e i seni degli angoli di rotazione
+    double cr = std::cos(roll), sr = std::sin(roll);
+    double cp = std::cos(pitch), sp = std::sin(pitch);
+    double ca = std::cos(azimuth), sa = std::sin(azimuth);
+
+    // Calcola la matrice di rotazione
+    return {{
+        {{ca*cp, ca*sp*sr - sa*cr, ca*sp*cr + sa*sr}},
+        {{sa*cp, sa*sp*sr + ca*cr, sa*sp*cr - ca*sr}},
+        {{-sp,   cp*sr,            cp*cr}}
+    }};
+}
+
+// Applica una matrice di rotazione a una direzione
+std::vector<double> rotateDirection(const std::vector<std::vector<double>>& rotmat, double u, double v, double w) {
+    return {{
+        rotmat[0][0]*u + rotmat[0][1]*v + rotmat[0][2]*w,
+        rotmat[1][0]*u + rotmat[1][1]*v + rotmat[1][2]*w,
+        rotmat[2][0]*u + rotmat[2][1]*v + rotmat[2][2]*w
+    }};
+}
+
+// Calcola la lunghezza dell'asse di un elissoide in una direzione arbitraria
+double axisLength(double a, double b, double c, double u, double v, double w)
+{
+    double denominator = (u*u)/(a*a) + (v*v)/(b*b) + (w*w)/(c*c);
+    return std::sqrt(1 / denominator);
+}
+
+// Calcola il vettore distanza tra due punti
+std::vector<double> distanceVector(double x1, double y1, double z1, double x2, double y2, double z2) {
+    return {{x2 - x1, y2 - y1, z2 - z1}};
+}
+
+// Verifica se il vettore distanza è maggiore dell'asse dell'elissoide passante per i due punti
+/**
+ * Determines whether the distance vector between two points is greater than the axis length.
+ *
+ * @param a The first component of the ellipsoid axis.
+ * @param b The second component of the ellipsoid axis.
+ * @param c The third component of the ellipsoid axis.
+ * @param rotmat The rotation matrix used to transform the distance vector.
+ * @param x1 The x-coordinate of the first point.
+ * @param y1 The y-coordinate of the first point.
+ * @param z1 The z-coordinate of the first point.
+ * @param x2 The x-coordinate of the second point.
+ * @param y2 The y-coordinate of the second point.
+ * @param z2 The z-coordinate of the second point.
+ * @return True if the distance vector is greater than the axis length, false otherwise.
+ */
+bool isDistanceVectorGreaterThanAxis(double a, double b, double c, const std::vector<std::vector<double>>& rotmat, double x1, double y1, double z1, double x2, double y2, double z2)
+{
+    auto distVec = distanceVector(x1, y1, z1, x2, y2, z2);
+    auto dir = rotateDirection(rotmat, distVec[0], distVec[1], distVec[2]);
+    double dist = std::sqrt(dir[0]*dir[0] + dir[1]*dir[1] + dir[2]*dir[2]);
+    double axis_len = axisLength(a, b, c, dir[0], dir[1], dir[2]);
+    return dist > axis_len;
 }
 
 
@@ -165,6 +246,7 @@ public:
 
     double get_azimuth ()
     {
+
         return get_degrees( azimuth );
     }
 

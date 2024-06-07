@@ -9,8 +9,8 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/iosfwd \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/wchar.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stddef.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stddef.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/__stddef_max_align_t.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stddef.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/__stddef_max_align_t.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/__nullptr \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/wchar.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_types.h \
@@ -42,7 +42,7 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_ct_rune_t.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_rune_t.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_wchar_t.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stdarg.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stdarg.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stdio.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/stdio.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_stdio.h \
@@ -82,7 +82,7 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/__tuple \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/cstdint \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stdint.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stdint.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stdint.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/stdint.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_types/_uint8_t.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_types/_uint16_t.h \
@@ -139,7 +139,7 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/ratio \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/climits \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/limits.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/limits.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/limits.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/limits.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/machine/limits.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/arm/limits.h \
@@ -241,7 +241,7 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/math.h \
   /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/normal_score.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/float.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/float.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/float.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/float.h \
   /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/normal_score.cpp \
   /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/stats.h \
@@ -300,7 +300,7 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/array \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/queue \
   /Users/pitta1981/Develop/muse/external/geostatslib/include/utils/kdtree.h \
-  /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/simple_kriging.h \
+  /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/ordinary_kriging.h \
   /opt/homebrew/include/armadillo \
   /opt/homebrew/include/armadillo_bits/config.hpp \
   /opt/homebrew/include/armadillo_bits/compiler_check.hpp \
@@ -538,6 +538,7 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /opt/homebrew/include/armadillo_bits/spop_vectorise_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spop_norm_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spop_vecnorm_bones.hpp \
+  /opt/homebrew/include/armadillo_bits/spop_shift_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_plus_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_minus_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_schur_bones.hpp \
@@ -911,6 +912,7 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /opt/homebrew/include/armadillo_bits/spop_vectorise_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spop_norm_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spop_vecnorm_meat.hpp \
+  /opt/homebrew/include/armadillo_bits/spop_shift_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_plus_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_minus_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_schur_meat.hpp \
@@ -935,9 +937,13 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
   /opt/homebrew/include/armadillo_bits/newarp_UpperHessenbergEigen_meat.hpp \
   /opt/homebrew/include/armadillo_bits/newarp_UpperHessenbergQR_meat.hpp \
   /opt/homebrew/include/armadillo_bits/compiler_setup_post.hpp \
-  /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/simple_kriging.cpp \
+  /Users/pitta1981/Develop/muse/external/geostatslib/include/utils/solvers.h \
+  /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/geostats_inline.h \
+  /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/ordinary_kriging.cpp \
   /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/sis.cpp
 
+
+/Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/ordinary_kriging.cpp:
 
 /opt/homebrew/include/armadillo_bits/compiler_setup_post.hpp:
 
@@ -960,8 +966,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 /opt/homebrew/include/armadillo_bits/newarp_SparseGenMatProd_meat.hpp:
 
 /opt/homebrew/include/armadillo_bits/newarp_DenseGenMatProd_meat.hpp:
-
-/opt/homebrew/include/armadillo_bits/newarp_SortEigenvalue.hpp:
 
 /opt/homebrew/include/armadillo_bits/spsolve_factoriser_meat.hpp:
 
@@ -1233,6 +1237,8 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/fn_powmat.hpp:
 
+/opt/homebrew/include/armadillo_bits/fn_roots.hpp:
+
 /opt/homebrew/include/armadillo_bits/fn_wishrnd.hpp:
 
 /opt/homebrew/include/armadillo_bits/fn_normcdf.hpp:
@@ -1248,8 +1254,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 /opt/homebrew/include/armadillo_bits/fn_range.hpp:
 
 /opt/homebrew/include/armadillo_bits/fn_logmat.hpp:
-
-/opt/homebrew/include/armadillo_bits/fn_hess.hpp:
 
 /opt/homebrew/include/armadillo_bits/eglue_core_bones.hpp:
 
@@ -1389,8 +1393,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/eop_aux.hpp:
 
-/opt/homebrew/include/armadillo_bits/strip.hpp:
-
 /opt/homebrew/include/armadillo_bits/op_strans_bones.hpp:
 
 /opt/homebrew/include/armadillo_bits/diagmat_proxy.hpp:
@@ -1443,8 +1445,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/spglue_merge_bones.hpp:
 
-/Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/simple_kriging.cpp:
-
 /opt/homebrew/include/armadillo_bits/spop_strans_bones.hpp:
 
 /opt/homebrew/include/armadillo_bits/operator_cube_relational.hpp:
@@ -1456,6 +1456,10 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/cassert:
 
 /opt/homebrew/include/armadillo_bits/spglue_join_bones.hpp:
+
+/opt/homebrew/include/armadillo_bits/newarp_SortEigenvalue.hpp:
+
+/opt/homebrew/include/armadillo_bits/spop_shift_bones.hpp:
 
 /opt/homebrew/include/armadillo_bits/GenCube_meat.hpp:
 
@@ -1686,6 +1690,8 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 /opt/homebrew/include/armadillo_bits/op_min_bones.hpp:
 
 /opt/homebrew/include/armadillo_bits/op_max_bones.hpp:
+
+/opt/homebrew/include/armadillo_bits/spop_shift_meat.hpp:
 
 /opt/homebrew/include/armadillo_bits/glue_quantile_bones.hpp:
 
@@ -1943,10 +1949,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo:
 
-/opt/homebrew/include/armadillo_bits/fn_roots.hpp:
-
-/Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/simple_kriging.h:
-
 /opt/homebrew/include/armadillo_bits/SpRow_bones.hpp:
 
 /opt/homebrew/include/armadillo_bits/spop_min_bones.hpp:
@@ -2029,6 +2031,10 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/flann/algorithms/kdtree_index.h:
 
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/__wctype.h:
+
+/Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/ordinary_kriging.h:
+
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/set:
 
 /opt/homebrew/include/armadillo_bits/SpMat_bones.hpp:
@@ -2101,6 +2107,12 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/op_wishrnd_bones.hpp:
 
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/machine/types.h:
+
+/opt/homebrew/include/armadillo_bits/op_princomp_bones.hpp:
+
+/Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stdint.h:
+
 /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/variogram.h:
 
 /opt/homebrew/include/armadillo_bits/newarp_GenEigsSolver_bones.hpp:
@@ -2134,10 +2146,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 /opt/homebrew/include/armadillo_bits/fn_kmeans.hpp:
 
 /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/normal_score.cpp:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/array:
-
-/Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/float.h:
 
 /opt/homebrew/include/armadillo_bits/fft_engine_fftw3.hpp:
 
@@ -2203,10 +2211,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/fn_diags_spdiags.hpp:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/machine/types.h:
-
-/opt/homebrew/include/armadillo_bits/op_princomp_bones.hpp:
-
 /opt/homebrew/include/flann/util/dynamic_bitset.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_pthread/_pthread_once_t.h:
@@ -2229,8 +2233,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_blksize_t.h:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_blkcnt_t.h:
-
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_caddr_t.h:
 
 /opt/homebrew/include/armadillo_bits/glue_min_meat.hpp:
@@ -2252,12 +2254,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 /opt/homebrew/include/armadillo_bits/spop_var_bones.hpp:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/locale:
-
-/opt/homebrew/include/armadillo_bits/def_blas.hpp:
-
-/Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/__stddef_max_align_t.h:
-
-/Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stddef.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/signal.h:
 
@@ -2319,8 +2315,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/eop_core_bones.hpp:
 
-/Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stdarg.h:
-
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sched.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/pthread/qos.h:
@@ -2372,6 +2366,8 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 /opt/homebrew/include/armadillo_bits/glue_polyval_bones.hpp:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_ucontext.h:
+
+/Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/limits.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/limits.h:
 
@@ -2467,8 +2463,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/translate_lapack.hpp:
 
-/Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/limits.h:
-
 /opt/homebrew/include/armadillo_bits/fn_flip.hpp:
 
 /opt/homebrew/include/armadillo_bits/newarp_DoubleShiftQR_bones.hpp:
@@ -2512,22 +2506,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 /opt/homebrew/include/armadillo_bits/spglue_join_meat.hpp:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_types/_uint16_t.h:
-
-/opt/homebrew/include/armadillo_bits/operator_minus.hpp:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_sigaltstack.h:
-
-/opt/homebrew/include/armadillo_bits/def_lapack.hpp:
-
-/opt/homebrew/include/armadillo_bits/fn_randn.hpp:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/iostream:
-
-/opt/homebrew/include/armadillo_bits/op_pinv_bones.hpp:
-
-/opt/homebrew/include/armadillo_bits/op_roots_bones.hpp:
-
-/Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stdint.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_symbol_aliasing.h:
 
@@ -2623,19 +2601,11 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/typedef_mat.hpp:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/__wctype.h:
-
-/opt/homebrew/include/armadillo_bits/op_vectorise_bones.hpp:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/bit:
-
-/opt/homebrew/include/armadillo_bits/fn_randperm.hpp:
-
-/opt/homebrew/include/armadillo_bits/fn_qz.hpp:
-
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_types/_uint8_t.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/wctype.h:
+
+/Users/pitta1981/Develop/muse/external/geostatslib/include/utils/solvers.h:
 
 /opt/homebrew/include/armadillo_bits/fn_find_unique.hpp:
 
@@ -2643,9 +2613,13 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_off_t.h:
 
+/Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/float.h:
+
 /opt/homebrew/include/armadillo_bits/op_any_bones.hpp:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stdexcept:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/stdio.h:
 
 /opt/homebrew/include/armadillo_bits/fn_speye.hpp:
 
@@ -2657,10 +2631,6 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/fn_trans.hpp:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/stdio.h:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/stdio.h:
-
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/time.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/cwchar:
@@ -2669,15 +2639,55 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/def_fftw3.hpp:
 
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/iostream:
+
+/opt/homebrew/include/armadillo_bits/fn_randn.hpp:
+
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/errno.h:
 
 /opt/homebrew/include/armadillo_bits/gmm_misc_bones.hpp:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_u_int64_t.h:
 
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_sigaltstack.h:
+
+/opt/homebrew/include/armadillo_bits/operator_minus.hpp:
+
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_ct_rune_t.h:
 
+/opt/homebrew/include/armadillo_bits/op_pinv_bones.hpp:
+
+/opt/homebrew/include/armadillo_bits/op_roots_bones.hpp:
+
 /opt/homebrew/include/armadillo_bits/newarp_DenseGenMatProd_bones.hpp:
+
+/opt/homebrew/include/flann/flann.h:
+
+/opt/homebrew/include/armadillo_bits/spglue_times_bones.hpp:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/wait.h:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/__node_handle:
+
+/opt/homebrew/include/armadillo_bits/fn_unique.hpp:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/syslimits.h:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/xlocale/_stdio.h:
+
+/opt/homebrew/include/armadillo_bits/memory.hpp:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_va_list.h:
+
+/opt/homebrew/include/armadillo_bits/fn_hess.hpp:
+
+/Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stdarg.h:
+
+/opt/homebrew/include/armadillo_bits/fn_orth_null.hpp:
+
+/opt/homebrew/include/armadillo_bits/def_arpack.hpp:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_int16_t.h:
 
 /opt/homebrew/include/armadillo_bits/spop_trimat_bones.hpp:
 
@@ -2705,6 +2715,12 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /opt/homebrew/include/armadillo_bits/glue_kron_bones.hpp:
 
+/opt/homebrew/include/armadillo_bits/op_vectorise_bones.hpp:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/array:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/bit:
+
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/strings.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/__tree:
@@ -2727,9 +2743,27 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/__config:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_int16_t.h:
-
 /opt/homebrew/include/armadillo_bits/fn_accu.hpp:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_blkcnt_t.h:
+
+/opt/homebrew/include/flann/util/sampling.h:
+
+/opt/homebrew/include/armadillo_bits/OpCube_bones.hpp:
+
+/opt/homebrew/include/armadillo_bits/op_repmat_bones.hpp:
+
+/opt/homebrew/include/armadillo_bits/fn_as_scalar.hpp:
+
+/opt/homebrew/include/flann/util/params.h:
+
+/opt/homebrew/include/armadillo_bits/fn_sprandn.hpp:
+
+/opt/homebrew/include/armadillo_bits/fn_conv.hpp:
+
+/opt/homebrew/include/armadillo_bits/op_norm_bones.hpp:
+
+/opt/homebrew/include/supermatrix.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/unistd.h:
 
@@ -2739,19 +2773,17 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_pthread/_pthread_mutexattr_t.h:
 
+/opt/homebrew/include/armadillo_bits/def_blas.hpp:
+
+/opt/homebrew/include/armadillo_bits/fn_randperm.hpp:
+
+/opt/homebrew/include/armadillo_bits/fn_qz.hpp:
+
 /opt/homebrew/include/armadillo_bits/fn_qr.hpp:
 
 /opt/homebrew/include/armadillo_bits/spop_sum_bones.hpp:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_clock_t.h:
-
-/opt/homebrew/include/armadillo_bits/op_norm_bones.hpp:
-
-/opt/homebrew/include/armadillo_bits/fn_conv.hpp:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_uuid_t.h:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stddef.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_select.h:
 
@@ -2765,21 +2797,9 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_wchar_t.h:
 
+/opt/homebrew/include/armadillo_bits/def_lapack.hpp:
+
 /opt/homebrew/include/armadillo_bits/Base_meat.hpp:
-
-/opt/homebrew/include/flann/util/sampling.h:
-
-/opt/homebrew/include/armadillo_bits/OpCube_bones.hpp:
-
-/opt/homebrew/include/armadillo_bits/op_repmat_bones.hpp:
-
-/opt/homebrew/include/armadillo_bits/fn_sprandn.hpp:
-
-/opt/homebrew/include/supermatrix.h:
-
-/opt/homebrew/include/armadillo_bits/fn_as_scalar.hpp:
-
-/opt/homebrew/include/flann/util/params.h:
 
 /Users/pitta1981/Develop/muse/external/geostatslib/include/geostatslib/statistics/stats.cpp:
 
@@ -2787,26 +2807,16 @@ CMakeFiles/sis.dir/main.cpp.o: /Users/pitta1981/Develop/muse/external/geostatsli
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/utility:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/__node_handle:
+/Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stddef.h:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/xlocale/_stdio.h:
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/stdio.h:
 
-/opt/homebrew/include/armadillo_bits/fn_unique.hpp:
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_uuid_t.h:
 
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/syslimits.h:
+/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stddef.h:
+
+/opt/homebrew/include/armadillo_bits/strip.hpp:
+
+/Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/__stddef_max_align_t.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/algorithm:
-
-/opt/homebrew/include/flann/flann.h:
-
-/opt/homebrew/include/armadillo_bits/spglue_times_bones.hpp:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/wait.h:
-
-/opt/homebrew/include/armadillo_bits/memory.hpp:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_va_list.h:
-
-/opt/homebrew/include/armadillo_bits/fn_orth_null.hpp:
-
-/opt/homebrew/include/armadillo_bits/def_arpack.hpp:

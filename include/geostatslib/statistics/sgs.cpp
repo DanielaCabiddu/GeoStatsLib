@@ -454,7 +454,7 @@ GEOSTATS_INLINE
     for (uint j = 0; j < max_iters; j++)
         resultsGs.at(j) = (krigCenter);
 
-// std::default_random_engine generator(time(nullptr));
+        // std::default_random_engine generator(time(nullptr));
 
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
@@ -968,8 +968,8 @@ GEOSTATS_INLINE
               const cinolib::AbstractMesh<M,V,E,P> &mesh,
               std::vector<point3d> &inputData,
               covariance covar, uint run_id,
-                               const uint s, uint n_input_data,
-                               uint n_simulated_data, double search_scale  )
+              const uint s, uint n_input_data,
+              uint n_simulated_data, double search_scale  )
 {
 
     unsigned seed = s + omp_get_thread_num();
@@ -985,6 +985,10 @@ GEOSTATS_INLINE
     shuffle(centerIndex.begin(), centerIndex.end(), gg);
 
     double edge_avg = mesh.edge_avg_length();
+
+    //setup rotation matrix for anisotropic search.
+    //the variogram rotation matrix is embedded in the covariance object
+    auto rotmat = rotationMatrix(covar.v.get_roll(), covar.v.get_pitch(), covar.v.get_azimuth());
 
 
 
@@ -1003,7 +1007,7 @@ GEOSTATS_INLINE
     vec D, pesi;
     int count = 0;
     double mean = 0;
-   // cout << " size " <<inputData.size()<<endl;
+    // cout << " size " <<inputData.size()<<endl;
 
 
 
@@ -1014,7 +1018,7 @@ GEOSTATS_INLINE
 #endif
     //cout << " size 1"<<tree.nodes_.size()<<endl;
     tree3d already_sim_tree;
-   // nn_search3d already_sim_tree;
+    // nn_search3d already_sim_tree;
 
 
     int tid = omp_get_thread_num();
@@ -1038,7 +1042,7 @@ GEOSTATS_INLINE
         }
 */
         point3d *center_OK = &krigCenter.at(local_id);
-     /*   if(local_id == 15209)
+        /*   if(local_id == 15209)
         {
             cout <<"debug"<<endl;
         }
@@ -1058,12 +1062,13 @@ GEOSTATS_INLINE
         {
             //tree.k_nearest_per_octant(*center_OK,n_input_data/4);
 #ifdef GEOSTATLIB_USES_FLANN
+
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data , n_input_data*8  );
 #else
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
-#endif
-            //tree.range_search(*center_OK, 2 * covar.v.get_maxrange() );
-            //near = tree.k_nearest(*center_OK, n_input_data);
+#endif \ \
+    //tree.range_search(*center_OK, 2 * covar.v.get_maxrange() ); \ \
+    //near = tree.k_nearest(*center_OK, n_input_data);
         }
 
         int ndata_inside = 0;
@@ -1112,12 +1117,14 @@ GEOSTATS_INLINE
             }
             else if( alreadySim.size() <= 100 * n_simulated_data )
             {
-                std::vector<point3d> n =  already_sim_tree.k_nearest(*center_OK, n_simulated_data);
-                //std::vector<point3d> n = get_nearest_by_octanct(already_sim_tree, *center_OK,  search_scale * covar.v.get_maxrange(), 2  );
-                  //  get_nearest_by_octanct(already_sim_tree, *center_OK,  1*covar.v.get_maxrange(),covar.v , 2 );
+                // std::vector<point3d> n =  already_sim_tree.k_nearest(*center_OK, n_simulated_data);
+                std::vector<point3d> n = get_nearest_by_octanct(already_sim_tree, *center_OK,  search_scale * covar.v.get_maxrange(), 2  );
+                    //  get_nearest_by_octanct(already_sim_tree, *center_OK,  1*covar.v.get_maxrange(),covar.v , 2 );
                 for (const point3d &p: n)
-                    if(dist(p,*center_OK) < search_scale * covar.v.get_maxrange())
-                        near.push_back(p);
+                    //if(sqdist(p.get(0),p.get(1),p.get(2), center_OK->get(0), center_OK->get(1), center_OK->get(2), covar.rotmat) < search_scale * covar.v.get_maxrange())
+                    near.push_back(p);
+                //                    if(dist(p,*center_OK) < search_scale * covar.v.get_maxrange())
+                //                        near.push_back(p);
 
             }
             else
@@ -1151,8 +1158,22 @@ GEOSTATS_INLINE
 
                         if (it != alreadySim.end())
                         {
-                            count_near_simulated++;
-                            near_simulated.insert(std::pair<uint, double>(pid, it->second.get_value(0)));
+
+                            const cinolib::vec3d center = mesh.poly_centroid(pid);
+
+                            point3d punto({center.x(),center.y(),center.z()}, {it->second.get_value(0)});
+                            //ellipsoid neighbourhood search
+                            //check if punto is in the anisotropy elipsoid
+                            if(!isDistanceVectorGreaterThanAxis(search_scale* covar.v.get_maxrange(), search_scale* covar.v.get_minrange(),
+                                                                 search_scale* covar.v.get_zrange(),
+                                                                 rotmat,
+                                                                 punto.get(0),punto.get(1),punto.get(2),
+                                                                 center_OK->get(0), center_OK->get(1), center_OK->get(2)   ))
+                            {
+
+                                count_near_simulated++;
+                                near_simulated.insert(std::pair<uint, double>(pid, it->second.get_value(0)));
+                            }
                         }
 
                         if (count_near_simulated == n_simulated_data)
@@ -1176,8 +1197,14 @@ GEOSTATS_INLINE
 
                     point3d punto({center.x(),center.y(),center.z()}, {p.second});
 
-                    if(dist(punto,*center_OK) < search_scale * covar.v.get_maxrange())
-                        near.push_back(punto);
+
+                    near.push_back(punto);
+
+                    //if(sqdist(punto.get(0),punto.get(1),punto.get(2), center_OK->get(0), center_OK->get(1), center_OK->get(2), covar.rotmat) < search_scale * covar.v.get_maxrange() *search_scale * covar.v.get_maxrange())
+                    //    near.push_back(punto);
+
+                    //if(dist(punto,*center_OK) < search_scale * covar.v.get_maxrange())
+                    //    near.push_back(punto);
                 }
             }
 
@@ -1200,23 +1227,20 @@ GEOSTATS_INLINE
 
             if( near.size() > 2 )
             {
-               C = build_C(near, covar);
+                C = build_C(near, covar);
                 double detC = det(C);
 
                 if (fabs(detC) > 1e-4)
                 {
                     D = build_D(near, *center_OK, covar);
 
-                   // pesi = solveTria(C,D,C.n_rows);
+                    // pesi = solveTria(C,D,C.n_rows);
                     if(!solve(pesi,C,D))
                     {
                         cerr << "ERROR "<<endl;
                         exit(765);
                     }
-                    //                    if(!check_coherence(pesi,D)){
-                    //                        OK_mean = 0;
-                    //                        OK_var = 1;
-                    //                    }
+
                     OK_mean = OK_combiner(pesi, near);
                     OK_var = OK_variance(pesi, D);
 
@@ -1236,7 +1260,7 @@ GEOSTATS_INLINE
                     //arma::vec noise = arma::randu(C.n_rows)*0.005;
 
                     //C.diag() += noise;
-                  //  cout << noise << endl <<C<<endl;
+                    //  cout << noise << endl <<C<<endl;
                     D = build_D(near, *center_OK, covar);
 
                     // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
@@ -1679,8 +1703,8 @@ void singlesGs(std::vector<point3d> &krigCenter,
         for(int i=near.size()-1; i>0;i--)
         {
             if( dist(*center_OK, near.at(i)) > 1.5 *  get_search_radius(center_OK->get(0),center_OK->get(1),center_OK->get(2),
-                                                                     near.at(i).get(0), near.at(i).get(1), near.at(i).get(2),
-                                                                     covar.v.get_azimuth(), covar.v.get_maxrange(),covar.v.get_minrange())){
+                                                                       near.at(i).get(0), near.at(i).get(1), near.at(i).get(2),
+                                                                       covar.v.get_azimuth(), covar.v.get_maxrange(),covar.v.get_minrange())){
                 near.erase(near.begin() + i);
             }
         }
@@ -1906,7 +1930,7 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
         for (uint i = 0; i < krigCenter.size(); i++){
             v.at(i) =  resultsGs.at(j).at(i).get_value(0);
             sgs_output_data << v.at(i) << "\n";
-       }
+        }
         sgs_output_data.close();
     }
 
@@ -1970,7 +1994,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
     profiler.push("PARALLEL SGS");
 
     srand(seed);
- //   srand(time(nullptr));
+    //   srand(time(nullptr));
 
     std::vector<point3d> cloud;
 
@@ -2013,7 +2037,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
     for (uint j = 0; j < max_iters; j++)
         resultsGs.at(j) = (krigCenter);
 
-// std::default_random_engine generator(time(nullptr));
+        // std::default_random_engine generator(time(nullptr));
 
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
@@ -2151,7 +2175,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
     multimesh_sGs(mesh, subset_id, remaining_set_id);
     cout<<"*** Multimeshing complete"<<endl;
 
-//remaining_set_id.clear();
+    //remaining_set_id.clear();
 
 
 
@@ -2281,9 +2305,9 @@ void multimesh_sGs(std::vector<point3d> &krigCenter, std::vector<uint> &first_se
         }
 
         first_set_id.push_back(centerIndex.at(id_sqd));
-//        cout << krigCenter.at(centerIndex.at(id_sqd)).get(0) << " " <<
-//            krigCenter.at(centerIndex.at(id_sqd)).get(1) << " "<<
-//            krigCenter.at(centerIndex.at(id_sqd)).get(2) <<endl;
+        //        cout << krigCenter.at(centerIndex.at(id_sqd)).get(0) << " " <<
+        //            krigCenter.at(centerIndex.at(id_sqd)).get(1) << " "<<
+        //            krigCenter.at(centerIndex.at(id_sqd)).get(2) <<endl;
         centerIndex.erase(centerIndex.begin() + id_sqd);
         best_var = DBL_MAX;
         best_sqd = 0;

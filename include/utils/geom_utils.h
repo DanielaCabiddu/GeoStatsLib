@@ -141,20 +141,22 @@ double get_search_radius(const double P1x, const double P1y, const double P1z,
 /// \param max_NN_searched
 /// \return
 ///
-std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4, uint max_NN_searched = 32)
+std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, double range, Variogram v,
+                                            int num_per_octanct = 4, uint max_NN_searched = 40, double search_scale = 1.6)
 {
     std::vector<double> dists;
-    std::vector<std::vector<double>> rotmat;
-    rotmat = std::vector<std::vector<double>>(3,std::vector<double>(3));
+    // std::vector<std::vector<double>> rotmat;
+
+
+    // rotmat = std::vector<std::vector<double>>(3,std::vector<double>(3));
     double ang1 = v.get_azimuth(), ang2 = v.get_roll(), ang3 = v.get_pitch(), anis1 = v.get_minrange()/v.get_maxrange() , anis2 = v.get_zrange() / v.get_maxrange();
 
-    setrot(ang1, ang2, ang3, anis1, anis2, rotmat);
-
-    std::vector<point3d> nearest_points = tree.range_search(pt,range,dists,max_NN_searched);
- //   std::vector<point3d> nearest_points = tree.k_nearest(pt,range);
+    auto rotmat = rotationMatrix(v.get_roll(), v.get_pitch(), v.get_azimuth());
+    std::vector<point3d> nearest_points = tree.range_search(pt,search_scale * range,dists,max_NN_searched);
+    //   std::vector<point3d> nearest_points = tree.k_nearest(pt,range);
 
     std::vector<std::vector<point3d>> points_by_octant (8);
-/*
+    /*
     for(int i= nearest_points.size()-1; i>0;i--)
     {
         if( sqrt(dists.at(i)) > get_search_radius(pt.get(0),pt.get(1),pt.get(2),
@@ -177,10 +179,17 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d pt, doubl
         int oct = get_octant(pt,nearest_points.at(n));
         if(not_have_enough_samples.at(oct))
         {
-            if( points_by_octant.at(oct).size() < num_per_octanct &&
-                sqdist(nearest_points.at(n).get(0), nearest_points.at(n).get(1), nearest_points.at(n).get(2), pt.get(0), pt.get(1), pt.get(2), rotmat) < dists.at(n)*dists.at(n))
+            if( points_by_octant.at(oct).size() < num_per_octanct
+                &&
+                !isDistanceVectorGreaterThanAxis(search_scale*v.get_maxrange(), search_scale*v.get_minrange(), search_scale*v.get_zrange(),
+                                                 rotmat,
+                                                 pt.get(0), pt.get(1), pt.get(2),
+                                                 nearest_points.at(n).get(0), nearest_points.at(n).get(1), nearest_points.at(n).get(2)
+                                                 ))
+                // sqdist(nearest_points.at(n).get(0), nearest_points.at(n).get(1), nearest_points.at(n).get(2),
+                //                                                             pt.get(0), pt.get(1), pt.get(2), rotmat) < dists.at(n)*dists.at(n))
                 points_by_octant.at(oct).push_back(nearest_points.at(n));
-            else
+            else if(points_by_octant.at(oct).size() >= num_per_octanct)
             {
                 is_full--;
                 not_have_enough_samples.at(oct) = false;

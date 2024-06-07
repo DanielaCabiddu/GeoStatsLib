@@ -7,8 +7,8 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/iosfwd \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/wchar.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stddef.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stddef.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/__stddef_max_align_t.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stddef.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/__stddef_max_align_t.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/__nullptr \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/wchar.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_types.h \
@@ -40,7 +40,7 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_ct_rune_t.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_rune_t.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/sys/_types/_wchar_t.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stdarg.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stdarg.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stdio.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/stdio.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_stdio.h \
@@ -80,7 +80,7 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/__tuple \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/cstdint \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/stdint.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/stdint.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/stdint.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/stdint.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_types/_uint8_t.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/_types/_uint16_t.h \
@@ -137,7 +137,7 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/ratio \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/climits \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/limits.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/limits.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/limits.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/limits.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/machine/limits.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/arm/limits.h \
@@ -239,7 +239,7 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/math.h \
   /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/statistics/normal_score.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/float.h \
-  /Library/Developer/CommandLineTools/usr/lib/clang/12.0.5/include/float.h \
+  /Library/Developer/CommandLineTools/usr/lib/clang/15.0.0/include/float.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/float.h \
   /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/statistics/normal_score.cpp \
   /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/statistics/stats.h \
@@ -297,7 +297,7 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/array \
   /Library/Developer/CommandLineTools/SDKs/MacOSX11.3.sdk/usr/include/c++/v1/queue \
   /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/utils/kdtree.h \
-  /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/statistics/simple_kriging.h \
+  /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/statistics/ordinary_kriging.h \
   /opt/homebrew/include/armadillo \
   /opt/homebrew/include/armadillo_bits/config.hpp \
   /opt/homebrew/include/armadillo_bits/compiler_check.hpp \
@@ -535,6 +535,7 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /opt/homebrew/include/armadillo_bits/spop_vectorise_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spop_norm_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spop_vecnorm_bones.hpp \
+  /opt/homebrew/include/armadillo_bits/spop_shift_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_plus_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_minus_bones.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_schur_bones.hpp \
@@ -908,6 +909,7 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /opt/homebrew/include/armadillo_bits/spop_vectorise_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spop_norm_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spop_vecnorm_meat.hpp \
+  /opt/homebrew/include/armadillo_bits/spop_shift_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_plus_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_minus_meat.hpp \
   /opt/homebrew/include/armadillo_bits/spglue_schur_meat.hpp \
@@ -932,5 +934,7 @@ CMakeFiles/sis.dir/main.cpp.o: \
   /opt/homebrew/include/armadillo_bits/newarp_UpperHessenbergEigen_meat.hpp \
   /opt/homebrew/include/armadillo_bits/newarp_UpperHessenbergQR_meat.hpp \
   /opt/homebrew/include/armadillo_bits/compiler_setup_post.hpp \
-  /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/statistics/simple_kriging.cpp \
+  /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/utils/solvers.h \
+  /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/geostats_inline.h \
+  /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/statistics/ordinary_kriging.cpp \
   /Users/pitta1981/Develop/muse/external/geostatslib/Examples/indicator_sim/sis/../../../include/geostatslib/statistics/sis.cpp

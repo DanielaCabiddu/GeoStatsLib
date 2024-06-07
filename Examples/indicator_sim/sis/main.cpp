@@ -13,6 +13,7 @@ int main()
 {
     uint n_cells_x = 100;
     uint n_cells_y = 100;
+    double cell_size = 1;
     vector<point3d> centri(n_cells_x * n_cells_y), data;
     double range_precision = 5;
 
@@ -51,7 +52,7 @@ int main()
         {
          //   point3d p = point3d({static_cast<double>(i) , static_cast<double>(j), 0.0 });
 
-            centri.at(i*n_cells_x + j) = point3d({static_cast<double>(i + 0.5) , static_cast<double>(j + 0.5), 0.0 });
+            centri.at(i*n_cells_x + j) = point3d({static_cast<double>(i*cell_size + cell_size/2) , static_cast<double>(j*cell_size + cell_size/2.0), 0.0 });
         }
     }
 
@@ -75,6 +76,7 @@ int main()
         v.nugget = 0.05;
         v.sill = 0.24;
         v.type = SPHERIC;
+        v.set_azimuth(45);
         varios.at(2) = v;
         v.set_range(23.8);
         v.nugget = 0.05;
@@ -86,7 +88,7 @@ int main()
 
 
 
-        parallel_sis(centri, data, classes,varios, 50,6);
+        parallel_sis(centri, data, classes, varios, 50, 6);
 
 
     ofstream myfile;
