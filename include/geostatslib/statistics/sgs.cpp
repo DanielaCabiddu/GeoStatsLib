@@ -972,6 +972,8 @@ GEOSTATS_INLINE
               uint n_simulated_data, double search_scale  )
 {
 
+
+
     unsigned seed = s + omp_get_thread_num();
 
     std::vector<uint32_t> centerIndex(n_centers);
@@ -1013,12 +1015,13 @@ GEOSTATS_INLINE
 
 #ifdef GEOSTATLIB_USES_FLANN
     nn_search3d tree(inputData.begin(), inputData.end());
+
 #else
     tree3d tree(inputData.begin(), inputData.end());
 #endif
     //cout << " size 1"<<tree.nodes_.size()<<endl;
-    tree3d already_sim_tree;
-    // nn_search3d already_sim_tree;
+     //tree3d already_sim_tree;
+     nn_search3d already_sim_tree;
 
 
     int tid = omp_get_thread_num();
@@ -1118,7 +1121,7 @@ GEOSTATS_INLINE
             else if( alreadySim.size() <= 100 * n_simulated_data )
             {
                 // std::vector<point3d> n =  already_sim_tree.k_nearest(*center_OK, n_simulated_data);
-                std::vector<point3d> n = get_nearest_by_octanct(already_sim_tree, *center_OK,  search_scale * covar.v.get_maxrange(), 2  );
+                std::vector<point3d> n = get_nearest_by_octanct(already_sim_tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_simulated_data , n_simulated_data*8  );
                     //  get_nearest_by_octanct(already_sim_tree, *center_OK,  1*covar.v.get_maxrange(),covar.v , 2 );
                 for (const point3d &p: n)
                     //if(sqdist(p.get(0),p.get(1),p.get(2), center_OK->get(0), center_OK->get(1), center_OK->get(2), covar.rotmat) < search_scale * covar.v.get_maxrange())

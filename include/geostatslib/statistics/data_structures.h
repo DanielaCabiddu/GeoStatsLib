@@ -70,6 +70,7 @@ double sqdist(double x1, double y1, double z1, double x2, double y2, double z2, 
     dy = y1 - y2;
     dz = z1 - z2;
 
+
     // Calculate the squared distance accounting for the anisotropy and rotation
     for (int i = 0; i < 3; ++i) {
         double cont = rotmat[i][0] * dx + rotmat[i][1] * dy + rotmat[i][2] * dz;
@@ -122,10 +123,19 @@ std::vector<double> rotateDirection(const std::vector<std::vector<double>>& rotm
 }
 
 // Calcola la lunghezza dell'asse di un elissoide in una direzione arbitraria
+
 double axisLength(double a, double b, double c, double u, double v, double w)
 {
-    double denominator = (u*u)/(a*a) + (v*v)/(b*b) + (w*w)/(c*c);
-    return std::sqrt(1 / denominator);
+
+    double uu = atan2(w, sqrt(pow(u, 2) + pow(v, 2)));
+    double vv = atan2(v, u);
+
+    // Calcola l'equazione parametrica dell'ellissoide restituendo x, y, z dei punti sull'ellissoide
+    double x = a * cos(uu) * cos(vv);
+    double y = b * cos(uu) * sin(vv);
+    double z = c * sin(uu);
+
+    return std::sqrt(pow(x, 2) + pow(y, 2) + pow(z, 2));
 }
 
 // Calcola il vettore distanza tra due punti
@@ -151,9 +161,17 @@ std::vector<double> distanceVector(double x1, double y1, double z1, double x2, d
  */
 bool isDistanceVectorGreaterThanAxis(double a, double b, double c, const std::vector<std::vector<double>>& rotmat, double x1, double y1, double z1, double x2, double y2, double z2)
 {
-    auto distVec = distanceVector(x1, y1, z1, x2, y2, z2);
-    auto dir = rotateDirection(rotmat, distVec[0], distVec[1], distVec[2]);
-    double dist = std::sqrt(dir[0]*dir[0] + dir[1]*dir[1] + dir[2]*dir[2]);
+
+    std::vector<double> distVec = distanceVector(x1, y1, z1, x2, y2, z2);
+    double u = atan2(distVec[2], sqrt(pow(distVec[0], 2) + pow(distVec[1], 2)));
+    double v = atan2(distVec[1], distVec[0]);
+    double vdeg = v * 180.0 / M_PI;
+    double udeg = u * 180.0 / M_PI;
+
+    std::vector<double> direction = {cos(u) * cos(v), cos(u) * sin(v), sin(u)};
+    auto dir = rotateDirection(rotmat, direction[0], direction[1], direction[2]);
+    //
+    double dist = std::sqrt(pow(x1-x2,2) + pow(y1-y2,2) + pow(z1-z2,2));
     double axis_len = axisLength(a, b, c, dir[0], dir[1], dir[2]);
     return dist > axis_len;
 }
@@ -476,18 +494,8 @@ public:
     {
         double e = 2.71828182846f;
 
-        int MAXROT = 1; // Set your desired size here
-      //  std::vector<std::vector<double>> rotmat( 3, std::vector<double>(3));
+        int MAXROT = 1;
 
-        // Now `rotmat` is a 3D vector with size 1x3x3, initialized with zeros.
-        // You can pass `rotmat` to your `setrot` function.
-
-        // Example usage of setrot function:
-
-       // setrot(ang1, ang2, ang3, anis1, anis2, rotmat);
-
-      //  double x1 =  18.221   , y1 = -6.744, z1 = 0.5;
-      //  double x2 = 18.0865, y2 =  -6.28878, z2 = 0.5;
 
         // Calculate squared distance
         double distance = sqdist(P1x, P1y, P1z, P2x, P2y, P2z, rotmat);
@@ -498,11 +506,6 @@ public:
         double h = sqrt(distance);
 
         //double h = sqrt(pow(P1x - P2x, 2) + pow(P1y - P2y, 2) + pow(P1z - P2z, 2));
-
-        double dx = P2x - P1x;
-        double dy = P2y - P1y;
-        double dz = P2z - P1z;
-
 
         double a = v.get_maxrange();
         //double a = v.get_range(azimuth, phi);
