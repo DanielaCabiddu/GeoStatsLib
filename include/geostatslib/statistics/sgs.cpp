@@ -1020,8 +1020,8 @@ GEOSTATS_INLINE
     tree3d tree(inputData.begin(), inputData.end());
 #endif
     //cout << " size 1"<<tree.nodes_.size()<<endl;
-     //tree3d already_sim_tree;
-     nn_search3d already_sim_tree;
+    //tree3d already_sim_tree;
+    nn_search3d already_sim_tree;
 
 
     int tid = omp_get_thread_num();
@@ -1070,8 +1070,8 @@ GEOSTATS_INLINE
 #else
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
 #endif \ \
-    //tree.range_search(*center_OK, 2 * covar.v.get_maxrange() ); \ \
-    //near = tree.k_nearest(*center_OK, n_input_data);
+            //tree.range_search(*center_OK, 2 * covar.v.get_maxrange() ); \ \
+            //near = tree.k_nearest(*center_OK, n_input_data);
         }
 
         int ndata_inside = 0;
@@ -1115,13 +1115,23 @@ GEOSTATS_INLINE
             if (alreadySim.size() <= n_simulated_data)
             {
                 for (const std::pair<uint, point3d> &p : alreadySim)
-                    if(dist(p.second,*center_OK) < search_scale * covar.v.get_maxrange())
+                {
+
+                    //ellipsoidic neighbourhood search
+                    //check if punto is in the anisotropy elipsoid
+
+                    if(!isDistanceVectorGreaterThanAxis(search_scale* covar.v.get_maxrange(), search_scale* covar.v.get_minrange(),
+                                                         search_scale* covar.v.get_zrange(),
+                                                         rotmat,
+                                                         p.second.get(0),p.second.get(1),p.second.get(2),
+                                                         center_OK->get(0), center_OK->get(1), center_OK->get(2)   ))
                         near.push_back(p.second);
+                }
             }
             else if( alreadySim.size() <= 100 * n_simulated_data )
             {
                 // std::vector<point3d> n =  already_sim_tree.k_nearest(*center_OK, n_simulated_data);
-                std::vector<point3d> n = get_nearest_by_octanct(already_sim_tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_simulated_data , n_simulated_data*8  );
+                std::vector<point3d> n = get_nearest_by_octanct(already_sim_tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_simulated_data , n_simulated_data * 8  );
                     //  get_nearest_by_octanct(already_sim_tree, *center_OK,  1*covar.v.get_maxrange(),covar.v , 2 );
                 for (const point3d &p: n)
                     //if(sqdist(p.get(0),p.get(1),p.get(2), center_OK->get(0), center_OK->get(1), center_OK->get(2), covar.rotmat) < search_scale * covar.v.get_maxrange())
@@ -1299,7 +1309,7 @@ GEOSTATS_INLINE
                             OK_mean = OK_combiner(pesi, *newNear);
 #else
                             OK_mean = OK_combiner(pesi, near);
-                            if(fabs(OK_mean) > 5)
+                          /*  if(fabs(OK_mean) > 5)
                             {
                                 cerr << "Warning "<<endl<<pesi<<endl;
                                 cerr << "C" <<endl<<C<<endl<<D<<endl;
@@ -1308,7 +1318,7 @@ GEOSTATS_INLINE
                                 cerr << *center_OK <<endl;
                                 cerr << OK_mean<<endl;
 
-                            }
+                            }*/
 
 #endif
                         }

@@ -303,7 +303,7 @@ void singlesGs(const uint n_centers,
                covariance covar,
                uint run_id,
                const uint  s = 1,
-               uint n_input_data = 12, uint n_simulated_data = 4, double search_scale  = 1.8
+               uint n_input_data = 12, uint n_simulated_data = 8, double search_scale  = 1.25
                );
 #endif
 

@@ -500,8 +500,6 @@ public:
         // Calculate squared distance
         double distance = sqdist(P1x, P1y, P1z, P2x, P2y, P2z, rotmat);
 
-        // Output the squared distance
-        //std::cout << "Squared Distance: " << distance << std::endl;
 
         double h = sqrt(distance);
 
@@ -539,11 +537,11 @@ public:
         case variogram_type::EXPONENTIAL:
         {
             double cov = 1.0;
-            double esp = -3.*(h/a);
+            double esp = -1.*(h/a);
 
             cov =   c * exp(esp);
             if(h==0)
-                return c +c0;
+                return c + c0 ;
             return (cov);
             break;
         }
