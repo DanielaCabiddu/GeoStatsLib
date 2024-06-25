@@ -1033,6 +1033,10 @@ GEOSTATS_INLINE
     {
 
         unsigned int local_id = centerIndex.at(cid);
+        if(local_id == 130835)
+        {
+            cout <<"debug"<<endl;
+        }
         /*
         if(cid < first_set.size())
         {
@@ -1045,11 +1049,7 @@ GEOSTATS_INLINE
         }
 */
         point3d *center_OK = &krigCenter.at(local_id);
-        /*   if(local_id == 15209)
-        {
-            cout <<"debug"<<endl;
-        }
-*/
+
         //     point3d *center_OK = &krigCenter.at(centerIndex.at(cid));
 
         double OK_mean = 0.0;
@@ -1087,6 +1087,15 @@ GEOSTATS_INLINE
                 ndata_inside++;
             }
         }
+        if(local_id == 130835)
+        {
+            for(point3d p : near)
+            {
+                cout << p << endl;
+            }
+
+        }
+
         if(ndata_inside > 0)
         {
             OK_mean = OK_mean / ndata_inside;
@@ -1238,6 +1247,16 @@ GEOSTATS_INLINE
             //                }
             //            }
 
+            if(local_id == 130835)
+            {
+                cout << "Near:"<<endl;
+                for(point3d p : near)
+                {
+                    cout << p << endl;
+                }
+
+            }
+
             if( near.size() > 2 )
             {
                 C = build_C(near, covar);
@@ -1255,7 +1274,16 @@ GEOSTATS_INLINE
                     }
 
                     OK_mean = OK_combiner(pesi, near);
-                    OK_var = OK_variance(pesi, D);
+                    OK_var = OK_variance(pesi, D, 1-covar.v.nugget);
+
+                    if(local_id == 130835)
+                    {
+                        cout << "C"<<endl<<C<<endl;
+                        cout << "D"<<endl<<D<<endl;
+                        cout << "Pesi"<<endl<<pesi<<endl;
+                        cout << "OK mean"<< OK_mean<<endl;
+                        cout << "OK var"<< OK_var<<endl;
+                    }
 
 
                     if(isnan(OK_mean) ){
@@ -1347,6 +1375,13 @@ GEOSTATS_INLINE
                         //         OK_mean = 0;
                         //         OK_var = 1;
                         //     }
+                        if(local_id == 130835)
+                        {
+                            cout << "- D"<<endl<<D<<endl;
+                            cout << "Pesi"<<endl<<pesi<<endl;
+                            cout << "OK mean"<< OK_mean<<endl;
+                            cout << "OK var"<< OK_var<<endl;
+                        }
 
                     }
                 }

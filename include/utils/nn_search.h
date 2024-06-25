@@ -228,6 +228,8 @@ public:
         //  searchParams.matrices_in_gpu_ram = true;
         searchParams.cores = 0;
         searchParams.max_neighbors = max_NN;
+        searchParams.checks = 64; // Increase the number of checks for more precise search
+        searchParams.eps = 0.0; // Set the error bound to 0 for precise search
         //uint k=30;
         index->radiusSearch(query, indices, distances, r*r, searchParams);
         //index->knnSearch(query, indices, distances, k, searchParams);

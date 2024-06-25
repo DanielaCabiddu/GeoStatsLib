@@ -301,12 +301,12 @@ double OK_variance(const vec &pesi, const vec &D, double cov0)
 {
     double variance = 0.0;
    // variance = variance + dot(pesi, D);
-    for (int i = 0; i < (pesi.size() -1); i++)
+    for (int i = 0; i < (pesi.size() -2); i++)
     {
                variance = variance + (pesi.at(i)* D.at(i));
     }
 
-    return cov0 - variance;
+    return cov0 - variance + pesi.at(pesi.size()-1);
     //return 0.0<(cov0 - variance) ? cov0 - variance : 0;
 }
 
