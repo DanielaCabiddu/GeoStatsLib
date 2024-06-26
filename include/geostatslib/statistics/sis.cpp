@@ -40,8 +40,10 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
 
-    std::random_device rd;
-    std::mt19937 gg(rd());
+//init with a fixed seed for reproducibility
+    std::mt19937 gg(123); // Replace 123 with your desired seed value
+    //std::random_device rd;
+   // std::mt19937 gg(rd());
     //shuffle(remaining_set.begin(), remaining_set.end(), gg);
     std::cout << "*** Starting sIs " << endl;
 

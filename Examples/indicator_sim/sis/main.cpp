@@ -52,7 +52,7 @@ int main()
         {
          //   point3d p = point3d({static_cast<double>(i) , static_cast<double>(j), 0.0 });
 
-            centri.at(i*n_cells_x + j) = point3d({static_cast<double>(i*cell_size + cell_size/2) , static_cast<double>(j*cell_size + cell_size/2.0), 1.001 });
+            centri.at(i*n_cells_x + j) = point3d({static_cast<double>(i*cell_size + cell_size/2) , static_cast<double>(j*cell_size + cell_size/2.0), 1.00 });
         }
     }
 
