@@ -164,7 +164,7 @@ bool isDistanceVectorGreaterThanAxis(double a, double b, double c, const std::ve
 
     std::vector<double> distVec = distanceVector(x1, y1, z1, x2, y2, z2);
     double u = atan2(distVec[2], sqrt(pow(distVec[0], 2) + pow(distVec[1], 2)));
-    double v = M_PI/2 - atan2(distVec[1], distVec[0]);
+    double v = atan2(distVec[1], distVec[0]);
     double vdeg = v * 180.0 / M_PI;
     double udeg = u * 180.0 / M_PI;
 
@@ -173,6 +173,7 @@ bool isDistanceVectorGreaterThanAxis(double a, double b, double c, const std::ve
     //
     double dist = std::sqrt(pow(x1-x2,2) + pow(y1-y2,2) + pow(z1-z2,2));
     double axis_len = axisLength(a, b, c, dir[0], dir[1], dir[2]);
+
     return dist > axis_len;
 }
 

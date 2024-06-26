@@ -65,7 +65,7 @@ public:
     /// \brief get_dimensions
     /// \return
     ///
-     size_t get_dimensions()
+    size_t get_dimensions()
     {
         return dimensions;
     }
@@ -97,6 +97,28 @@ public:
             dist += d * d;
         }
         return sqrt(dist);
+    }
+
+    /**
+         * @brief Overloaded equality operator for comparing two points.
+         *
+         * This function compares two points for equality. It checks if the values of each dimension
+         * and additional variables (if any) are equal.
+         *
+         * @param a The first point to compare.
+         * @param b The second point to compare.
+         * @return true if the points are equal, false otherwise.
+         */
+    friend bool operator==(const point__& a, const point__& b) {
+        for (size_t i = 0; i < dimensions; ++i) {
+            if (a.get(i) != b.get(i)) return false;
+        }
+        if constexpr (num_additional_variables > 0) {
+            for (size_t i = 0; i < num_additional_variables; ++i) {
+                if (a.values_[i] != b.values_[i]) return false;
+            }
+        }
+        return true;
     }
 private:
     std::array<coordinate_type, dimensions> coords_;

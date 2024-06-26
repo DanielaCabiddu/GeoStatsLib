@@ -1033,10 +1033,7 @@ GEOSTATS_INLINE
     {
 
         unsigned int local_id = centerIndex.at(cid);
-        if(local_id == 130835)
-        {
-            cout <<"debug"<<endl;
-        }
+
         /*
         if(cid < first_set.size())
         {
@@ -1066,7 +1063,7 @@ GEOSTATS_INLINE
             //tree.k_nearest_per_octant(*center_OK,n_input_data/4);
 #ifdef GEOSTATLIB_USES_FLANN
 
-            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(),covar.v , n_input_data , n_input_data*8  );
+            near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), covar.v , n_input_data , n_input_data*8, search_scale  );
 #else
             near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), n_input_data / 4  );
 #endif \ \
@@ -1087,14 +1084,7 @@ GEOSTATS_INLINE
                 ndata_inside++;
             }
         }
-        if(local_id == 130835)
-        {
-            for(point3d p : near)
-            {
-                cout << p << endl;
-            }
 
-        }
 
         if(ndata_inside > 0)
         {
@@ -1217,10 +1207,21 @@ GEOSTATS_INLINE
 
                     const cinolib::vec3d center = mesh.poly_centroid(p.first);
 
+                    //check if points already simulated are too close to sampled points
+
                     point3d punto({center.x(),center.y(),center.z()}, {p.second});
+                    bool unique = true;
+                    for(auto& n : near)
+                    {
+                        if(dist(n, punto)<0.25 * edge_avg)
+                        {
+                            unique = false;
+                            break;
+                        }
+                    }
+                    if(unique)
+                        near.push_back(punto);
 
-
-                    near.push_back(punto);
 
                     //if(sqdist(punto.get(0),punto.get(1),punto.get(2), center_OK->get(0), center_OK->get(1), center_OK->get(2), covar.rotmat) < search_scale * covar.v.get_maxrange() *search_scale * covar.v.get_maxrange())
                     //    near.push_back(punto);
@@ -1247,15 +1248,7 @@ GEOSTATS_INLINE
             //                }
             //            }
 
-            if(local_id == 130835)
-            {
-                cout << "Near:"<<endl;
-                for(point3d p : near)
-                {
-                    cout << p << endl;
-                }
 
-            }
 
             if( near.size() > 2 )
             {
@@ -1275,15 +1268,6 @@ GEOSTATS_INLINE
 
                     OK_mean = OK_combiner(pesi, near);
                     OK_var = OK_variance(pesi, D, 1-covar.v.nugget);
-
-                    if(local_id == 130835)
-                    {
-                        cout << "C"<<endl<<C<<endl;
-                        cout << "D"<<endl<<D<<endl;
-                        cout << "Pesi"<<endl<<pesi<<endl;
-                        cout << "OK mean"<< OK_mean<<endl;
-                        cout << "OK var"<< OK_var<<endl;
-                    }
 
 
                     if(isnan(OK_mean) ){
@@ -1337,16 +1321,7 @@ GEOSTATS_INLINE
                             OK_mean = OK_combiner(pesi, *newNear);
 #else
                             OK_mean = OK_combiner(pesi, near);
-                          /*  if(fabs(OK_mean) > 5)
-                            {
-                                cerr << "Warning "<<endl<<pesi<<endl;
-                                cerr << "C" <<endl<<C<<endl<<D<<endl;
-                                for(point3d p : near)
-                                    cerr << p <<endl;
-                                cerr << *center_OK <<endl;
-                                cerr << OK_mean<<endl;
 
-                            }*/
 
 #endif
                         }
@@ -1371,28 +1346,16 @@ GEOSTATS_INLINE
                         OK_var = OK_variance(pesi, D);
 #endif
                         isSingular = false;
-                        //     if(!check_coherence(pesi,D)){
-                        //         OK_mean = 0;
-                        //         OK_var = 1;
-                        //     }
-                        if(local_id == 130835)
-                        {
-                            cout << "- D"<<endl<<D<<endl;
-                            cout << "Pesi"<<endl<<pesi<<endl;
-                            cout << "OK mean"<< OK_mean<<endl;
-                            cout << "OK var"<< OK_var<<endl;
-                        }
+
 
                     }
                 }
 
-                // D = build_D(*near, *center_OK, covar);
-                //
 
             }
             else
             {
-                cout<<"!! Warning a completely random value has been generated !!"<<endl;
+                cout<<"!! No data found!! Warning a completely random value has been generated !!"<<endl;
                 OK_mean = 0;
                 OK_var = 1;
             }
