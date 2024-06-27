@@ -127,7 +127,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             std::vector<double> result(categories.size());
 
             unsigned int index = centerIndex.at(ind);
-
+#pragma omp parallel for
             for(uint cat = 0; cat<categories.size(); cat++)
             {
                 covariance covar(variograms.at(cat));
