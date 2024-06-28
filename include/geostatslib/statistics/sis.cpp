@@ -19,7 +19,7 @@
 
 
 void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data, const std::vector<int> categories, const std::vector<Variogram> variograms,
-                  const uint n_sim, const uint n_input_data, double search_radius_scale)
+                  const uint n_sim, const uint n_input_data, const uint n_simulated_data, double search_radius_scale)
 {
 #if !defined(GEOSTATSLIB_USES_ARMADILLO)
 
@@ -94,7 +94,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         nodes.at(index).set_value(0,index);
     }
 
-
+//#pragma omp parallel for
     for(unsigned int n = 0; n< n_sim; n++)
     {
         std::cout << "ITERATION N° " << n <<std::endl;
@@ -103,7 +103,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         ///
         shuffle(centerIndex.begin(), centerIndex.end(), gg);
 
-        double search_scale = 1.2;
+       // double search_scale = 1.2;
 
         std::vector<short> rs(nodes.size());
 
@@ -146,13 +146,12 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 uint nearest_as = 3;
                 if (input_data.size() > 0)
                     //   near = tree.range_search(*center_OK, search_scale * covar.v.get_maxrange(), dists, n_input_data);
-                    near = get_nearest_by_octanct(tree, *center_OK,  search_scale * covar.v.get_maxrange(), covar.v , n_input_data, 40 ,search_radius_scale );
+                    near = get_nearest_by_octanct(tree, *center_OK,  search_radius_scale * covar.v.get_maxrange(), covar.v , n_input_data, 40 ,search_radius_scale );
 
 
 
 
-             //   if(near.size() > n_input_data)
-             //       near.resize(n_input_data);
+
 
                 vector<double> marg_p(categories.size());
                 for( int k = near.size() - 1; k >= 0; k--)
@@ -160,8 +159,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                     for (int c = 0; c < categories.size(); c++)
                     {
                         unsigned int l = near.at(k).get_value(0);
-                        //  if(indicator_variables.at(1).at(l) == 1)
-                        //      cout<<"2"<<endl;
+
                         marg_p.at(c) = marg_p.at(c) + indicator_variables.at(c).at(l);
                     }
 
@@ -175,8 +173,8 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
                 if(ind > 4)
                 {
-                    uint nearest_as = 2;
-                    as_near = get_nearest_by_octanct(already_sim_tree, *center_OK,  covar.v.get_maxrange() ,covar.v , nearest_as, 40, search_radius_scale );
+
+                    as_near = get_nearest_by_octanct(already_sim_tree, *center_OK,  covar.v.get_maxrange() ,covar.v , n_simulated_data, 40, search_radius_scale );
                 }
                 //   as_near = already_sim_tree.range_search(*center_OK, covar.v.get_maxrange(), dists, n_input_data);
                 //if(as_near.size() > 8)

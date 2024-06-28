@@ -36,7 +36,7 @@ void parallel_sis(std::vector<point3d> &nodes,
                        std::vector<point3d> &input_data,
                        const std::vector<int> categories,
                        const std::vector<Variogram> variograms, const uint n_sim = 10,
-                       const uint n_input_data = 4, double search_radius_scale = 1.2
+                       const uint n_input_data = 4, const uint n_simulated_data = 3, double search_radius_scale = 1.6
                        );
 
 
