@@ -88,7 +88,7 @@ int main()
 
 
 
-        parallel_sis(centri, data, classes, varios, 50, 3, 0.25);
+        parallel_sis(centri, data, classes, varios, 15, 4, 3,0.75);
 
 
     ofstream myfile;

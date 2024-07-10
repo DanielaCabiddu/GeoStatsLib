@@ -94,6 +94,20 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         nodes.at(index).set_value(0,index);
     }
 
+    // variable to store pdfs of each simulation
+    std::vector<std::vector<std::vector<double>>> pdfs;
+    //init pdfs with number of simulations, number of nodes, number of categories
+    for(unsigned int n = 0; n< n_sim; n++)
+    {
+        std::vector<std::vector<double>> pdf;
+        for(unsigned int index = 0; index < centerIndex.size(); index++)
+        {
+            std::vector<double> pdf_cat(categories.size(),0);
+            pdf.push_back(pdf_cat);
+        }
+        pdfs.push_back(pdf);
+    }
+
 //#pragma omp parallel for
     for(unsigned int n = 0; n< n_sim; n++)
     {
@@ -118,6 +132,8 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
         nn_search3d already_sim_tree;
         std::vector<point3d> v_n;
+
+
 
         for(unsigned int ind = 0; ind < centerIndex.size(); ind++)
         {
@@ -176,9 +192,6 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
                     as_near = get_nearest_by_octanct(already_sim_tree, *center_OK,  covar.v.get_maxrange() ,covar.v , n_simulated_data, 40, search_radius_scale );
                 }
-                //   as_near = already_sim_tree.range_search(*center_OK, covar.v.get_maxrange(), dists, n_input_data);
-                //if(as_near.size() > 8)
-                //    as_near.resize(8);
 
 
                 if(!data_inside_this_cell)
@@ -282,7 +295,13 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             {
                 result.at(j) = result.at(j) / cumulative;
             }
-            for(uint j = 1; j<categories.size(); j++)//ensure that cpdf cumulate at 1
+
+            for(uint j = 0; j<categories.size(); j++) //store pdf for each simualiton
+            {
+                pdfs.at(n).at(index).at(j) = result.at(j);
+            }
+
+            for(uint j = 1; j<categories.size(); j++) //compute cdf
             {
                 result.at(j) += result.at(j-1);
             }
@@ -326,6 +345,38 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         } //end loop on centers
         results.at(n) = rs;
     } //end loop on simulation;
+
+    //compute the average pdf for each node and each simualiton
+    std::vector<std::vector<double>> avg_pdf;
+    for(unsigned int index = 0; index < centerIndex.size(); index++)
+    {
+        std::vector<double> avg_pdf_cat(categories.size(),0);
+        for(unsigned int n = 0; n < n_sim; n++)
+        {
+            for(unsigned int j = 0; j<categories.size(); j++)
+            {
+                avg_pdf_cat.at(j) += pdfs.at(n).at(index).at(j);
+            }
+        }
+        for(unsigned int j = 0; j<categories.size(); j++)
+        {
+            avg_pdf_cat.at(j) = avg_pdf_cat.at(j) / n_sim;
+        }
+        avg_pdf.push_back(avg_pdf_cat);
+    }
+
+    //save to files the average pdfs
+    for(unsigned int j = 0; j<categories.size(); j++)
+    {
+        std::ofstream file;
+        file.open("pdf_cat_"+std::to_string(j)+".txt");
+        for(unsigned int index = 0; index < centerIndex.size(); index++)
+        {
+            file << avg_pdf.at(index).at(j) << std::endl;
+        }
+        file.close();
+    }
+
     ///
     /// Apply MAP
     /// Search for the most frequent cat and set as result
