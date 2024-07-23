@@ -40,10 +40,10 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
 
-//init with a fixed seed for reproducibility
+    //init with a fixed seed for reproducibility
     std::mt19937 gg(123); // Replace 123 with your desired seed value
     //std::random_device rd;
-   // std::mt19937 gg(rd());
+    // std::mt19937 gg(rd());
     //shuffle(remaining_set.begin(), remaining_set.end(), gg);
     std::cout << "*** Starting sIs " << endl;
 
@@ -108,7 +108,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         pdfs.push_back(pdf);
     }
 
-//#pragma omp parallel for
+    //#pragma omp parallel for
     for(unsigned int n = 0; n< n_sim; n++)
     {
         std::cout << "ITERATION N° " << n <<std::endl;
@@ -117,7 +117,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         ///
         shuffle(centerIndex.begin(), centerIndex.end(), gg);
 
-       // double search_scale = 1.2;
+        // double search_scale = 1.2;
 
         std::vector<short> rs(nodes.size());
 
@@ -146,6 +146,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 #pragma omp parallel for
             for(uint cat = 0; cat<categories.size(); cat++)
             {
+
                 covariance covar(variograms.at(cat));
                 point3d *center_OK = &nodes.at(index);
 
@@ -219,13 +220,19 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
                     //ORDINARY KRIGING
                     // Check if there are any duplicate elements in 'near' vector
+                    if(index == 16796)
+                    {
+                        fabs(1);
+                        cout << "stop" << endl;
+                    }
+
 
                     std::vector<point3d> unique_near;
                     for (const auto& point : near) {
                         bool unique = true;
                         for(auto& point2 : unique_near)
                         {
-                            if(dist(point,point2)<2)
+                            if(dist(point,point2)<1)
                                 unique = false;
                         }
                         if(unique)
@@ -235,7 +242,11 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                     }
                     near = unique_near;
 
-
+                    if(index == 16796 && cat == 4)
+                    {
+                        fabs(1);
+                        cout << "stop" << endl;
+                    }
 
 
                     if(near.size() > 0)
