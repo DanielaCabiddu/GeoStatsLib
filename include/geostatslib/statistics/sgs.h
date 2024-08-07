@@ -267,6 +267,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          const uint n_input_data,
                          const uint n_simulated_data,
                          const double search_scale,
+                         const bool search_by_octant = true,
                          const uint seed = 1);
 
 ///
