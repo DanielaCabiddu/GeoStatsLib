@@ -80,7 +80,13 @@ SGSResults parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                          const double nugget,
                          const variogram_type &type,
                          const uint max_iters,
-                         const normalscore &gaussian_samples, const uint seed = 1);
+                         const normalscore &gaussian_samples,
+                         const uint n_input_data,
+                         const uint n_simulated_data,
+                         const double search_scale,
+                         const bool search_by_octant = true,
+                         const uint seed = 1
+                         );
 ///
 /// \brief parallel_sgs2
 /// \abstract this function takes variogram parameters individually (range,sill, nugget, type). Only omnidirectional variogram
@@ -109,7 +115,14 @@ std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V
                          const double sill,
                          const double nugget,
                          const variogram_type &type,
-                         const uint max_iters
+                         const uint max_iters,
+                         const uint n_input_data,
+                         const uint n_simulated_data,
+                         const double search_scale,
+                         const bool search_by_octant = true,
+                         const uint seed = 1
+
+
                          );
 
 
@@ -135,7 +148,12 @@ std::vector<std::vector<point3d>> parallel_sgs2 (const cinolib::AbstractMesh<M,V
                                                 const std::vector<double> &samples_y,
                                                 const std::vector<double> &samples_z,
                                                 Variogram &vario,
-                                                const uint max_iters, const uint seed =1
+                                                const uint max_iters,
+                                                const uint n_input_data,
+                                                const uint n_simulated_data,
+                                                const double search_scale,
+                                                const bool search_by_octant = true,
+                                                const uint seed =1
                                                 );
 
 template<class M, // mesh attributes
@@ -150,6 +168,10 @@ SGSResults parallel_sgs2 (const cinolib::AbstractMesh<M,V,E,P> &mesh,
                                                 Variogram &vario,
                                                 const uint max_iters,
                                                 const normalscore &gaussian_samples,
+                                                const uint n_input_data = 4,
+
+                         const uint n_simulated_data = 3,
+                         const bool search_by_octant = true,
                                                 const uint seed = 1
                                                 );
 
@@ -198,8 +220,9 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                   std::string type_extraction,
                   const double min_extr,
                   const double max_extr,
-                         const uint n_input_data = 6,
-                         const uint n_simulated_data = 2,
+                         const uint n_input_data,
+                         const uint n_simulated_data = 5,
+                         const bool search_by_octant = true,
                          const uint seed = 1
                          );
 
@@ -241,8 +264,9 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          std::string type_extraction,
                          const double min_extr,
                          const double max_extr,
-                         const uint n_input_data = 6,
-                         const uint n_simulated_data = 2,
+                         const uint n_input_data,
+                         const uint n_simulated_data,
+                         const double search_scale,
                          const uint seed = 1);
 
 ///
@@ -302,9 +326,8 @@ void singlesGs(const uint n_centers,
                std::vector<point3d> &inputData,
                covariance covar,
                uint run_id,
-               const uint  s = 1,
-               uint n_input_data = 3, uint n_simulated_data = 8, double search_scale  = 1
-               );
+               uint n_input_data , uint n_simulated_data, double search_scale,
+               bool search_by_octant,                const uint  s = 1);
 #endif
 
 #if defined(GEOSTATSLIB_USES_ARMADILLO) && !defined(GEOSTATSLIB_USES_CINOLIB)
