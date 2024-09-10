@@ -279,7 +279,7 @@ GEOSTATS_INLINE
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
     {
-        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar, j, n_input_data, n_simulated_data, seed);
+        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar, j, n_input_data, n_simulated_data, search_scale, search_by_octant, seed);
     }
 
     string file2= "sgs_output_data";
@@ -1943,7 +1943,7 @@ std::vector<std::vector<point3d> > parallel_sgs2(const cinolib::AbstractMesh<M, 
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
     {
-        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j, seed, n_input_data, n_simulated_data, search_scale, search_by_octant);
+        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j, n_input_data, n_simulated_data, search_scale, search_by_octant, seed);
     }
 
     string file2= "sgs_output_data";
@@ -2076,7 +2076,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
 #pragma omp parallel for
     for (uint j = 0; j < max_iters; j++)
     {
-        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j,seed);
+        singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar,j, n_input_data, n_simulated_data, search_scale, search_by_octant, seed);
     }
 
     string file2= "sgs_output_data";
@@ -2218,7 +2218,7 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
     {
         singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar, j,
 
-                  n_input_data, n_simulated_data,1,true,seed);
+                  n_input_data, n_simulated_data, search_scale, search_by_octant, seed);
     }
 
     string file2= "sgs_output_data";
