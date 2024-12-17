@@ -331,6 +331,17 @@ void singlesGs(const uint n_centers,
                bool search_by_octant,                const uint  s = 1);
 #endif
 
+#if defined(GEOSTATSLIB_USES_ARMADILLO)
+void singlesGs(std::vector<point3d> &krigCenter,
+               std::vector<point3d> inputData,
+               covariance covar,
+               uint run_id,
+               uint n_input_data , uint n_simulated_data, double search_scale,
+               bool search_by_octant, const double distance_cutoff = 1,   const uint  s = 1);
+
+#endif
+
+
 #if defined(GEOSTATSLIB_USES_ARMADILLO) && !defined(GEOSTATSLIB_USES_CINOLIB)
 SGSResults parallel_sgs (const  vector<point3d> &centers,
                          const std::vector<double> &samples_values,
