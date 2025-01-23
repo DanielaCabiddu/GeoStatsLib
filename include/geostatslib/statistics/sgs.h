@@ -270,6 +270,37 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          const bool search_by_octant = true,
                          const uint seed = 1);
 
+
+
+/**
+ * @brief Performs parallel sequential Gaussian simulation (SGS) on a set of points.
+ *
+ * This function performs parallel SGS on a set of points using variogram-based covariance.
+ * It cleans the input data from duplicated values, initializes the results, and performs
+ * the simulation in parallel using OpenMP.
+ *
+ * @param krigCenter A vector of points representing the kriging center.
+ * @param samples_values A vector of sample values.
+ * @param samples_x A vector of x-coordinates of the samples.
+ * @param samples_y A vector of y-coordinates of the samples.
+ * @param samples_z A vector of z-coordinates of the samples.
+ * @param vario A reference to a Variogram object used for covariance calculation.
+ * @param max_iters The maximum number of iterations for the simulation.
+ * @param n_input_data The number of input data points.
+ * @param n_simulated_data The number of simulated data points.
+ * @param search_scale The scale used for the search neighborhood.
+ * @param search_by_octant A boolean indicating whether to search by octant.
+ * @param seed The seed for random number generation.
+ * @return A vector of vectors of points representing the simulation results for each iteration.
+ */
+std::vector<std::vector<point3d>> parallel_sgs2(std::vector<point3d> krigCenter, const std::vector<double> &samples_values,
+                                                const std::vector<double> &samples_x, const std::vector<double> &samples_y, const std::vector<double> &samples_z,
+                                                Variogram &vario, const uint max_iters,
+                                                const uint n_input_data, const uint n_simulated_data,
+                                                const double search_scale,
+                                                const bool search_by_octant,
+                                                const uint seed = 1);
+
 ///
 /// \brief multimesh_sGs
 /// \param mesh
