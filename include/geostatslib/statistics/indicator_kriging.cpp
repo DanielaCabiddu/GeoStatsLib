@@ -28,8 +28,6 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
 
     for(uint j = 0; j<categories.size(); j++)
     {
-
-
         ///
         /// compute marginal probability for simple kriging
         ///
@@ -44,6 +42,7 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
 
         }
     }
+
     for(uint j = 0; j<categories.size(); j++)
         marginal_probability.at(j) = marginal_probability.at(j)/input_data.size();
 

@@ -220,11 +220,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
                     //ORDINARY KRIGING
                     // Check if there are any duplicate elements in 'near' vector
-                    if(index == 16796)
-                    {
-                        fabs(1);
-                        cout << "stop" << endl;
-                    }
+
 
 
                     std::vector<point3d> unique_near;
@@ -242,11 +238,6 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                     }
                     near = unique_near;
 
-                    if(index == 16796 && cat == 4)
-                    {
-                        fabs(1);
-                        cout << "stop" << endl;
-                    }
 
 
                     if(near.size() > 0)

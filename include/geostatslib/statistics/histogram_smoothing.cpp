@@ -2,11 +2,11 @@
 #include <chrono>
 #include "stats.h"
 
-
-
+// This file contains various statistical methods for histogram smoothing, including CDF computations and objective functions.
 
 double compute_cdf(vector<double> &z, double value )
 {
+    // Sort the data and accumulate probabilities until the value threshold is reached
     uint i = 0;
     const double p = 1/z.size();
     uint index = 0;
@@ -30,8 +30,10 @@ double compute_cdf(vector<double> &z, double value )
 
 }
 
+// Overloaded function that computes the CDF using explicit probability weights
 double compute_cdf(vector<double> &z, vector<double> &p, double value )
 {
+    // Sort both data and corresponding probabilities, then sum up weights up to the threshold
     uint i = 0;
 
     uint index = 0;
@@ -70,8 +72,10 @@ double compute_cdf(vector<double> &z, vector<double> &p, double value )
 
 }
 
+// Function that returns a vector of CDFs for multiple input values (uniform probabilities)
 vector<double> compute_cdf(vector<double> &z, vector<double> values )
 {
+    // Loop through the given values and compute the CDF for each one
     vector<double> result;
     for(double v : values)
     {
@@ -81,8 +85,10 @@ vector<double> compute_cdf(vector<double> &z, vector<double> values )
     return result;
 }
 
+// Overloaded function that returns a vector of CDFs for multiple values, using weights
 vector<double> compute_cdf(vector<double> &z, vector<double> &p, vector<double> values )
 {
+    // Loop through the given values and compute the CDF with weighted probabilities
     vector<double> result;
     for(double v : values)
     {
@@ -92,9 +98,10 @@ vector<double> compute_cdf(vector<double> &z, vector<double> &p, vector<double> 
     return result;
 }
 
-
+// Computes variance based on weighted or unweighted data
 double compute_var(vector<double> &z, vector<double> &p, double mean)
 {
+    // Sum of squared deviations from the mean, scaled by probability
     double var = 0;
     for (int i = 0; i< z.size(); i++)
     {
@@ -103,8 +110,10 @@ double compute_var(vector<double> &z, vector<double> &p, double mean)
     return var;
 }
 
+// Computes mean; handles both standard mean and weighted mean
 double compute_mean(vector<double> &z, vector<double> *p)
 {
+    // Either compute the weighted sum or the simple average of the data
     double mean = 0;
     if(p != nullptr){
 
@@ -125,8 +134,10 @@ double compute_mean(vector<double> &z, vector<double> *p)
     return mean;
 }
 
+// Computes the sum of squared differences between two vectors of the same size
 double get_sq_differences_bv(vector<double> v1, vector<double> v2)
 {
+    // Verify length match and accumulate squared differences
     if( !(v1.size() == v2.size()) ){
         cerr<<"ERROR - different vectors size - can not compute difference element by element";
         exit(999);
@@ -140,8 +151,10 @@ double get_sq_differences_bv(vector<double> v1, vector<double> v2)
 
 }
 
+// Objective function that compares the CDFs and means of two distributions
 double obj_function(vector<double> &zt, vector<double> &z, vector<double> &p)
 {
+    // Generates quantiles, computes differences in CDF and mean, then returns a combined score
     double min = *min_element(zt.begin(),zt.end());
     double max = *max_element(zt.begin(),zt.end());
 
@@ -166,8 +179,10 @@ double obj_function(vector<double> &zt, vector<double> &z, vector<double> &p)
     return (2*dq) + da;
 }
 
+// Overloaded objective function allowing a weight vector for the target data
 double obj_function(vector<double> &zt, vector<double> &weight, vector<double> &z, vector<double> &p)
 {
+    // Similar to the previous function but uses a custom weight to compute the target CDF and mean
     double min = *min_element(zt.begin(),zt.end());
     double max = *max_element(zt.begin(),zt.end());
 
@@ -201,9 +216,10 @@ double obj_function(vector<double> &zt, vector<double> &weight, vector<double> &
 /// \abstract
 ///
 
-
+// Main histogram smoothing function that tries to adjust probabilities to fit the data distribution
 void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<double> &p, uint num_elements)
 {
+    // Iteratively adjust probability values based on random indices to reduce the objective function
     double min = *min_element(data.begin(),data.end());
     double max = *max_element(data.begin(),data.end());
 
@@ -276,9 +292,27 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 /// \param max_iterations
 ///
 
+// Overloaded histogram smoothing function that supports a custom weight vector and iteration limit
+/**
+ * @brief Smooths a histogram using a weighted target distribution and iterative refinement.
+ *
+ * This function refines the probability distribution with respect to the weighted target,
+ * updating until the maximum number of iterations or convergence is reached.
+ *
+ * @param data A vector of doubles representing the data to be smoothed.
+ * @param weight A vector of doubles representing the weights associated with the data.
+ * @param z A reference to a vector of doubles that will be filled with the bin centers.
+ * @param p A reference to a vector of doubles that will be filled with the probability distribution.
+ * @param min The minimum value of the data range.
+ * @param max The maximum value of the data range.
+ * @param num_elements The number of elements (bins) in the histogram.
+ * @param max_iterations The maximum number of iterations for the refinement process.
+ * @return A vector of doubles representing the smoothed histogram values.
+ */
 vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
                            double min,double max, uint num_elements, uint max_iterations)
 {
+    // Refine the probability distribution with respect to the weighted target, updating until max iterations or convergence
     unsigned seed1 = std::chrono::system_clock::now().time_since_epoch().count();
 
     num_elements += 2;
