@@ -132,6 +132,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
         nn_search3d already_sim_tree;
         std::vector<point3d> v_n;
+        v_n.reserve(centerIndex.size() / 10); // Pre-reserve some reasonable space
 
 
 
@@ -220,11 +221,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
                     //ORDINARY KRIGING
                     // Check if there are any duplicate elements in 'near' vector
-                    if(index == 16796)
-                    {
-                        fabs(1);
-                        cout << "stop" << endl;
-                    }
+
 
 
                     std::vector<point3d> unique_near;
@@ -242,11 +239,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                     }
                     near = unique_near;
 
-                    if(index == 16796 && cat == 4)
-                    {
-                        fabs(1);
-                        cout << "stop" << endl;
-                    }
+
 
 
                     if(near.size() > 0)
@@ -355,6 +348,9 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
         } //end loop on centers
         results.at(n) = rs;
+        v_n.clear();
+        already_sim_tree.clear();
+
     } //end loop on simulation;
 
     //compute the average pdf for each node and each simualiton
@@ -380,7 +376,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     for(unsigned int j = 0; j<categories.size(); j++)
     {
         std::ofstream file;
-        file.open("pdf_cat_"+std::to_string(j)+".txt");
+        file.open("pdf_cat_"+std::to_string(categories.at(j))+".txt");
         for(unsigned int index = 0; index < centerIndex.size(); index++)
         {
             file << avg_pdf.at(index).at(j) << std::endl;
