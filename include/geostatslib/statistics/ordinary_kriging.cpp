@@ -964,7 +964,7 @@ bool check_coherence( arma::vec &pesi, const arma::vec &D)
 }
 
 GEOSTATS_INLINE
-bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> nearest, covariance &covar, double &estimate, double &kr_variance)
+bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, covariance &covar, double &estimate, double &kr_variance)
 {
     mat C;
     vec D,pesi;

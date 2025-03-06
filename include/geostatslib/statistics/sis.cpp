@@ -1,69 +1,73 @@
-#include "sis.h"
+// Inclusione degli header necessari
+#include "sis.h"                // Definizione della classe/funzioni SIS
+#include "../geostats_inline.h" // Utility inline per geostatistica
+#include "stats.h"              // Funzioni statistiche generali
 
-#include "../geostats_inline.h"
-#include "stats.h"
-
-
+// Inclusione condizionale se si usa cinolib (libreria per mesh)
 #ifdef GEOSTATSLIB_USES_CINOLIB
 #include <cinolib/profiler.h>
 #include <cinolib/meshes/abstract_mesh.h>
 #endif
 
-#include <omp.h>
+#include <omp.h>                // Supporto per la parallelizzazione OpenMP
 
 #include <iostream>
 #include <map>
 #include <queue>
 #include <algorithm>
 
-
-
+/**
+ * Funzione per eseguire simulazioni sequenziali ad indicatori (SIS) in parallelo
+ *
+ * @param nodes - punti su cui eseguire la simulazione (output)
+ * @param input_data - dati di input (misurazioni note)
+ * @param categories - vettore di categorie (valori interi discreti possibili)
+ * @param variograms - modelli di variogramma per ogni categoria
+ * @param n_sim - numero di simulazioni da eseguire
+ * @param n_input_data - numero massimo di dati di input da considerare per ogni nodo
+ * @param n_simulated_data - numero massimo di dati già simulati da considerare
+ * @param search_radius_scale - fattore di scala per il raggio di ricerca
+ */
 void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data, const std::vector<int> categories, const std::vector<Variogram> variograms,
                   const uint n_sim, const uint n_input_data, const uint n_simulated_data, double search_radius_scale)
 {
 #if !defined(GEOSTATSLIB_USES_ARMADILLO)
-
-
-
-
+    // Controllo iniziale: la libreria Armadillo è necessaria per le operazioni di algebra lineare
     std::cerr << "ARMADILLO Library is required to exploit " << __FUNCTION__ << std::endl;
-
-
-
     return SGSResults();
-
 #else
 
-    uint n_centers = nodes.size();
-    std::vector<uint32_t> centerIndex(n_centers);
-    std::vector<short> guessed_cat(n_centers);
+    // Inizializzazione delle strutture dati principali
+    uint n_centers = nodes.size();                // Numero di nodi da simulare
+    std::vector<uint32_t> centerIndex(n_centers); // Indici dei nodi
+    std::vector<short> guessed_cat(n_centers);    // Categorie finali stimate per i nodi
+    
+    // Inizializzazione degli indici dei nodi
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
 
-    //init with a fixed seed for reproducibility
-    std::mt19937 gg(123); // Replace 123 with your desired seed value
-    //std::random_device rd;
-    // std::mt19937 gg(rd());
-    //shuffle(remaining_set.begin(), remaining_set.end(), gg);
+    // Inizializzazione del generatore di numeri casuali con seed fisso per riproducibilità
+    std::mt19937 gg(123);
     std::cout << "*** Starting sIs " << endl;
 
+    // Preparazione delle variabili indicatrici per ogni categoria
     std::vector<std::vector<unsigned short>> indicator_variables;
     std::vector<std::vector<unsigned short>> already_sim_indicator_variables;
     std::vector<short> variable(input_data.size());
-    std::vector<std::vector<short>> results (n_sim);
-    std::vector<double> marginal_probability(categories.size(),0);
-    for(uint j = 0; j<categories.size(); j++)
-    {
+    
+    // Contatori per calcolare la moda (categoria più frequente) dopo tutte le simulazioni
+    std::vector<std::vector<unsigned int>> cat_counts(centerIndex.size(), std::vector<unsigned int>(categories.size(), 0));
+    
+    // Calcolo delle probabilità marginali per ogni categoria
+    std::vector<double> marginal_probability(categories.size(), 0);
+    
+    // Costruzione delle variabili indicatrici: per ogni categoria, creo un vettore
+    // dove ogni elemento è 1 se il dato corrispondente appartiene a quella categoria, 0 altrimenti
+    for(uint j = 0; j < categories.size(); j++) {
         std::vector<unsigned short> indicator_variable(input_data.size());
 
-        ///
-        /// Building the indicator variable
-        ///
-
-        for(uint k = 0; k<indicator_variable.size(); k++)
-        {
-            if(input_data.at(k).get_value(0) == categories.at(j))
-            {
+        for(uint k = 0; k < indicator_variable.size(); k++) {
+            if(input_data.at(k).get_value(0) == categories.at(j)) {
                 indicator_variable.at(k) = 1;
                 marginal_probability.at(j) += 1;
             }
@@ -72,338 +76,260 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         }
         indicator_variables.push_back(indicator_variable);
     }
-    for(uint j = 0; j<categories.size(); j++)
+    
+    // Normalizzazione delle probabilità marginali
+    for(uint j = 0; j < categories.size(); j++)
         marginal_probability.at(j) = marginal_probability.at(j)/input_data.size();
 
-    ///
-    /// make input data pointing to variables and
-    ///
-    for(unsigned int k = 0; k < input_data.size(); k++)
-    {
+    // Salvo i valori originali dei dati di input e li sostituisco con indici
+    // per ottimizzare l'accesso con la struttura ad albero di ricerca
+    for(unsigned int k = 0; k < input_data.size(); k++) {
         variable.at(k) = input_data.at(k).get_value(0);
-        input_data.at(k).set_value(0,k);
+        input_data.at(k).set_value(0, k);
     }
-    // tree3d   tree(input_data.begin(), input_data.end());
+    
+    // Creazione struttura di ricerca spaziale efficiente per i dati di input
     nn_search3d tree(input_data.begin(), input_data.end());
 
-    for(unsigned int index = 0; index < centerIndex.size(); index++)
-    {
-        std::vector<unsigned short> var(categories.size(),0);
-        already_sim_indicator_variables.push_back( var );
-
-        nodes.at(index).set_value(0,index);
+    // Inizializzazione delle variabili indicatrici per i nodi simulati
+    for(unsigned int index = 0; index < centerIndex.size(); index++) {
+        std::vector<unsigned short> var(categories.size(), 0);
+        already_sim_indicator_variables.push_back(var);
+        nodes.at(index).set_value(0, index);
     }
 
-    // variable to store pdfs of each simulation
-    std::vector<std::vector<std::vector<double>>> pdfs;
-    //init pdfs with number of simulations, number of nodes, number of categories
-    for(unsigned int n = 0; n< n_sim; n++)
-    {
-        std::vector<std::vector<double>> pdf;
-        for(unsigned int index = 0; index < centerIndex.size(); index++)
-        {
-            std::vector<double> pdf_cat(categories.size(),0);
-            pdf.push_back(pdf_cat);
-        }
-        pdfs.push_back(pdf);
-    }
+    // Struttura efficiente per memorizzare le PDF (funzioni di densità di probabilità)
+    // per ogni simulazione, nodo e categoria
+    std::vector<double> pdfs(n_sim * centerIndex.size() * categories.size(), 0.0);
 
-    //#pragma omp parallel for
-    for(unsigned int n = 0; n< n_sim; n++)
-    {
-        std::cout << "ITERATION N° " << n <<std::endl;
-        ///
-        /// \brief shuffle the order of visiting nodes
-        ///
-        shuffle(centerIndex.begin(), centerIndex.end(), gg);
+    // Funzione helper per accedere alle PDF in modo efficiente
+    auto getPdf = [&](size_t sim, size_t node, size_t cat) -> double& {
+        return pdfs[sim * centerIndex.size() * categories.size() + node * categories.size() + cat];
+    };
 
-        // double search_scale = 1.2;
+    // Inizializzazione della PDF media su tutte le simulazioni
+    std::vector<std::vector<double>> avg_pdf(centerIndex.size(), std::vector<double>(categories.size(), 0.0));
 
-        std::vector<short> rs(nodes.size());
+    // Struttura per accumulare i conteggi di tutte le simulazioni, thread-safe
+    std::vector<std::vector<unsigned int>> thread_safe_cat_counts(centerIndex.size(), std::vector<unsigned int>(categories.size(), 0));
 
+    // Inizio della sezione parallela OpenMP
+#pragma omp parallel
+{
+    // Ogni thread usa copie locali delle strutture dati per evitare conflitti
+    std::vector<std::vector<unsigned int>> local_cat_counts(centerIndex.size(), std::vector<unsigned int>(categories.size(), 0));
+    std::vector<std::vector<double>> local_avg_pdf(centerIndex.size(), std::vector<double>(categories.size(), 0.0));
+    
+    // Ogni thread ha il proprio generatore di numeri casuali con seed diversi
+    unsigned int thread_id = omp_get_thread_num();
+    unsigned int thread_seed = 123 + thread_id;
+    std::mt19937 thread_gg(thread_seed);
+    
+    // Distribuisce le n_sim simulazioni tra i thread disponibili
+#pragma omp for schedule(dynamic)
+    for(unsigned int n = 0; n < n_sim; n++) {
+        std::cout << "ITERATION N° " << n << " on thread " << omp_get_thread_num() << std::endl;
+        
+        // Copia locale degli indici dei nodi, che viene mescolata per ogni simulazione
+        // per avere un percorso casuale diverso attraverso i nodi
+        std::vector<uint32_t> thread_centerIndex = centerIndex;
+        shuffle(thread_centerIndex.begin(), thread_centerIndex.end(), thread_gg);
+
+        std::vector<short> rs(nodes.size());  // Categorie simulate per questa iterazione
+
+        // Inizializzazione del generatore di numeri casuali per questa simulazione
         unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
-
-        //   std::default_random_engine g(seed + 2*omp_get_thread_num()+rand());
-        std::default_random_engine g(seed + rand());
-
-        //   std::normal_distribution<double> distribution(0, 1);
+        std::default_random_engine g(seed + thread_id * 1000 + rand());
         std::uniform_real_distribution<double> distr(0, 1);
 
-
+        // Struttura per la ricerca efficiente dei nodi già simulati in questa iterazione
         nn_search3d already_sim_tree;
         std::vector<point3d> v_n;
+        v_n.reserve(centerIndex.size() / 10);  // Pre-allocazione di memoria
 
+        // Loop su tutti i nodi (in ordine casuale)
+        for(unsigned int ind = 0; ind < thread_centerIndex.size(); ind++) {
+            std::vector<double> result(categories.size());  // PDF per ogni categoria
+            unsigned int index = thread_centerIndex.at(ind);  // Indice del nodo attuale
 
-
-        for(unsigned int ind = 0; ind < centerIndex.size(); ind++)
-        {
-
-            // std::map<uint, point3d> alreadySim;
-
-            std::vector<double> result(categories.size());
-
-            unsigned int index = centerIndex.at(ind);
+            // Loop parallelo sulle categorie per calcolare le PDF
 #pragma omp parallel for
-            for(uint cat = 0; cat<categories.size(); cat++)
-            {
-
+            for(uint cat = 0; cat < categories.size(); cat++) {
+                // Recupero il modello di covarianza per questa categoria
                 covariance covar(variograms.at(cat));
-                point3d *center_OK = &nodes.at(index);
+                point3d *center_OK = &nodes.at(index);  // Nodo attuale
 
-                double OK_mean = 0.0;
-                double OK_var = 0.0;
-                bool data_inside_this_cell = false;
+                double OK_mean = 0.0;  // Media del kriging ordinario
+                double OK_var = 0.0;   // Varianza del kriging ordinario
+                bool data_inside_this_cell = false;  // Flag per dati presenti nella cella
 
-                //std::vector<int> count_dtset;
-
-                //  bool isSingular = false;
-
-                std::vector<point3d> near,as_near;
+                // Cerca i dati di input vicini a questo nodo
+                std::vector<point3d> near, as_near;
                 std::vector<double> dists;
-                uint nearest_as = 3;
+                
+                // Ricerca dei dati di input più vicini usando l'algoritmo di ricerca per ottanti
                 if (input_data.size() > 0)
-                    //   near = tree.range_search(*center_OK, search_scale * covar.v.get_maxrange(), dists, n_input_data);
-                    near = get_nearest_by_octanct(tree, *center_OK,  search_radius_scale * covar.v.get_maxrange(), covar.v , n_input_data, 40 ,search_radius_scale );
+                    near = get_nearest_by_octanct(tree, *center_OK, search_radius_scale * covar.v.get_maxrange(), 
+                                               covar.v, n_input_data, 40, search_radius_scale);
 
+                // Ricerca dei nodi già simulati in questa iterazione (dopo un certo numero di nodi simulati)
+                if(ind > 4) {
+                    as_near = get_nearest_by_octanct(already_sim_tree, *center_OK, covar.v.get_maxrange(),
+                                                 covar.v, n_simulated_data, 40, search_radius_scale);
+                }
 
-
-
-
-
-                vector<double> marg_p(categories.size());
-                for( int k = near.size() - 1; k >= 0; k--)
-                {
-                    for (int c = 0; c < categories.size(); c++)
-                    {
+                // Se non ci sono dati nella cella, procedi con il kriging
+                if(!data_inside_this_cell) {
+                    // Converti i dati di input vicini in valori della variabile indicatrice
+                    for(int k = near.size() - 1; k >= 0; k--) {
                         unsigned int l = near.at(k).get_value(0);
-
-                        marg_p.at(c) = marg_p.at(c) + indicator_variables.at(c).at(l);
+                        near.at(k).set_value(0, indicator_variables.at(cat).at(l));
                     }
 
-                }
-
-                for (int c = 0; c < categories.size(); c++)
-                {
-
-                    marg_p.at(c) = marg_p.at(c) / near.size();
-                }
-
-                if(ind > 4)
-                {
-
-                    as_near = get_nearest_by_octanct(already_sim_tree, *center_OK,  covar.v.get_maxrange() ,covar.v , n_simulated_data, 40, search_radius_scale );
-                }
-
-
-                if(!data_inside_this_cell)
-                {
-                    for( int k = near.size() - 1; k >= 0; k--)
-                    {
-                        unsigned int l = near.at(k).get_value(0);
-                        near.at(k).set_value(0, indicator_variables.at(cat).at(l) );
-                        //                        if( dist(*center_OK, near.at(k)) > search_radius_scale * covar.v.get_maxrange() ) //trim data behind the search radius
-                        //                        {
-                        //                            near.erase(near.begin() + k);
-                        //                        }
-                    }
-
-                    for( int k = as_near.size()-1; k >= 0; k--)
-                    {
+                    // Aggiungi i nodi già simulati ai dati vicini
+                    for(int k = as_near.size() - 1; k >= 0; k--) {
                         unsigned int l = as_near.at(k).get_value(0);
-                        as_near.at(k).set_value(0, already_sim_indicator_variables.at(l).at(cat) );
-                        //                        if( dist(*center_OK, near.at(k)) > search_radius_scale * covar.v.get_maxrange() ) //trim data behind the search radius
-                        //                        {
-                        //                            near.erase(near.begin() + k);
-                        //                        }
+                        as_near.at(k).set_value(0, already_sim_indicator_variables.at(l).at(cat));
                         near.push_back(as_near.at(k));
                     }
 
-                    //ORDINARY KRIGING
-                    // Check if there are any duplicate elements in 'near' vector
-
-
-
+                    // Rimuovi eventuali duplicati nei dati vicini
                     std::vector<point3d> unique_near;
                     for (const auto& point : near) {
                         bool unique = true;
-                        for(auto& point2 : unique_near)
-                        {
-                            if(dist(point,point2)<1)
+                        for(auto& point2 : unique_near) {
+                            if(dist(point, point2) < 1)
                                 unique = false;
                         }
                         if(unique)
                             unique_near.push_back(point);
-
-
                     }
                     near = unique_near;
 
-
-
-                    if(near.size() > 0)
-                    {
-                        if(compute_ordinary_kriging(*center_OK, near, covar, OK_mean, OK_var))
-                        {
-                            if(OK_mean < 0 )
-                                OK_mean = 0;  //quick check if data is in 0-1 range
-                            if(OK_mean > 1 )
+                    // Esegui il kriging ordinario se ci sono dati vicini
+                    if(near.size() > 0) {
+                        if(compute_ordinary_kriging(*center_OK, near, covar, OK_mean, OK_var)) {
+                            // Limita il risultato del kriging all'intervallo [0,1]
+                            if(OK_mean < 0)
+                                OK_mean = 0;
+                            if(OK_mean > 1)
                                 OK_mean = 1;
                             result.at(cat) = OK_mean;
                         }
-                        else
-                        {
-                            result.at(cat) = NO_ESTIMATE;
+                        else {
+                            result.at(cat) = NO_ESTIMATE;  // Nessuna stima disponibile
                         }
-
-
-                        /*  if(compute_simple_kriging(*center_OK, near, covar, OK_mean, OK_var,marginal_probability.at(cat)))
-                        {
-                            if(OK_mean < 0 )
-                                OK_mean = 0;  //quick check if data is in 0-1 range
-                            if(OK_mean > 1 )
-                                OK_mean = 1;
-                            result.at(cat) = OK_mean;
-                        }
-                        else
-                        {
-                            result.at(cat) = NO_ESTIMATE;
-                        }
-*/
                     }
+                }
+            } // Fine loop sulle categorie
 
-
-
-
-
-                } // end of if not data_inside
-
-
-
-
-            } //endl categories loop
-
-            //order violation check
-
-            double cumulative  =0.0;
-            for(uint j = 0; j<categories.size(); j++)
-            {
-                if(result.at(j) < pdf_epsilon)   //make cdf monotonic increasing by adding a small value to all pdf==0;
+            // Normalizzazione delle PDF per garantire che sommino a 1
+            double cumulative = 0.0;
+            for(uint j = 0; j < categories.size(); j++) {
+                // Aggiungi un piccolo epsilon per evitare valori zero
+                if(result.at(j) < pdf_epsilon)
                     result.at(j) = result.at(j) + pdf_epsilon;
                 cumulative += result.at(j);
             }
+            
+            // Controllo errori: la somma deve essere positiva
             if(cumulative <= 0)
                 exit(-223);
-            for(uint j = 0; j<categories.size(); j++)//ensure that cpdf cumulate at 1
-            {
+                
+            // Normalizzazione finale
+            for(uint j = 0; j < categories.size(); j++) {
                 result.at(j) = result.at(j) / cumulative;
             }
 
-            for(uint j = 0; j<categories.size(); j++) //store pdf for each simualiton
-            {
-                pdfs.at(n).at(index).at(j) = result.at(j);
+            // Salva la PDF per questa simulazione e nodo
+            for(uint j = 0; j < categories.size(); j++) {
+                getPdf(n, index, j) = result.at(j);
             }
 
-            for(uint j = 1; j<categories.size(); j++) //compute cdf
-            {
+            // Calcola la CDF (funzione di distribuzione cumulativa)
+            for(uint j = 1; j < categories.size(); j++) {
                 result.at(j) += result.at(j-1);
             }
 
+            // Genera un numero casuale e seleziona la categoria corrispondente
             double rand_value = distr(g);
             double guessed_cat_index = 0;
 
-            for(unsigned int j = 0; j<categories.size(); j++)
-            {
+            // Cerca il primo valore della CDF maggiore del numero casuale
+            for(unsigned int j = 0; j < categories.size(); j++) {
                 guessed_cat_index = j;
-                if( result.at(j)  > rand_value )
+                if(result.at(j) > rand_value)
                     break;
-
-
             }
 
-
+            // Salva la categoria simulata per questo nodo
             rs.at(index) = guessed_cat_index;
 
-            std::vector<unsigned short> var(categories.size(),0);
+            // Aggiorna le variabili indicatrici per i nodi già simulati
+            std::vector<unsigned short> var(categories.size(), 0);
             var.at(guessed_cat_index) = 1;
             already_sim_indicator_variables.at(index) = var;
-            if(ind < 2)
-            {
-                v_n.push_back( nodes.at(index) );
-                //already_sim_tree.set_points(v_n.begin(), v_n.end());
+            
+            // Aggiorna i contatori locali e le PDF medie per questo thread
+            local_cat_counts[index][rs.at(index)]++;
+            for(unsigned int j = 0; j < categories.size(); j++) {
+                local_avg_pdf[index][j] += getPdf(n, index, j) / n_sim;
             }
-            else if(ind == 2)
-            {
-                v_n.push_back( nodes.at(index) );
-                already_sim_tree.set_points(v_n.begin(), v_n.end());
-
+            
+            // Aggiungi il nodo simulato alla struttura di ricerca per i nodi già simulati
+            if(ind < 2) {
+                v_n.push_back(nodes.at(index));
+            }
+            else if(ind == 2) {
+                v_n.push_back(nodes.at(index));
+                already_sim_tree.set_points(v_n.begin(), v_n.end());  // Inizializza l'albero
             }
             else if(ind > 2)
-                already_sim_tree.insert_point(nodes.at(index));
+                already_sim_tree.insert_point(nodes.at(index));  // Inserisci il nodo nell'albero
+        } // Fine loop sui nodi
 
-            //                if (count % 50000 == 0)
-            //                    cout << "Simulated nodes :" << count << " PROCESS: " << tid << " Actual mean: " << mean/count <<endl;
+        // Pulizia delle strutture temporanee di questa simulazione
+        v_n.clear();
+        already_sim_tree.clear();
+    } // Fine loop sulle simulazioni
 
-
-        } //end loop on centers
-        results.at(n) = rs;
-    } //end loop on simulation;
-
-    //compute the average pdf for each node and each simualiton
-    std::vector<std::vector<double>> avg_pdf;
-    for(unsigned int index = 0; index < centerIndex.size(); index++)
+    // Sezione critica per combinare i risultati di tutti i thread in modo thread-safe
+#pragma omp critical
     {
-        std::vector<double> avg_pdf_cat(categories.size(),0);
-        for(unsigned int n = 0; n < n_sim; n++)
-        {
-            for(unsigned int j = 0; j<categories.size(); j++)
-            {
-                avg_pdf_cat.at(j) += pdfs.at(n).at(index).at(j);
+        for(unsigned int index = 0; index < centerIndex.size(); index++) {
+            for(unsigned int j = 0; j < categories.size(); j++) {
+                thread_safe_cat_counts[index][j] += local_cat_counts[index][j];
+                avg_pdf[index][j] += local_avg_pdf[index][j];
             }
         }
-        for(unsigned int j = 0; j<categories.size(); j++)
-        {
-            avg_pdf_cat.at(j) = avg_pdf_cat.at(j) / n_sim;
-        }
-        avg_pdf.push_back(avg_pdf_cat);
     }
+} // Fine sezione parallela OpenMP
 
-    //save to files the average pdfs
-    for(unsigned int j = 0; j<categories.size(); j++)
-    {
+    // Salvataggio delle PDF medie su file
+    for(unsigned int j = 0; j < categories.size(); j++) {
         std::ofstream file;
-        file.open("pdf_cat_"+std::to_string(j)+".txt");
-        for(unsigned int index = 0; index < centerIndex.size(); index++)
-        {
+        file.open("pdf_cat_" + std::to_string(categories.at(j)) + ".txt");
+        for(unsigned int index = 0; index < centerIndex.size(); index++) {
             file << avg_pdf.at(index).at(j) << std::endl;
         }
         file.close();
     }
 
-    ///
-    /// Apply MAP
-    /// Search for the most frequent cat and set as result
-    ///
+    // Applicazione del criterio MAP (Maximum A Posteriori)
+    // Per ogni nodo, trova la categoria più frequente nelle simulazioni
     std::cout << "Searching for best guesses" << std::endl;
-    for(unsigned int index = 0; index < centerIndex.size(); index++)
-    {
-        std::vector<unsigned int> cat_count(categories.size(),0);
-        for(unsigned int n = 0; n < n_sim; n++)
-        {
-            cat_count.at(results.at(n).at(index))++;
-        }
-
+    for(unsigned int index = 0; index < centerIndex.size(); index++) {
         unsigned int best = 0, best_index = 0;
-        for(unsigned int k = 0; k< categories.size(); k++)
-            if(best < cat_count.at(k))
-            {
-                best = cat_count.at(k);
+        for(unsigned int k = 0; k < categories.size(); k++) {
+            if(best < thread_safe_cat_counts[index][k]) {
+                best = thread_safe_cat_counts[index][k];
                 best_index = k;
             }
-
+        }
+        // Salva la categoria più frequente come risultato finale
         guessed_cat.at(index) = categories.at(best_index);
-        nodes.at(index).set_value(0,guessed_cat.at(index));
+        nodes.at(index).set_value(0, guessed_cat.at(index));
     }
 
-
-#endif
+#endif // ARMADILLO conditional
 }

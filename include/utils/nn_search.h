@@ -105,25 +105,34 @@ public:
 
     std::vector<point_type> k_nearest(const point_type& pt, size_t k)
     {
-
-        const uint d  = 3;//pt.get_dimensions();
-        flann::Matrix<double> query(new double[d], 1, d);
-        for(int j = 0; j<d; j++)
+        const uint d = 3;
+        double* query_data = new double[d];
+        flann::Matrix<double> query(query_data, 1, d);
+        for(int j = 0; j < d; j++)
             query[0][j] = pt.get(j);
 
         std::vector<point_type> nearest_nodes;
 
-        flann::Matrix<int> indices(new int[k], 1, k);
-        flann::Matrix<double> distances(new double[k], 1, k);
+        int* indices_data = new int[k];
+        double* distances_data = new double[k];
+        flann::Matrix<int> indices(indices_data, 1, k);
+        flann::Matrix<double> distances(distances_data, 1, k);
+        
         flann::SearchParams searchParams;
-        searchParams.sorted = true;// Sort results by distan
-        //  searchParams.matrices_in_gpu_ram = true;
+        searchParams.sorted = true;
         searchParams.cores = 0;
+        
         index->knnSearch(query, indices, distances, k, searchParams);
+        
         for (int i = 0; i < k; ++i) {
             int indx = indices[0][i];
             nearest_nodes.push_back(pt_list.at(indx));
         }
+
+        // Pulizia della memoria allocata
+        delete[] query_data;
+        delete[] indices_data;
+        delete[] distances_data;
 
         return nearest_nodes;
     }
@@ -256,6 +265,31 @@ public:
         else
             index->addPoints(p);
 
+    }
+
+public:
+    /**
+     * Libera tutta la memoria utilizzata dall'indice e dai dati.
+     * Dopo questa chiamata, l'oggetto è nello stesso stato di un oggetto appena costruito.
+     */
+    void clear() 
+    {
+        // Deallocazione dell'indice FLANN
+        if (index != nullptr) {
+            delete index;
+            index = nullptr;
+        }
+        
+        // Svuotamento del vettore dei punti
+        pt_list.clear();
+        // Se vogliamo liberare anche la memoria riservata
+        std::vector<point_type>().swap(pt_list);
+    }
+    
+    // Aggiunta di un distruttore per garantire la pulizia alla distruzione
+    ~nn_search() 
+    {
+        clear();
     }
 };
 
