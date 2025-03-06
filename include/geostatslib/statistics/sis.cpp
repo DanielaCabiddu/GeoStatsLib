@@ -50,7 +50,11 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     std::vector<std::vector<unsigned short>> indicator_variables;
     std::vector<std::vector<unsigned short>> already_sim_indicator_variables;
     std::vector<short> variable(input_data.size());
-    std::vector<std::vector<short>> results (n_sim);
+    // Invece di memorizzare tutti i risultati
+    // std::vector<std::vector<short>> results (n_sim);
+
+    // Usa un contatore diretto per calcolare la moda
+    std::vector<std::vector<unsigned int>> cat_counts(centerIndex.size(), std::vector<unsigned int>(categories.size(), 0));
     std::vector<double> marginal_probability(categories.size(),0);
     for(uint j = 0; j<categories.size(); j++)
     {
@@ -94,21 +98,22 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         nodes.at(index).set_value(0,index);
     }
 
-    // variable to store pdfs of each simulation
-    std::vector<std::vector<std::vector<double>>> pdfs;
-    //init pdfs with number of simulations, number of nodes, number of categories
-    for(unsigned int n = 0; n< n_sim; n++)
-    {
-        std::vector<std::vector<double>> pdf;
-        for(unsigned int index = 0; index < centerIndex.size(); index++)
-        {
-            std::vector<double> pdf_cat(categories.size(),0);
-            pdf.push_back(pdf_cat);
-        }
-        pdfs.push_back(pdf);
-    }
+    // Sostituire questa struttura
+    // std::vector<std::vector<std::vector<double>>> pdfs;
 
-    //#pragma omp parallel for
+    // Con questa versione più efficiente
+    std::vector<double> pdfs(n_sim * centerIndex.size() * categories.size(), 0.0);
+
+    // Funzione helper per accesso ai dati
+    auto getPdf = [&](size_t sim, size_t node, size_t cat) -> double& {
+        return pdfs[sim * centerIndex.size() * categories.size() +
+                    node * categories.size() + cat];
+    };
+
+    // Inizializza avg_pdf all'inizio
+    std::vector<std::vector<double>> avg_pdf(centerIndex.size(), std::vector<double>(categories.size(), 0.0));
+
+//#pragma omp parallel for
     for(unsigned int n = 0; n< n_sim; n++)
     {
         std::cout << "ITERATION N° " << n <<std::endl;
@@ -171,7 +176,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
 
 
-                vector<double> marg_p(categories.size());
+          /*      vector<double> marg_p(categories.size());
                 for( int k = near.size() - 1; k >= 0; k--)
                 {
                     for (int c = 0; c < categories.size(); c++)
@@ -188,7 +193,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
                     marg_p.at(c) = marg_p.at(c) / near.size();
                 }
-
+*/
                 if(ind > 4)
                 {
 
@@ -302,7 +307,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
             for(uint j = 0; j<categories.size(); j++) //store pdf for each simualiton
             {
-                pdfs.at(n).at(index).at(j) = result.at(j);
+                getPdf(n, index, j) = result.at(j);
             }
 
             for(uint j = 1; j<categories.size(); j++) //compute cdf
@@ -347,30 +352,36 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
 
         } //end loop on centers
-        results.at(n) = rs;
+        // Aggiorna direttamente i contatori invece di memorizzare ogni risultato
+        for(unsigned int index = 0; index < centerIndex.size(); index++) {
+            cat_counts[index][rs.at(index)]++;
+        }
+
+
+
+        // Aggiorna incrementalmente avg_pdf dopo ogni simulazione
+        for(unsigned int index = 0; index < centerIndex.size(); index++) {
+            for(unsigned int j = 0; j < categories.size(); j++) {
+                // Aggiornamento incrementale della media
+                avg_pdf[index][j] += (getPdf(n, index, j) - avg_pdf[index][j]) / (n + 1);
+            }
+        }
+
+        // Opzionale: Libera la memoria della simulazione corrente se non serve più
+        // Solo se stai usando la versione vettorizzata di pdfs
+        if (n > 0) { // Mantieni almeno l'ultima simulazione
+            for(size_t i = 0; i < centerIndex.size() * categories.size(); i++) {
+                pdfs[(n-1) * centerIndex.size() * categories.size() + i] = 0.0;
+            }
+        }
         v_n.clear();
         already_sim_tree.clear();
+        //already_sim_indicator_variables.clear();
+        //rs.clear();
 
     } //end loop on simulation;
 
-    //compute the average pdf for each node and each simualiton
-    std::vector<std::vector<double>> avg_pdf;
-    for(unsigned int index = 0; index < centerIndex.size(); index++)
-    {
-        std::vector<double> avg_pdf_cat(categories.size(),0);
-        for(unsigned int n = 0; n < n_sim; n++)
-        {
-            for(unsigned int j = 0; j<categories.size(); j++)
-            {
-                avg_pdf_cat.at(j) += pdfs.at(n).at(index).at(j);
-            }
-        }
-        for(unsigned int j = 0; j<categories.size(); j++)
-        {
-            avg_pdf_cat.at(j) = avg_pdf_cat.at(j) / n_sim;
-        }
-        avg_pdf.push_back(avg_pdf_cat);
-    }
+    // Non serve più ricalcolare avg_pdf alla fine
 
     //save to files the average pdfs
     for(unsigned int j = 0; j<categories.size(); j++)
@@ -389,24 +400,17 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     /// Search for the most frequent cat and set as result
     ///
     std::cout << "Searching for best guesses" << std::endl;
-    for(unsigned int index = 0; index < centerIndex.size(); index++)
-    {
-        std::vector<unsigned int> cat_count(categories.size(),0);
-        for(unsigned int n = 0; n < n_sim; n++)
-        {
-            cat_count.at(results.at(n).at(index))++;
-        }
-
+    // Alla fine, trova la categoria più frequente
+    for(unsigned int index = 0; index < centerIndex.size(); index++) {
         unsigned int best = 0, best_index = 0;
-        for(unsigned int k = 0; k< categories.size(); k++)
-            if(best < cat_count.at(k))
-            {
-                best = cat_count.at(k);
+        for(unsigned int k = 0; k < categories.size(); k++) {
+            if(best < cat_counts[index][k]) {
+                best = cat_counts[index][k];
                 best_index = k;
             }
-
+        }
         guessed_cat.at(index) = categories.at(best_index);
-        nodes.at(index).set_value(0,guessed_cat.at(index));
+        nodes.at(index).set_value(0, guessed_cat.at(index));
     }
 
 

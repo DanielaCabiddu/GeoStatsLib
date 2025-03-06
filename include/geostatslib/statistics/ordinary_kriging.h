@@ -104,7 +104,7 @@ void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, st
                       double max_search_radii,
                       uint n_input_data = 10, bool all_data = false);
 
-bool compute_ordinary_kriging(const point3d &p,std::vector<point3d> nearest, covariance &covar, double &estimate, double &kr_variance);
+bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, covariance &covar, double &estimate, double &kr_variance);
 
 #endif
 #ifdef GEOSTATSLIB_USES_PCL
