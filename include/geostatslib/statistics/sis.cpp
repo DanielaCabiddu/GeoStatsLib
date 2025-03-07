@@ -1,3 +1,21 @@
+// GEOSTATLIB - Sequential Indicator Simulation (SIS)
+//
+// This function performs Sequential Indicator Simulation (SIS) in parallel using OpenMP.
+
+// LICENSE STATEMENT
+// This file is part of GeoStatLib.
+
+// DISCLAIMER
+// This software is provided "as is" and any expressed or implied warranties, including,
+// but not limited to, the implied warranties of merchantability and fitness for a particular
+// purpose are disclaimed. In no event shall the authors and the MUSE members be liable for any direct,
+// indirect, incidental, special, exemplary, or consequential damages
+// (including, but not limited to, procurement of substitute goods or services; loss of use,
+// data, or profits; or business interruption) however caused and on any theory of liability,
+// whether in contract, strict liability, or tort (including negligence or otherwise) arising
+// in any way out of the use of this software, even if advised of the possibility of such damage.
+
+
 // Inclusione degli header necessari
 #include "sis.h"                // Definizione della classe/funzioni SIS
 #include "../geostats_inline.h" // Utility inline per geostatistica
@@ -41,7 +59,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     uint n_centers = nodes.size();                // Numero di nodi da simulare
     std::vector<uint32_t> centerIndex(n_centers); // Indici dei nodi
     std::vector<short> guessed_cat(n_centers);    // Categorie finali stimate per i nodi
-    
+
     // Inizializzazione degli indici dei nodi
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
@@ -54,13 +72,13 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     std::vector<std::vector<unsigned short>> indicator_variables;
     std::vector<std::vector<unsigned short>> already_sim_indicator_variables;
     std::vector<short> variable(input_data.size());
-    
+
     // Contatori per calcolare la moda (categoria più frequente) dopo tutte le simulazioni
     std::vector<std::vector<unsigned int>> cat_counts(centerIndex.size(), std::vector<unsigned int>(categories.size(), 0));
-    
+
     // Calcolo delle probabilità marginali per ogni categoria
     std::vector<double> marginal_probability(categories.size(), 0);
-    
+
     // Costruzione delle variabili indicatrici: per ogni categoria, creo un vettore
     // dove ogni elemento è 1 se il dato corrispondente appartiene a quella categoria, 0 altrimenti
     for(uint j = 0; j < categories.size(); j++) {
@@ -76,7 +94,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         }
         indicator_variables.push_back(indicator_variable);
     }
-    
+
     // Normalizzazione delle probabilità marginali
     for(uint j = 0; j < categories.size(); j++)
         marginal_probability.at(j) = marginal_probability.at(j)/input_data.size();
@@ -87,7 +105,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         variable.at(k) = input_data.at(k).get_value(0);
         input_data.at(k).set_value(0, k);
     }
-    
+
     // Creazione struttura di ricerca spaziale efficiente per i dati di input
     nn_search3d tree(input_data.begin(), input_data.end());
 
@@ -119,17 +137,17 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     // Ogni thread usa copie locali delle strutture dati per evitare conflitti
     std::vector<std::vector<unsigned int>> local_cat_counts(centerIndex.size(), std::vector<unsigned int>(categories.size(), 0));
     std::vector<std::vector<double>> local_avg_pdf(centerIndex.size(), std::vector<double>(categories.size(), 0.0));
-    
+
     // Ogni thread ha il proprio generatore di numeri casuali con seed diversi
     unsigned int thread_id = omp_get_thread_num();
     unsigned int thread_seed = 123 + thread_id;
     std::mt19937 thread_gg(thread_seed);
-    
+
     // Distribuisce le n_sim simulazioni tra i thread disponibili
 #pragma omp for schedule(dynamic)
     for(unsigned int n = 0; n < n_sim; n++) {
         std::cout << "ITERATION N° " << n << " on thread " << omp_get_thread_num() << std::endl;
-        
+
         // Copia locale degli indici dei nodi, che viene mescolata per ogni simulazione
         // per avere un percorso casuale diverso attraverso i nodi
         std::vector<uint32_t> thread_centerIndex = centerIndex;
@@ -148,7 +166,8 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         v_n.reserve(centerIndex.size() / 10);  // Pre-allocazione di memoria
 
         // Loop su tutti i nodi (in ordine casuale)
-        for(unsigned int ind = 0; ind < thread_centerIndex.size(); ind++) {
+        for(unsigned int ind = 0; ind < thread_centerIndex.size(); ind++)
+        {
             std::vector<double> result(categories.size());  // PDF per ogni categoria
             unsigned int index = thread_centerIndex.at(ind);  // Indice del nodo attuale
 
@@ -166,10 +185,10 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 // Cerca i dati di input vicini a questo nodo
                 std::vector<point3d> near, as_near;
                 std::vector<double> dists;
-                
+
                 // Ricerca dei dati di input più vicini usando l'algoritmo di ricerca per ottanti
                 if (input_data.size() > 0)
-                    near = get_nearest_by_octanct(tree, *center_OK, search_radius_scale * covar.v.get_maxrange(), 
+                    near = get_nearest_by_octanct(tree, *center_OK, search_radius_scale * covar.v.get_maxrange(),
                                                covar.v, n_input_data, 40, search_radius_scale);
 
                 // Ricerca dei nodi già simulati in questa iterazione (dopo un certo numero di nodi simulati)
@@ -206,6 +225,8 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                     }
                     near = unique_near;
 
+                    std::vector<point3d>().swap(unique_near);
+
                     // Esegui il kriging ordinario se ci sono dati vicini
                     if(near.size() > 0) {
                         if(compute_ordinary_kriging(*center_OK, near, covar, OK_mean, OK_var)) {
@@ -231,11 +252,11 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                     result.at(j) = result.at(j) + pdf_epsilon;
                 cumulative += result.at(j);
             }
-            
+
             // Controllo errori: la somma deve essere positiva
             if(cumulative <= 0)
                 exit(-223);
-                
+
             // Normalizzazione finale
             for(uint j = 0; j < categories.size(); j++) {
                 result.at(j) = result.at(j) / cumulative;
@@ -269,13 +290,13 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             std::vector<unsigned short> var(categories.size(), 0);
             var.at(guessed_cat_index) = 1;
             already_sim_indicator_variables.at(index) = var;
-            
+
             // Aggiorna i contatori locali e le PDF medie per questo thread
             local_cat_counts[index][rs.at(index)]++;
             for(unsigned int j = 0; j < categories.size(); j++) {
                 local_avg_pdf[index][j] += getPdf(n, index, j) / n_sim;
             }
-            
+
             // Aggiungi il nodo simulato alla struttura di ricerca per i nodi già simulati
             if(ind < 2) {
                 v_n.push_back(nodes.at(index));
@@ -286,10 +307,12 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             }
             else if(ind > 2)
                 already_sim_tree.insert_point(nodes.at(index));  // Inserisci il nodo nell'albero
+
+            std::vector<double>().swap(result);
         } // Fine loop sui nodi
 
         // Pulizia delle strutture temporanee di questa simulazione
-        v_n.clear();
+        std::vector<point3d>().swap(v_n);
         already_sim_tree.clear();
     } // Fine loop sulle simulazioni
 

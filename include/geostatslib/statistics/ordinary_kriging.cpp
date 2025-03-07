@@ -978,6 +978,7 @@ bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, c
 
         estimate = OK_combiner(pesi, nearest);
         kr_variance = OK_variance(pesi, D);
+
         return true;
 
     }

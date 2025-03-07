@@ -117,13 +117,13 @@ public:
         double* distances_data = new double[k];
         flann::Matrix<int> indices(indices_data, 1, k);
         flann::Matrix<double> distances(distances_data, 1, k);
-        
+
         flann::SearchParams searchParams;
         searchParams.sorted = true;
         searchParams.cores = 0;
-        
+
         index->knnSearch(query, indices, distances, k, searchParams);
-        
+
         for (int i = 0; i < k; ++i) {
             int indx = indices[0][i];
             nearest_nodes.push_back(pt_list.at(indx));
@@ -242,11 +242,19 @@ public:
         //uint k=30;
         index->radiusSearch(query, indices, distances, r*r, searchParams);
         //index->knnSearch(query, indices, distances, k, searchParams);
+        dists.reserve(indices.at(0).size());
+        nearest_nodes.reserve(indices.at(0).size());
+
         for (int i = 0; i < indices.at(0).size(); i++) {
             int indx = indices[0][i];
             nearest_nodes.push_back(pt_list.at(indx));
             dists.push_back(distances[0][i]);
         }
+
+        std::vector<std::vector<int>>().swap(indices);
+        std::vector<std::vector<double>>().swap(distances);
+
+        free(query.ptr());
 
         return nearest_nodes;
     }
@@ -272,22 +280,22 @@ public:
      * Libera tutta la memoria utilizzata dall'indice e dai dati.
      * Dopo questa chiamata, l'oggetto è nello stesso stato di un oggetto appena costruito.
      */
-    void clear() 
+    void clear()
     {
         // Deallocazione dell'indice FLANN
         if (index != nullptr) {
             delete index;
             index = nullptr;
         }
-        
+
         // Svuotamento del vettore dei punti
         pt_list.clear();
         // Se vogliamo liberare anche la memoria riservata
         std::vector<point_type>().swap(pt_list);
     }
-    
+
     // Aggiunta di un distruttore per garantire la pulizia alla distruzione
-    ~nn_search() 
+    ~nn_search()
     {
         clear();
     }
