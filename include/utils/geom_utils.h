@@ -41,7 +41,7 @@ double dist(const point3d &P2, const point3d &P1)
 /// \return the number of the octant where the point pt2 belong to
 ///
 
-int get_octant(point3d pt1, point3d pt2)
+int get_octant(point3d &pt1, point3d &pt2)
 {
     double d0 = pt1.get(0) - pt2.get(0);
     double d1 = pt1.get(1) - pt2.get(1);
@@ -95,6 +95,7 @@ std::vector<point3d> get_nearest_by_octanct(tree3d &tree, point3d pt, double ran
             nearest_points.push_back( p );
         }
 
+    std::vector<std::vector<point3d>>().swap(points_by_octant);
     return nearest_points;
 }
 
@@ -203,13 +204,16 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d &pt, doub
 
 
     nearest_points.clear();
+
     for(std::vector<point3d> &v:points_by_octant)
         for(point3d p:v)
         {
 
             nearest_points.push_back( p );
         }
-    dists.clear();
+    //dists.clear();
+    std::vector<double>().swap(dists);
+    std::vector<std::vector<point3d>>().swap(points_by_octant);
     return nearest_points;
 }
 #endif
