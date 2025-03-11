@@ -40,6 +40,20 @@ void parallel_sis(std::vector<point3d> &nodes,
                        );
 
 
+#ifdef GEOSTATSLIB_USES_CINOLIB
+template <class M, // mesh attributes
+         class V, // vert attributes
+         class E, // edge attributes
+         class P> // polygon/polyhedra attributes
+void parallel_sis(std::vector<point3d> &nodes,
+                  const cinolib::AbstractMesh<M, V, E, P> &mesh,
+                  std::vector<point3d> &input_data,
+                  const std::vector<int> categories,
+                  const std::vector<Variogram> variograms, const uint n_sim = 10,
+                  const uint n_input_data = 4, const uint n_simulated_data = 3, double search_radius_scale = 1.6
+                  );
+#endif
+
 #ifndef STATIC_GEOSTATSLIB
 #include "sis.cpp"
 #endif
