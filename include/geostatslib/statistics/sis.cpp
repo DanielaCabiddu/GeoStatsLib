@@ -468,7 +468,9 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
             std::cout << "ITERATION N° " << n << " on thread " << omp_get_thread_num() << std::endl;
 
 
-            std::map<uint, point3d> alreadySim;
+            //std::map<uint, point3d> alreadySim;
+
+            std::vector<bool> is_already_simulated(mesh.num_polys(), false);
 
 
             // Copia locale degli indici dei nodi, che viene mescolata per ogni simulazione
@@ -484,7 +486,7 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
             std::uniform_real_distribution<double> distr(0, 1);
 
             // Struttura per la ricerca efficiente dei nodi già simulati in questa iterazione
-            nn_search3d already_sim_tree;
+            nn_search3d already_sim_tree( 0.3 * nodes.size());
             std::vector<point3d> v_n;
             v_n.reserve(centerIndex.size() / 10);  // Pre-allocazione di memoria
 
@@ -494,6 +496,7 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
                 std::vector<double> result(categories.size());  // PDF per ogni categoria
                 unsigned int index = thread_centerIndex.at(ind);  // Indice del nodo attuale
                 unsigned int local_id = nodes.at(index).get_value(0);
+
 
 // Loop parallelo sulle categorie per calcolare le PDF
 #pragma omp parallel for
@@ -522,7 +525,7 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
                                                       covar.v, n_input_data, 40, search_radius_scale);
 
                     // Ricerca dei nodi già simulati in questa iterazione (dopo un certo numero di nodi simulati)
-                    if(ind > 4 && ind <= thread_centerIndex.size()* 0.4)
+                    if(ind > 4 && ind <= thread_centerIndex.size()* 0.2)
                     {
                         as_near = get_nearest_by_octanct(already_sim_tree, *center_OK, covar.v.get_maxrange(),
                                                          covar.v, n_simulated_data, 40, search_radius_scale);
@@ -553,14 +556,15 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
                                 if (near_simulated.find(pid) != near_simulated.end())
                                     continue;
 
-                                auto it = alreadySim.find(pid);
+                                //auto it = alreadySim.find(pid);
 
-                                if (it != alreadySim.end())
+                                //if (it != alreadySim.end())
+                                if(is_already_simulated.at(pid))
                                 {
 
                                     const cinolib::vec3d center = mesh.poly_centroid(pid);
 
-                                    point3d punto({center.x(), center.y(), center.z()}, {it->second.get_value(0)});
+                                    point3d punto({center.x(), center.y(), center.z()}, {static_cast<double>(pid)});
                                     // ellipsoid neighbourhood search
                                     // check if punto is in the anisotropy elipsoid
                                     if (!isDistanceVectorGreaterThanAxis(search_radius_scale * covar.v.get_maxrange(), search_radius_scale * covar.v.get_minrange(),
@@ -571,7 +575,7 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
                                     {
 
                                         count_near_simulated++;
-                                        near_simulated.insert(std::pair<uint, double>(pid, it->second.get_value(0)));
+                                        near_simulated.insert(std::pair<uint, double>(pid, pid));
                                     }
                                 }
 
@@ -580,11 +584,15 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
 
                                 for (uint adj_pids : mesh.adj_p2p(curr))
                                 {
-                                    if (added.find(adj_pids) == added.end())
+                                    double distance = mesh.poly_centroid(adj_pids).dist_sqrd(mesh.poly_centroid(local_id));
+
+                                    if (added.find(adj_pids) == added.end() && distance < (search_radius_scale * covar.v.get_maxrange()) *
+                                                                                            (search_radius_scale * covar.v.get_maxrange()))
                                     {
                                         pids_to_be_visited.push(adj_pids);
                                         added.insert(adj_pids);
                                     }
+
                                 }
                             }
                         }
@@ -724,14 +732,16 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
                 }
 
                 // Aggiungi il nodo simulato alla struttura di ricerca per i nodi già simulati
-                if( ind <= thread_centerIndex.size()* 0.4)
+                if( ind <= thread_centerIndex.size() * 0.2)
                 {
                     already_sim_tree.insert_point(nodes.at(index));
                     //already_sim_tree.set_points(v_n.begin(), v_n.end());  // Inizializza l'albero
                 }
 
 
-                alreadySim.insert(std::pair<uint, point3d>(local_id, nodes.at(index)));
+                //alreadySim.insert(std::pair<uint, point3d>(local_id, nodes.at(index)));
+
+                is_already_simulated.at(local_id) = true;
 
                 std::vector<double>().swap(result);
             } // Fine loop sui nodi
@@ -740,7 +750,8 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
             std::vector<point3d>().swap(v_n);
             already_sim_tree.clear();
             std::vector<uint32_t>().swap(thread_centerIndex);
-            std::map<uint,point3d>().swap(alreadySim);
+
+            std::vector<bool>().swap(is_already_simulated);
         } // Fine loop sulle simulazioni
 
 // Sezione critica per combinare i risultati di tutti i thread in modo thread-safe

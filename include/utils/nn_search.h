@@ -14,9 +14,9 @@ public:
 
 private:
     // Construct index
-    flann::KDTreeIndex<flann::L2<double>> *index = nullptr;//(dataset, flann::KDTreeIndexParams());
+    flann::KDTreeIndex<flann::L2<double>> *index = nullptr;
     std::vector<point_type> pt_list;
-
+    
 public:
     nn_search(const nn_search&) = delete;
     nn_search& operator=(const nn_search&) = delete;
@@ -30,6 +30,11 @@ public:
 
     nn_search() {
 
+    }
+
+    nn_search(uint pt_size)
+    {
+        pt_list.reserve(pt_size);
     }
 
     /**
@@ -237,7 +242,7 @@ public:
         //  searchParams.matrices_in_gpu_ram = true;
         searchParams.cores = 0;
         searchParams.max_neighbors = max_NN;
-        searchParams.checks = 64; // Increase the number of checks for more precise search
+        searchParams.checks = 32; // Increase the number of checks for more precise search
         searchParams.eps = 0.0; // Set the error bound to 0 for precise search
         //uint k=30;
         index->radiusSearch(query, indices, distances, r*r, searchParams);
@@ -245,7 +250,8 @@ public:
         dists.reserve(indices.at(0).size());
         nearest_nodes.reserve(indices.at(0).size());
 
-        for (int i = 0; i < indices.at(0).size(); i++) {
+        for (int i = 0; i < indices.at(0).size(); i++) 
+        {
             int indx = indices[0][i];
             nearest_nodes.push_back(pt_list.at(indx));
             dists.push_back(distances[0][i]);
@@ -262,18 +268,21 @@ public:
 
     void insert_point(const point_type& pt)
     {
-        uint d  = 3;//pt.get_dimensions();
+        uint d = 3; //pt.get_dimensions();
         flann::Matrix<double> p(new double[d], 1, d);
         pt_list.push_back(pt);
-        for(uint j = 0; j<d; j++)
+        for(uint j = 0; j < d; j++)
             p[0][j] = pt.get(j);
 
-        if(index == nullptr)
-            index= new flann::KDTreeIndex<flann::L2<double>>(p, flann::KDTreeIndexParams());
-        else
-            index->addPoints(p);
-
+        if(index == nullptr) {
+            index = new flann::KDTreeIndex<flann::L2<double>>(p, flann::AutotunedIndexParams(1, 0.05f, 0., 0.05));
+        } else {
+            index->addPoints(p,2);
+        
+        }
     }
+
+   
 
 public:
     /**
