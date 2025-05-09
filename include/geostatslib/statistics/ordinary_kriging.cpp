@@ -877,13 +877,15 @@ vec build_D(const std::vector<point3d> &list, const point3d &ptbe,  covariance &
 {
     vec D = vec(list.size() + 1, 1);
     int j = 0;
+    const double x = ptbe.get(0);
+    const double y = ptbe.get(1);
+    const double z = ptbe.get(2);
     for (const point3d &p : list )
     {
         /* std::cout << *it; ... */
         D(j) = covar.getCov(p.get(0), p.get(1), p.get(2),
-                            ptbe.get(0), ptbe.get(1), ptbe.get(2));
-        if(D(j) == 1)
-            cout << "qualcosa" <<endl;
+                            x, y, z);
+        
         //    D(j,i)=D(i,j);
         j++;
     }
@@ -894,35 +896,44 @@ vec build_D(const std::vector<point3d> &list, const point3d &ptbe,  covariance &
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
+
+
 GEOSTATS_INLINE
 mat build_C(const std::vector<point3d> & list, covariance &covar)
 {
+    const size_t size = list.size();
     mat C = mat(list.size() + 1, list.size() + 1);
 
 
     int i = 0, j = 0;
 
-    for (const point3d &p : list)
+    for (size_t i = 0; i < size; i++)
     {
-
-        j = 0;
-
-        for (j=0; j<list.size(); j++ )
+        const point3d& p1 = list[i];
+        const double x1 = p1.get(0);
+        const double y1 = p1.get(1);
+        const double z1 = p1.get(2);
+        
+        // Calcola solo i valori per j <= i (parte triangolare inferiore)
+        for (size_t j = 0; j <= i; j++)
         {
-            point3d p2 = list.at(j);
-            double covr = covar.getCov(p.get(0), p.get(1), p.get(2),
-                                       p2.get(0),p2.get(1), p2.get(2));
-
+            const point3d& p2 = list[j];
+            double covr = covar.getCov(x1, y1, z1,
+                                       p2.get(0), p2.get(1), p2.get(2));
+            
+            // Imposta il valore nella matrice
             C(i, j) = covr;
-
+            
+            // Riempi la parte triangolare superiore per simmetria (solo quando i!=j)
+            if (i != j)
+                C(j, i) = covr;
         }
-        C(i, j) = 1;
-        C(j, i) = C(i, j);
-        i++;
-        j = i;
-
+        
+        // Imposta l'elemento nella colonna extra
+        C(i, size) = 1.0;
+        C(size, i) = 1.0;
     }
-    C(i, j) = 0;
+    C(size, size) = 0;
 
     return C;
 }
@@ -964,11 +975,15 @@ bool check_coherence( arma::vec &pesi, const arma::vec &D)
 }
 
 GEOSTATS_INLINE
-bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, covariance &covar, double &estimate, double &kr_variance)
+bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, covariance &covar, double &estimate, double &kr_variance, 
+                              std::vector<std::vector<double>> &dist_matrix)
 {
     mat C;
     vec D,pesi;
-    C = build_C(nearest, covar);  //COVARIANCE MATRIX samples to samples
+    if(dist_matrix.size>0)
+        C = build_C(covar, dist_matrix);  //COVARIANCE MATRIX samples to samples
+    else
+        C = build_C(nearest, covar);  //COVARIANCE MATRIX samples to samples
 
     if (abs(det(C)) > 1e-9)
     {
