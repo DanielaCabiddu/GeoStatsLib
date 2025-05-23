@@ -70,7 +70,6 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
     // Preparazione delle variabili indicatrici per ogni categoria
     std::vector<std::vector<unsigned short>> indicator_variables;
-    std::vector<std::vector<unsigned short>> already_sim_indicator_variables;
     std::vector<short> variable(input_data.size());
 
     // Contatori per calcolare la moda (categoria più frequente) dopo tutte le simulazioni
@@ -111,8 +110,6 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
     // Inizializzazione delle variabili indicatrici per i nodi simulati
     for(unsigned int index = 0; index < centerIndex.size(); index++) {
-        std::vector<unsigned short> var(categories.size(), 0);
-        already_sim_indicator_variables.push_back(var);
         nodes.at(index).set_value(0, index);
     }
 
@@ -144,7 +141,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         std::mt19937 thread_gg(thread_seed);
 
 // Distribuisce le n_sim simulazioni tra i thread disponibili
-#pragma omp for schedule(auto)
+#pragma omp for parallel
         for(unsigned int n = 0; n < n_sim; n++)
         {
             std::cout << "ITERATION N° " << n << " on thread " << omp_get_thread_num() << std::endl;
@@ -157,14 +154,17 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             std::vector<short> rs(nodes.size());  // Categorie simulate per questa iterazione
 
             // Inizializzazione del generatore di numeri casuali per questa simulazione
-            unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
-            std::default_random_engine g(seed + thread_id * 1000 + rand());
+            unsigned seed = 12345 + n + thread_id * 1000;
+            std::default_random_engine g(seed);
             std::uniform_real_distribution<double> distr(0, 1);
 
             // Struttura per la ricerca efficiente dei nodi già simulati in questa iterazione
             nn_search3d already_sim_tree;
             std::vector<point3d> v_n;
             v_n.reserve(centerIndex.size() / 10);  // Pre-allocazione di memoria
+
+            // Variabile locale per ogni simulazione per evitare data race
+            std::vector<std::vector<unsigned short>> already_sim_indicator_variables(centerIndex.size(), std::vector<unsigned short>(categories.size(), 0));
 
             // Loop su tutti i nodi (in ordine casuale)
             for(unsigned int ind = 0; ind < thread_centerIndex.size(); ind++)
@@ -173,7 +173,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
                 unsigned int index = thread_centerIndex.at(ind);  // Indice del nodo attuale
 
 // Loop parallelo sulle categorie per calcolare le PDF
-#pragma omp parallel for
+//#pragma omp parallel for
                 for(uint cat = 0; cat < categories.size(); cat++)
                 {
                     // Recupero il modello di covarianza per questa categoria
@@ -388,7 +388,6 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
 
     // Preparazione delle variabili indicatrici per ogni categoria
     std::vector<std::vector<unsigned short>> indicator_variables;
-    std::vector<std::vector<unsigned short>> already_sim_indicator_variables;
     std::vector<short> variable(input_data.size());
 
     // Contatori per calcolare la moda (categoria più frequente) dopo tutte le simulazioni
@@ -429,8 +428,6 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
 
     // Inizializzazione delle variabili indicatrici per i nodi simulati
     for(unsigned int index = 0; index < centerIndex.size(); index++) {
-        std::vector<unsigned short> var(categories.size(), 0);
-        already_sim_indicator_variables.push_back(var);
         nodes.at(index).set_value(0, index);
     }
 
@@ -462,7 +459,7 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
         std::mt19937 thread_gg(thread_seed);
 
 // Distribuisce le n_sim simulazioni tra i thread disponibili
-#pragma omp for schedule(auto)
+#pragma omp for schedule(static)
         for(unsigned int n = 0; n < n_sim; n++)
         {
             std::cout << "ITERATION N° " << n << " on thread " << omp_get_thread_num() << std::endl;
@@ -481,14 +478,17 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
             std::vector<short> rs(nodes.size());  // Categorie simulate per questa iterazione
 
             // Inizializzazione del generatore di numeri casuali per questa simulazione
-            unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
-            std::default_random_engine g(seed + thread_id * 1000 + rand());
+            unsigned seed = 12345 + n + thread_id * 1000;
+            std::default_random_engine g(seed);
             std::uniform_real_distribution<double> distr(0, 1);
 
             // Struttura per la ricerca efficiente dei nodi già simulati in questa iterazione
             nn_search3d already_sim_tree( 0.3 * nodes.size());
             std::vector<point3d> v_n;
             v_n.reserve(centerIndex.size() / 10);  // Pre-allocazione di memoria
+
+            // Variabile locale per ogni simulazione per evitare data race
+            std::vector<std::vector<unsigned short>> already_sim_indicator_variables(centerIndex.size(), std::vector<unsigned short>(categories.size(), 0));
 
             // Loop su tutti i nodi (in ordine casuale)
             for(unsigned int ind = 0; ind < thread_centerIndex.size(); ind++)
