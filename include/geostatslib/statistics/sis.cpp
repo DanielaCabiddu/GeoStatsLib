@@ -141,7 +141,9 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         std::mt19937 thread_gg(thread_seed);
 
 // Distribuisce le n_sim simulazioni tra i thread disponibili
-#pragma omp for parallel
+#pragma omp parallel
+{
+    #pragma omp for
         for(unsigned int n = 0; n < n_sim; n++)
         {
             std::cout << "ITERATION N° " << n << " on thread " << omp_get_thread_num() << std::endl;
@@ -321,6 +323,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             already_sim_tree.clear();
             std::vector<uint32_t>().swap(thread_centerIndex);
         } // Fine loop sulle simulazioni
+    }
 
 // Sezione critica per combinare i risultati di tutti i thread in modo thread-safe
 #pragma omp critical
