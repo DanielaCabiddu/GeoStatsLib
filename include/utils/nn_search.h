@@ -126,6 +126,8 @@ public:
         flann::SearchParams searchParams;
         searchParams.sorted = true;
         searchParams.cores = 0;
+        searchParams.checks = 128;
+        searchParams.eps = 0.0; // Set the error bound to 0 for precise 
 
         index->knnSearch(query, indices, distances, k, searchParams);
 
@@ -242,7 +244,7 @@ public:
         //  searchParams.matrices_in_gpu_ram = true;
         searchParams.cores = 0;
         searchParams.max_neighbors = max_NN;
-        searchParams.checks = 32; // Increase the number of checks for more precise search
+        searchParams.checks = 128; // Increase the number of checks for more precise search
         searchParams.eps = 0.0; // Set the error bound to 0 for precise search
         //uint k=30;
         index->radiusSearch(query, indices, distances, r*r, searchParams);

@@ -969,6 +969,12 @@ bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, c
     mat C;
     vec D,pesi;
     C = build_C(nearest, covar);  //COVARIANCE MATRIX samples to samples
+    double cond_num = arma::cond(C);
+    if(cond_num > 1e9)
+    {
+        double lambda = 1e-5;
+        C.diag() += lambda;
+    }
 
     if (abs(det(C)) > 1e-9)
     {

@@ -65,7 +65,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         centerIndex.at(i) = i;
 
     // Inizializzazione del generatore di numeri casuali con seed fisso per riproducibilità
-    std::mt19937 gg(123);
+    std::mt19937 gg(42);
     std::cout << "*** Starting sIs " << endl;
 
     // Preparazione delle variabili indicatrici per ogni categoria
@@ -129,7 +129,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     std::vector<std::vector<unsigned int>> thread_safe_cat_counts(centerIndex.size(), std::vector<unsigned int>(categories.size(), 0));
 
 // Inizio della sezione parallela OpenMP
-#pragma omp parallel
+//#pragma omp parallel
     {
         // Ogni thread usa copie locali delle strutture dati per evitare conflitti
         std::vector<std::vector<unsigned int>> local_cat_counts(centerIndex.size(), std::vector<unsigned int>(categories.size(), 0));
@@ -137,13 +137,13 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
         // Ogni thread ha il proprio generatore di numeri casuali con seed diversi
         unsigned int thread_id = omp_get_thread_num();
-        unsigned int thread_seed = 123 + thread_id;
+        unsigned int thread_seed = 42 + thread_id;
         std::mt19937 thread_gg(thread_seed);
 
 // Distribuisce le n_sim simulazioni tra i thread disponibili
-#pragma omp parallel
+//#pragma omp parallel
 {
-    #pragma omp for
+    //#pragma omp for
         for(unsigned int n = 0; n < n_sim; n++)
         {
             std::cout << "ITERATION N° " << n << " on thread " << omp_get_thread_num() << std::endl;
@@ -326,7 +326,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
     }
 
 // Sezione critica per combinare i risultati di tutti i thread in modo thread-safe
-#pragma omp critical
+//#pragma omp critical
         {
             for(unsigned int index = 0; index < centerIndex.size(); index++) {
                 for(unsigned int j = 0; j < categories.size(); j++) {
@@ -386,7 +386,7 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
         centerIndex.at(i) = i;
 
     // Inizializzazione del generatore di numeri casuali con seed fisso per riproducibilità
-    std::mt19937 gg(123);
+   // std::mt19937 gg(123);
     std::cout << "*** Starting sIs " << endl;
 
     // Preparazione delle variabili indicatrici per ogni categoria
@@ -495,14 +495,16 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
 
             // Loop su tutti i nodi (in ordine casuale)
             for(unsigned int ind = 0; ind < thread_centerIndex.size(); ind++)
+           // int ind = 0;
             {
+                
                 std::vector<double> result(categories.size());  // PDF per ogni categoria
                 unsigned int index = thread_centerIndex.at(ind);  // Indice del nodo attuale
                 unsigned int local_id = nodes.at(index).get_value(0);
 
-
+                //index = 16887; // For testing purposes, set index to a specific value
 // Loop parallelo sulle categorie per calcolare le PDF
-#pragma omp parallel for
+//#pragma omp parallel for
                 for(uint cat = 0; cat < categories.size(); cat++)
                 {
                     // Recupero il modello di covarianza per questa categoria
@@ -522,10 +524,25 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
                     std::vector<double> dists;
                     std::map<uint, double> near_simulated;
 
+                 
+
+
                     // Ricerca dei dati di input più vicini usando l'algoritmo di ricerca per ottanti
                     if (input_data.size() > 0)
-                        near = get_nearest_by_octanct(tree, *center_OK, search_radius_scale * covar.v.get_maxrange(),
-                                                      covar.v, n_input_data, 40, search_radius_scale);
+                    {
+                        try 
+                        {
+                                near = get_nearest_by_octanct(tree, *center_OK, search_radius_scale * covar.v.get_maxrange(),
+                                      covar.v, n_input_data, 40, search_radius_scale);
+       
+                        } 
+                        catch (const std::exception& e) 
+                        {
+                            std::cout << "Exception in get_nearest_by_octanct: " << e.what() << std::endl;
+                        }
+                    }
+
+
 
                     // Ricerca dei nodi già simulati in questa iterazione (dopo un certo numero di nodi simulati)
                     if(ind > 4 && ind <= thread_centerIndex.size()* 0.2)
@@ -641,8 +658,12 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
                         for(int k = as_near.size() - 1; k >= 0; k--) {
                             unsigned int l = as_near.at(k).get_value(0);
                             as_near.at(k).set_value(0, already_sim_indicator_variables.at(l).at(cat));
+                            
+                            
                             near.push_back(as_near.at(k));
                         }
+
+                        
 
                         // Rimuovi eventuali duplicati nei dati vicini
                         std::vector<point3d> unique_near;
