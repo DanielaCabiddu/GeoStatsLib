@@ -411,7 +411,7 @@ public:
             throw std::logic_error("tree is empty");
         best_ = nullptr;
         visited_ = 0;
-        best_dist_ = MAXFLOAT;
+        best_dist_ = FLT_MAX;
         size_t index = 0;
         knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
         KNnearest(root_, pt,index,k);
@@ -460,7 +460,7 @@ public:
             throw std::logic_error("tree is empty");
         best_ = nullptr;
         visited_ = 0;
-        best_dist_ = MAXFLOAT;
+        best_dist_ = FLT_MAX;
         size_t index = 0;
         knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
         KNnearest(root_, pt,index,nodes_.size());
@@ -490,7 +490,7 @@ public:
 
         best_ = nullptr;
         visited_ = 0;
-        best_dist_ = MAXFLOAT;
+        best_dist_ = FLT_MAX;
         size_t index = 0;
 
         knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();

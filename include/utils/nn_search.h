@@ -3,7 +3,7 @@
 #include <flann/flann.h>
 #include "point.h"
 
-
+typedef unsigned int uint;
 
 template<typename coordinate_type, size_t dimensions, size_t num_additionale_variables = 0 >
 class nn_search

@@ -9,6 +9,8 @@
 #include <vector>
 #include <queue>
 
+typedef unsigned int uint;
+
 /**
  * Class for representing a point. coordinate_type must be a numeric type.
  * @param num_additional_variables is the number of values associated to this point

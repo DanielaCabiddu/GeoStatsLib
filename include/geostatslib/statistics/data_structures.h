@@ -1,7 +1,9 @@
 #ifndef STATISTICS_DATA_STRUCTURES_HPP
 #define STATISTICS_DATA_STRUCTURES_HPP
 
+#define _USE_MATH_DEFINES
 #include <cmath>
+#include <math.h>
 #include <iostream>
 #include <vector>
 

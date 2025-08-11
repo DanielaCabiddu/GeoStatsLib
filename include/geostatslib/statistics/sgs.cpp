@@ -1831,7 +1831,7 @@ std::vector<std::vector<point3d>> parallel_sgs2(std::vector<point3d> krigCenter,
     std::vector<std::vector<point3d>> resultsGs(max_iters);
 
 #pragma omp parallel for
-    for (uint j = 0; j < max_iters; j++)
+    for (int j = 0; j < max_iters; j++)
         resultsGs.at(j) = (krigCenter);
 
 
@@ -1841,7 +1841,7 @@ std::vector<std::vector<point3d>> parallel_sgs2(std::vector<point3d> krigCenter,
 
 
 #pragma omp parallel for
-    for (uint j = 0; j < max_iters; j++)
+    for (int j = 0; j < max_iters; j++)
     {
         singlesGs(resultsGs.at(j), input_data_cleaned, covar, j, n_input_data, n_simulated_data, search_scale, search_by_octant, seed);
     }
