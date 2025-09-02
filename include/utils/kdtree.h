@@ -8,6 +8,7 @@
 #include <random>
 #include <vector>
 #include <queue>
+#include <cfloat>
 #include "point.h"
 
 
