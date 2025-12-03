@@ -1,3 +1,151 @@
+# .gitignore for geostatslib
+# Target: C++ projects with CMake, Qt, MPI support
+# Generated/compiled files, IDE configs, OS files, and runtime logs
+
+########################################
+# Operating system files
+########################################
+.DS_Store
+Thumbs.db
+desktop.ini
+._*
+.Spotlight-V100
+.Trashes
+
+########################################
+# Build directories and artifacts (CMake/Make/Autotools)
+########################################
+# Standard build dirs
+/build/
+**/build/
+**/build-*/
+cmake-build-debug/
+cmake-build-release/
+
+# CMake files
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+Testing/
+Makefile
+
+# Generated files / objects
+*.o
+*.obj
+*.lo
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.out
+*.app
+*.pdb
+*.ilk
+*.stackdump
+*.dSYM/
+
+# Static analyzers / clang
+compile_commands.json
+*.gcno
+*.gcda
+*.gcov
+
+########################################
+# IDE/editor configs
+########################################
+# JetBrains (CLion/IntelliJ)
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Qt Creator
+*.pro.user
+*.pro.user.*
+*.creator
+*.creator.user
+*.qmake.stash
+*.qmake.cache
+
+# Eclipse
+.project
+.cproject
+.settings/
+
+# Sublime
+*.sublime-project
+*.sublime-workspace
+
+########################################
+# Qt specific - generated moc, rcc, uic files
+########################################
+# Generated sources (usually in build dir)
+**/moc_*.cpp
+**/qrc_*.cpp
+**/ui_*.h
+
+# QML cache
+qmldir
+*.qmlc
+
+########################################
+# MPI / HPC / runtime artifacts
+########################################
+# MPI often writes logs and ranks; ignore common run-time artifacts
+*.log
+*.err
+*.out
+core
+core.*
+slurm-*
+
+# Some MPI implementations create node or host files
+hostfile*
+
+########################################
+# Packaging / release artifacts
+########################################
+dist/
+release/
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+
+########################################
+# Python caches (if any Python in repo)
+########################################
+__pycache__/
+*.py[cod]
+
+########################################
+# Temporary and backup files
+########################################
+*~
+*.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+*.rej
+
+########################################
+# Misc
+########################################
+*.pid
+.gdb_history
+
+# Local overrides (uncomment if needed)
+# !/CMakeLists.txt
+
+# End of file
 # These are some examples of commonly ignored file patterns.
 # You should customize this list as applicable to your project.
 # Learn more about .gitignore:
