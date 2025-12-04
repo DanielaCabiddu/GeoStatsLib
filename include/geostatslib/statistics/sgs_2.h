@@ -120,6 +120,44 @@ struct KrigingPrecomputed {
 };
 
 /**
+ * @struct GridIndex
+ * @brief Helper to detect regular grids among krigCenter points and
+ *        perform index-based neighbor search using an incremental spiral.
+ *
+ * This structure stores the unique sorted X/Y/Z coordinates and a mapping
+ * from 3D grid indices to node ids. It also includes helper functions for
+ * detecting if the input centers are on a regular grid and for querying
+ * neighbor node ids in a spiral order centered at a given node.
+ */
+struct GridIndex {
+    bool is_valid;
+    size_t nx, ny, nz;
+    std::vector<double> xs, ys, zs; // unique coordinates
+    std::vector<int> idx_to_node; // mapping from i + j*nx + k*nx*ny to node id (-1 if empty)
+    std::vector<int> node_to_idx; // mapping from node id to flat grid index
+
+    GridIndex(): is_valid(false), nx(0), ny(0), nz(0) {}
+};
+
+/**
+ * @brief Try to detect a regular grid from a set of centers.
+ * @param centers The input kriging centers.
+ * @param out GridIndex output (filled if detection ok)
+ * @param tol Relative tolerance used to accept spacing.
+ * @return true if centers form a regular cartesian grid within tolerance.
+ */
+bool detect_regular_grid(const std::vector<point3d> &centers, GridIndex &out, double tol = 1e-6);
+
+/**
+ * @brief Return neighbor node ids (krigCenter indices) around `center_local_id`
+ *        following an incremental spiral order until `max_neighbors` are collected.
+ *
+ * Note: returned ids may include -1 entries if the grid cell is empty.
+ */
+std::vector<int> spiral_neighbors(const GridIndex &grid, int center_local_id, uint max_neighbors);
+
+
+/**
  * @brief Results structure for MPI-parallelized SGS
  */
 /**
@@ -206,6 +244,13 @@ SGSResults_MPI parallel_sgs_mpi(
  * @param distance_cutoff Distance threshold for data inside cell
  * @param seed Random seed for this realization
  * @param lookahead Number of nodes to precompute ahead
+ *
+ * GRID-OPTIMIZED SEARCH
+ * - If `krigCenter` is a regular grid (detected automatically), the
+ *   implementation optionally uses a fast index-based neighbor search
+ *   using grid indices and an incremental spiral rather than KD-trees.
+ * - This can significantly speed up neighbor lookup when centroids are
+ *   arranged on a cartesian grid and reduces memory/compute overhead of KD-trees.
  */
 void singlesGs_parallel(
     std::vector<point3d> &krigCenter,
@@ -218,7 +263,8 @@ void singlesGs_parallel(
     bool search_by_octant,
     const double distance_cutoff = 1.0,
     const uint seed = 1,
-    const uint lookahead = 64
+    const uint lookahead = 64,
+    const GridIndex *grid = nullptr
 );
 
 /**
@@ -250,6 +296,7 @@ void singlesGs_parallel(
  */
 KrigingPrecomputed precompute_kriging_node(
     const point3d &center_OK,
+    uint center_local_id,
     const std::vector<point3d> &inputData,
     const std::map<uint, point3d> &alreadySim,
     tree3d &input_tree,
@@ -261,6 +308,7 @@ KrigingPrecomputed precompute_kriging_node(
     bool search_by_octant,
     double distance_cutoff,
     const std::vector<std::vector<double>> &rotmat
+    , const GridIndex *grid = nullptr
 );
 
 /**

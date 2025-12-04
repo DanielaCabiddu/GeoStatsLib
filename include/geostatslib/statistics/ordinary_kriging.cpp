@@ -120,7 +120,13 @@ void ordinary_kriging(const uint n_centers,
                         else
                         {
 
-                            pesi= solve(C,D,solve_opts::refine);
+                            {
+                                vec tmp;
+                                if (!safe_solve(tmp, C, D)) {
+                                    tmp = solveTria(C, D, C.n_rows);
+                                }
+                                pesi = tmp;
+                            }
 
                             OK_mean = OK_combiner(pesi, *near);
                             OK_var = OK_variance(pesi, D);
@@ -218,6 +224,17 @@ mat build_C(const pcl::PointCloud<pcl::PointXYZI> & list, covariance &covar)
         j = i;
     }
     C(i, j) = 0;
+
+    // Add a small regularization to the diagonal to improve numerical stability
+    // especially when input points are near-duplicate or ill-conditioned.
+    try {
+        double reg = 1e-12 * std::max(1.0, covar.v.sill);
+        for (size_t k = 0; k < list.size(); ++k) {
+            C(k, k) += reg;
+        }
+    } catch (...) {
+        // ignore if any unexpected error
+    }
     //  cout << "-------" << endl;
     return C;
 }
@@ -449,7 +466,13 @@ void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCen
                         else
                         {
 
-                            pesi= solve(C,D,solve_opts::refine);
+                            {
+                                vec tmp;
+                                if (!safe_solve(tmp, C, D)) {
+                                    tmp = solveTria(C, D, C.n_rows);
+                                }
+                                pesi = tmp;
+                            }
 
                             OK_mean = OK_combiner(pesi, *near);
                             OK_var = OK_variance(pesi, D);
@@ -622,7 +645,13 @@ void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, st
                         else
                         {
 
-                            pesi= solve(C,D,solve_opts::refine);
+                            {
+                                vec tmp;
+                                if (!safe_solve(tmp, C, D)) {
+                                    tmp = solveTria(C, D, C.n_rows);
+                                }
+                                pesi = tmp;
+                            }
 
                             OK_mean = OK_combiner(pesi, near);
                             OK_var = OK_variance(pesi, D);
@@ -882,8 +911,6 @@ vec build_D(const std::vector<point3d> &list, const point3d &ptbe,  covariance &
         /* std::cout << *it; ... */
         D(j) = covar.getCov(p.get(0), p.get(1), p.get(2),
                             ptbe.get(0), ptbe.get(1), ptbe.get(2));
-        if(D(j) == 1)
-            cout << "qualcosa" <<endl;
         //    D(j,i)=D(i,j);
         j++;
     }
@@ -923,6 +950,17 @@ mat build_C(const std::vector<point3d> & list, covariance &covar)
 
     }
     C(i, j) = 0;
+
+    // Add a small regularization to the diagonal to improve numerical stability
+    // especially when input points are near-duplicate or ill-conditioned.
+    try {
+        double reg = 1e-12 * std::max(1.0, covar.v.sill);
+        for (size_t k = 0; k < list.size(); ++k) {
+            C(k, k) += reg;
+        }
+    } catch (...) {
+        // ignore if any unexpected error
+    }
 
     return C;
 }
@@ -1007,7 +1045,13 @@ bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, c
         }
         else
         {
-            pesi= solve(C,D,solve_opts::refine);
+            {
+                vec tmp;
+                if (!safe_solve(tmp, C, D)) {
+                    tmp = solveTria(C, D, C.n_rows);
+                }
+                pesi = tmp;
+            }
           //  pesi = solveTria(C,D,C.n_rows);
             estimate = OK_combiner(pesi, nearest);
             kr_variance = OK_variance(pesi, D);

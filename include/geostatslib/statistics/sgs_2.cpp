@@ -40,6 +40,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <cmath>
 #include <queue>
 #include <atomic>
 #include <thread>
@@ -61,6 +62,124 @@
 
 namespace {
     bool mpi_initialized_by_us = false;
+}
+
+//============================================================================
+// Grid detection and spiral neighbor search helpers
+//============================================================================
+
+static inline double relative_err(double a, double b) {
+    if (b == 0.0) return (a == 0.0) ? 0.0 : 1.0;
+    return std::abs((a - b) / b);
+}
+
+bool detect_regular_grid(const std::vector<point3d> &centers, GridIndex &out, double tol) {
+    out = GridIndex();
+    if (centers.empty()) return false;
+
+    // Collect unique x,y,z
+    std::vector<double> xs, ys, zs;
+    xs.reserve(centers.size()); ys.reserve(centers.size()); zs.reserve(centers.size());
+    for (const auto &p : centers) { xs.push_back(p.get(0)); ys.push_back(p.get(1)); zs.push_back(p.get(2)); }
+    std::sort(xs.begin(), xs.end()); xs.erase(std::unique(xs.begin(), xs.end()), xs.end());
+    std::sort(ys.begin(), ys.end()); ys.erase(std::unique(ys.begin(), ys.end()), ys.end());
+    std::sort(zs.begin(), zs.end()); zs.erase(std::unique(zs.begin(), zs.end()), zs.end());
+
+    // Must have at least one coordinate per axis
+    if (xs.empty() || ys.empty() || zs.empty()) return false;
+
+    // Compute expected spacing per axis
+    auto compute_spacing_ok = [&](const std::vector<double> &v)->bool{
+        if (v.size() <= 1) return true; // single coordinate ok
+        double expected = (v.back() - v.front()) / static_cast<double>(v.size() - 1);
+        if (expected == 0.0) return false;
+        for (size_t i = 1; i < v.size(); ++i) {
+            double s = v[i] - v[i-1];
+            if (relative_err(s, expected) > tol) return false;
+        }
+        return true;
+    };
+
+    if (!compute_spacing_ok(xs) || !compute_spacing_ok(ys) || !compute_spacing_ok(zs)) return false;
+
+    // Determine grid sizes
+    size_t nx = xs.size();
+    size_t ny = ys.size();
+    size_t nz = zs.size();
+
+    // Build mapping index->node id (flat index) initialized to -1
+    size_t total = nx * ny * nz;
+    std::vector<int> idx_map(total, -1);
+    std::vector<int> node_to_idx(centers.size(), -1);
+
+    // Helper: find nearest index in sorted array
+    auto find_idx = [&](const std::vector<double> &arr, double v)->int {
+        auto it = std::lower_bound(arr.begin(), arr.end(), v);
+        if (it == arr.end()) --it;
+        int idx = static_cast<int>(std::distance(arr.begin(), it));
+        // adjust if two are closer
+        if (idx + 1 < (int)arr.size()) {
+            double d0 = std::abs(arr[idx] - v);
+            double d1 = std::abs(arr[idx+1] - v);
+            if (d1 < d0) ++idx;
+        }
+        return idx;
+    };
+
+    for (size_t nid = 0; nid < centers.size(); ++nid) {
+        int ix = find_idx(xs, centers[nid].get(0));
+        int iy = find_idx(ys, centers[nid].get(1));
+        int iz = find_idx(zs, centers[nid].get(2));
+        size_t flat = ix + iy * nx + iz * nx * ny;
+        if (idx_map[flat] != -1) {
+            // two points map to same grid cell -> invalid
+            return false;
+        }
+        idx_map[flat] = (int)nid;
+        node_to_idx[nid] = (int)flat;
+    }
+
+    out.is_valid = true;
+    out.nx = nx; out.ny = ny; out.nz = nz;
+    out.xs = std::move(xs); out.ys = std::move(ys); out.zs = std::move(zs);
+    out.idx_to_node = std::move(idx_map);
+    out.node_to_idx = std::move(node_to_idx);
+    return true;
+}
+
+std::vector<int> spiral_neighbors(const GridIndex &grid, int center_local_id, uint max_neighbors) {
+    std::vector<int> out;
+    if (!grid.is_valid) return out;
+    if (center_local_id < 0 || (size_t)center_local_id >= grid.node_to_idx.size()) return out;
+    int flat = grid.node_to_idx[center_local_id];
+    if (flat < 0) return out;
+    auto idx_to_triple = [&](int f, int &ix, int &iy, int &iz){
+        ix = f % (int)grid.nx;
+        iy = (f / (int)grid.nx) % (int)grid.ny;
+        iz = f / (int)(grid.nx * grid.ny);
+    };
+
+    int ix0, iy0, iz0; idx_to_triple(flat, ix0, iy0, iz0);
+
+    if (max_neighbors == 0) return out;
+
+    // collect neighbors in increasing chebyshev radius, within bounds
+    int maxR = std::max({(int)grid.nx, (int)grid.ny, (int)grid.nz});
+    for (int r = 0; r < maxR && out.size() < max_neighbors; ++r) {
+        for (int dz = -r; dz <= r && out.size() < max_neighbors; ++dz) {
+            for (int dy = -r; dy <= r && out.size() < max_neighbors; ++dy) {
+                for (int dx = -r; dx <= r && out.size() < max_neighbors; ++dx) {
+                    if (std::max(std::abs(dx), std::max(std::abs(dy), std::abs(dz))) != r) continue;
+                    int ix = ix0 + dx, iy = iy0 + dy, iz = iz0 + dz;
+                    if (ix < 0 || ix >= (int)grid.nx || iy < 0 || iy >= (int)grid.ny || iz < 0 || iz >= (int)grid.nz) continue;
+                    int f = ix + iy * (int)grid.nx + iz * (int)(grid.nx * grid.ny);
+                    int nid = grid.idx_to_node[f];
+                    if (nid >= 0 && nid != center_local_id) out.push_back(nid);
+                }
+            }
+        }
+    }
+    return out;
 }
 
 #if 0
@@ -314,6 +433,7 @@ void sgs_mpi_gather_results(
 GEOSTATS_INLINE
 KrigingPrecomputed precompute_kriging_node(
     const point3d &center_OK,
+    uint center_local_id,
     const std::vector<point3d> &inputData,
     const std::map<uint, point3d> &alreadySim,
     tree3d &input_tree,
@@ -324,7 +444,11 @@ KrigingPrecomputed precompute_kriging_node(
     double search_scale,
     bool search_by_octant,
     double distance_cutoff,
-    const std::vector<std::vector<double>> &rotmat)
+    const std::vector<std::vector<double>> &rotmat,
+    const GridIndex *grid)
+    // Note: last argument for compatibility in header (grid parameter is declared
+    // but defaulted there). To avoid changing too many call sites we keep nullptr
+    // as default here and overload usage in callers.
 {
     KrigingPrecomputed result;
     result.data_inside_cell = false;
@@ -383,21 +507,41 @@ KrigingPrecomputed precompute_kriging_node(
         }
     } else {
         std::vector<point3d> n;
-        if (search_by_octant) {
-            n = get_nearest_by_octanct(sim_tree, center_OK, search_scale * covar.v.get_maxrange(), (int)n_simulated_data);
+        // If we have a grid structure and we can use it, query neighbors via spiral
+        if (grid && grid->is_valid) {
+            std::vector<int> cand = spiral_neighbors(*grid, (int)center_local_id, n_simulated_data);
+            for (int nid : cand) {
+                auto it = alreadySim.find(nid);
+                if (it != alreadySim.end()) {
+                    const point3d &p = it->second;
+                    if (!isDistanceVectorGreaterThanAxis(
+                            search_scale * covar.v.get_maxrange(), 
+                            search_scale * covar.v.get_minrange(),
+                            search_scale * covar.v.get_zrange(), 
+                            rotmat,
+                            p.get(0), p.get(1), p.get(2),
+                            center_OK.get(0), center_OK.get(1), center_OK.get(2))) {
+                        near.push_back(p);
+                    }
+                }
+            }
         } else {
-            n = sim_tree.range_search(center_OK, search_scale * covar.v.get_maxrange());
-        }
-        
-        for (const point3d &p : n) {
-            if (!isDistanceVectorGreaterThanAxis(
-                    search_scale * covar.v.get_maxrange(), 
-                    search_scale * covar.v.get_minrange(),
-                    search_scale * covar.v.get_zrange(), 
-                    rotmat,
-                    p.get(0), p.get(1), p.get(2),
-                    center_OK.get(0), center_OK.get(1), center_OK.get(2))) {
-                near.push_back(p);
+            if (search_by_octant) {
+                n = get_nearest_by_octanct(sim_tree, center_OK, search_scale * covar.v.get_maxrange(), (int)n_simulated_data);
+            } else {
+                n = sim_tree.range_search(center_OK, search_scale * covar.v.get_maxrange());
+            }
+            
+            for (const point3d &p : n) {
+                if (!isDistanceVectorGreaterThanAxis(
+                        search_scale * covar.v.get_maxrange(), 
+                        search_scale * covar.v.get_minrange(),
+                        search_scale * covar.v.get_zrange(), 
+                        rotmat,
+                        p.get(0), p.get(1), p.get(2),
+                        center_OK.get(0), center_OK.get(1), center_OK.get(2))) {
+                    near.push_back(p);
+                }
             }
         }
     }
@@ -422,12 +566,16 @@ KrigingPrecomputed precompute_kriging_node(
             // Matrix is well-conditioned; proceed with direct solve
             result.D = build_D(near, center_OK, covar);
             
-            if (!solve(result.weights, result.C, result.D)) {
-                std::cerr << "ERROR solving kriging system" << std::endl;
-                result.is_singular = true;
-            } else {
-                result.OK_var = OK_variance(result.weights, result.D);
-                result.is_singular = false;
+            {
+                vec tmp;
+                if (!safe_solve(tmp, result.C, result.D)) {
+                    std::cerr << "ERROR solving kriging system" << std::endl;
+                    result.is_singular = true;
+                } else {
+                    result.weights = tmp;
+                    result.OK_var = OK_variance(result.weights, result.D);
+                    result.is_singular = false;
+                }
             }
         } else {
             // Low determinant: matrix could be singular or ill-conditioned.
@@ -440,12 +588,16 @@ KrigingPrecomputed precompute_kriging_node(
                 result.is_singular = true;
                 std::cerr << "SINGULAR kriging system" << std::endl;
             } else {
-                if (!solve(result.weights, result.C, result.D, solve_opts::refine)) {
-                    std::cerr << "Could not solve linear system" << std::endl;
-                    result.is_singular = true;
-                } else {
-                    result.OK_var = OK_variance(result.weights, result.D);
-                    result.is_singular = false;
+                {
+                    vec tmp;
+                    if (!safe_solve(tmp, result.C, result.D)) {
+                        std::cerr << "Could not solve linear system" << std::endl;
+                        result.is_singular = true;
+                    } else {
+                        result.weights = tmp;
+                        result.OK_var = OK_variance(result.weights, result.D);
+                        result.is_singular = false;
+                    }
                 }
             }
         }
@@ -566,7 +718,8 @@ void compute_kriging_batch(
     const std::vector<std::vector<double>> &rotmat,
     uint start_idx,
     uint end_idx,
-    uint n_centers)
+    uint n_centers,
+    const GridIndex *grid = nullptr)
 {
     uint local_end = std::min(end_idx, n_centers);
     // precondition: precomputed.size() >= end_idx
@@ -576,11 +729,11 @@ void compute_kriging_batch(
         const point3d &center = krigCenter[local_id];
         
         precomputed[i] = precompute_kriging_node(
-            center, inputData, alreadySim,
+            center, local_id, inputData, alreadySim,
             input_tree, sim_tree, covar,
             n_input_data, n_simulated_data,
             search_scale, search_by_octant,
-            distance_cutoff, rotmat
+            distance_cutoff, rotmat, grid
         );
         precomputed[i].local_id = local_id;
         precomputed[i].node_index = i;
@@ -622,7 +775,8 @@ void kriging_producer_thread(
     double distance_cutoff,
     const std::vector<std::vector<double>> &rotmat,
     uint n_centers,
-    std::atomic<uint> &current_processed)
+    std::atomic<uint> &current_processed,
+    const GridIndex *grid = nullptr)
 {
 #ifdef _OPENMP
     uint batch_size = omp_get_max_threads();
@@ -648,11 +802,11 @@ void kriging_producer_thread(
             const point3d &center = krigCenter[local_id];
             
             batch[i - start] = precompute_kriging_node(
-                center, inputData, alreadySim,
+                center, local_id, inputData, alreadySim,
                 input_tree, sim_tree, covar,
                 n_input_data, n_simulated_data,
                 search_scale, search_by_octant,
-                distance_cutoff, rotmat
+                distance_cutoff, rotmat, grid
             );
             batch[i - start].local_id = local_id;
             batch[i - start].node_index = i;
@@ -761,7 +915,8 @@ void singlesGs_parallel(
     bool search_by_octant,
     const double distance_cutoff,
     const uint seed,
-    const uint lookahead)
+    const uint lookahead,
+    const GridIndex *grid)
 {
     const uint n_centers = krigCenter.size();
     
@@ -792,6 +947,9 @@ void singlesGs_parallel(
     if (inputData.size() > 0) {
         input_tree_ptr = std::make_unique<tree3d>(inputData.begin(), inputData.end());
     }
+
+    // If a precomputed grid is passed, use it for optimized neighbor search.
+    bool use_grid_search = (grid && grid->is_valid);
     
     // Track already simulated points - we'll build incrementally
     // In sequential mode: single-threaded access
@@ -825,6 +983,9 @@ void singlesGs_parallel(
     if (effective_lookahead == 0) {
         std::cout << "*** Starting SGS run " << run_id << " (sequential mode)" << std::endl;
         
+        // Map for quick lookup of simulated nodes by local_id (used if grid search active)
+        std::map<uint, point3d> simulated_map;
+
         for (uint cid = 0; cid < n_centers; ++cid) {
             uint local_id = centerIndex[cid];
             point3d *center_OK = &krigCenter[local_id];
@@ -863,17 +1024,39 @@ void singlesGs_parallel(
             }
             else {
                 // Add simulated neighbors
-                for (const point3d &sp : simulated_points) {
-                    double d = dist(*center_OK, sp);
-                    if (d < search_scale * covar.v.get_maxrange()) {
-                        if (!isDistanceVectorGreaterThanAxis(
-                                search_scale * covar.v.get_maxrange(), 
-                                search_scale * covar.v.get_minrange(),
-                                search_scale * covar.v.get_zrange(), 
-                                rotmat,
-                                sp.get(0), sp.get(1), sp.get(2),
-                                center_OK->get(0), center_OK->get(1), center_OK->get(2))) {
-                            near.push_back(sp);
+                if (use_grid_search) {
+                    std::vector<int> cand = spiral_neighbors(*grid, (int)local_id, n_simulated_data);
+                    for (int nid : cand) {
+                        auto it = simulated_map.find((uint)nid);
+                        if (it != simulated_map.end()) {
+                            const point3d &sp = it->second;
+                            double d = dist(*center_OK, sp);
+                            if (d < search_scale * covar.v.get_maxrange()) {
+                                if (!isDistanceVectorGreaterThanAxis(
+                                        search_scale * covar.v.get_maxrange(), 
+                                        search_scale * covar.v.get_minrange(),
+                                        search_scale * covar.v.get_zrange(), 
+                                        rotmat,
+                                        sp.get(0), sp.get(1), sp.get(2),
+                                        center_OK->get(0), center_OK->get(1), center_OK->get(2))) {
+                                    near.push_back(sp);
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    for (const point3d &sp : simulated_points) {
+                        double d = dist(*center_OK, sp);
+                        if (d < search_scale * covar.v.get_maxrange()) {
+                            if (!isDistanceVectorGreaterThanAxis(
+                                    search_scale * covar.v.get_maxrange(), 
+                                    search_scale * covar.v.get_minrange(),
+                                    search_scale * covar.v.get_zrange(), 
+                                    rotmat,
+                                    sp.get(0), sp.get(1), sp.get(2),
+                                    center_OK->get(0), center_OK->get(1), center_OK->get(2))) {
+                                near.push_back(sp);
+                            }
                         }
                     }
                 }
@@ -940,6 +1123,7 @@ void singlesGs_parallel(
             }
             
             simulated_points.push_back(*center_OK);
+            simulated_map[local_id] = *center_OK;
             mean_sum += center_OK->get_value(0);
             values[count] = center_OK->get_value(0);
             count++;
@@ -990,8 +1174,14 @@ void singlesGs_parallel(
             uint batch_end = std::min(batch_start + effective_lookahead, n_centers);
             uint batch_size = batch_end - batch_start;
             
-            // Take snapshot of simulated_points at batch start
+            // Take snapshot of simulated points at batch start
             std::vector<point3d> sim_snapshot = simulated_points;
+            // Build a map of already simulated node id -> point for faster lookup
+            std::map<uint, point3d> alreadySimSnapshot;
+            for (uint j = 0; j < batch_start; ++j) {
+                uint prev_local_id = centerIndex[j];
+                alreadySimSnapshot[prev_local_id] = krigCenter[prev_local_id];
+            }
             
             // =====================================================================
             // Phase 1: Parallel precomputation of kriging for this batch
@@ -1039,17 +1229,39 @@ void singlesGs_parallel(
                 }
                 
                 // Add simulated neighbors from snapshot (thread-safe read)
-                for (const point3d &sp : sim_snapshot) {
-                    double d = dist(center, sp);
-                    if (d < search_scale * covar.v.get_maxrange()) {
-                        if (!isDistanceVectorGreaterThanAxis(
-                                search_scale * covar.v.get_maxrange(), 
-                                search_scale * covar.v.get_minrange(),
-                                search_scale * covar.v.get_zrange(), 
-                                rotmat,
-                                sp.get(0), sp.get(1), sp.get(2),
-                                center.get(0), center.get(1), center.get(2))) {
-                            near.push_back(sp);
+                if (use_grid_search) {
+                    std::vector<int> cand = spiral_neighbors(*grid, (int)local_id, n_simulated_data);
+                    for (int nid : cand) {
+                        auto it = alreadySimSnapshot.find((uint)nid);
+                        if (it != alreadySimSnapshot.end()) {
+                            const point3d &sp = it->second;
+                            double d = dist(center, sp);
+                            if (d < search_scale * covar.v.get_maxrange()) {
+                                if (!isDistanceVectorGreaterThanAxis(
+                                        search_scale * covar.v.get_maxrange(), 
+                                        search_scale * covar.v.get_minrange(),
+                                        search_scale * covar.v.get_zrange(), 
+                                        rotmat,
+                                        sp.get(0), sp.get(1), sp.get(2),
+                                        center.get(0), center.get(1), center.get(2))) {
+                                    near.push_back(sp);
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    for (const point3d &sp : sim_snapshot) {
+                        double d = dist(center, sp);
+                        if (d < search_scale * covar.v.get_maxrange()) {
+                            if (!isDistanceVectorGreaterThanAxis(
+                                    search_scale * covar.v.get_maxrange(), 
+                                    search_scale * covar.v.get_minrange(),
+                                    search_scale * covar.v.get_zrange(), 
+                                    rotmat,
+                                    sp.get(0), sp.get(1), sp.get(2),
+                                    center.get(0), center.get(1), center.get(2))) {
+                                near.push_back(sp);
+                            }
                         }
                     }
                 }
@@ -1265,6 +1477,12 @@ SGSResults_MPI parallel_sgs_mpi(
     
     // Create covariance object
     covariance covar(vario);
+    // Detect if krigCenter is a regular grid so we can pass GridIndex once per process
+    GridIndex gridIndex;
+    bool use_grid_search_top = detect_regular_grid(krigCenter, gridIndex, 1e-6);
+    if (use_grid_search_top) {
+        std::cout << "Top-level: detected grid for krigCenter (nx=" << gridIndex.nx << ", ny=" << gridIndex.ny << ", nz=" << gridIndex.nz << ")" << std::endl;
+    }
     
     // Storage for local results
     std::vector<std::vector<point3d>> local_results(my_count);
@@ -1293,6 +1511,7 @@ SGSResults_MPI parallel_sgs_mpi(
             1.0,  // distance_cutoff
             seed + global_sim_id,
             lookahead
+            , use_grid_search_top ? &gridIndex : nullptr
         );
     }
     
@@ -1427,6 +1646,13 @@ SGSResults_MPI parallel_sgs_mpi(
         point3d center_OK({center.x(), center.y(), center.z()}, {0.0});
         krigCenter[pid] = center_OK;
     }
+    // Detect grid on krigCenter to avoid repeated detection per simulation
+    GridIndex gridIndex;
+    bool use_grid_search_top = detect_regular_grid(krigCenter, gridIndex, 1e-6);
+    if (use_grid_search_top) {
+        std::cout << "Top-level: detected grid for mesh krigCenter (simple) (nx=" << gridIndex.nx << ", ny=" << gridIndex.ny << ", nz=" << gridIndex.nz << ")" << std::endl;
+    }
+    // (already detected above)
     
     // Determine which simulations this process handles
     uint sims_per_proc = max_iters / results.mpi_size;
@@ -1468,6 +1694,7 @@ SGSResults_MPI parallel_sgs_mpi(
             mesh.edge_avg_length(),
             seed + global_sim_id,
             lookahead
+            , use_grid_search_top ? &gridIndex : nullptr
         );
     }
     
@@ -1645,6 +1872,7 @@ std::vector<std::vector<point3d>> parallel_sgs_mpi_simple(
             mesh.edge_avg_length(),
             seed + global_sim_id,
             lookahead
+            , use_grid_search_top ? &gridIndex : nullptr
         );
     }
     

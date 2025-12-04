@@ -132,4 +132,50 @@ vec solveTria(const mat &C, const vec &D, int neq) {
     return s;
 }
 
+// "Safe" solve: try arma::solve and fall back to pseudo-inverse if matrix is ill-conditioned
+GEOSTATS_INLINE
+bool safe_solve(arma::vec &x, const arma::mat &C, const arma::vec &D)
+{
+    try {
+        // quick guard
+        if (C.n_rows == 0 || C.n_cols == 0) {
+            return false;
+        }
+
+        // compute condition number via SVD
+        double cnd = 0.0;
+        {
+            arma::vec s;
+            arma::mat U, V;
+            if (arma::svd(U, s, V, C)) {
+                if (s.n_elem > 0) {
+                    double smax = s.max();
+                    double smin = s.min();
+                    if (smin == 0.0) cnd = std::numeric_limits<double>::infinity();
+                    else cnd = smax / smin;
+                }
+            }
+        }
+
+        // if well-conditioned, use regular solve
+        if (std::isfinite(cnd) && cnd < 1e12) {
+            bool solved = arma::solve(x, C, D);
+            if (solved)
+                return true;
+        }
+
+        // fallback: try refined solve
+        if (arma::solve(x, C, D, arma::solve_opts::refine)) {
+            return true;
+        }
+
+        // last resort: use pseudo-inverse (pinv)
+        x = arma::pinv(C) * D;
+        return true;
+    } catch (...) {
+        // if anything fails, return false
+        return false;
+    }
+}
+
 #endif // SOLVERS_H

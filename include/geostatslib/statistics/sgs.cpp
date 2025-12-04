@@ -838,7 +838,12 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
 
                         try
                         {
-                            pesi = solve(newC, newD);
+                            vec tmp;
+                            if (!safe_solve(tmp, newC, newD))
+                            {
+                                tmp = solveTria(newC, newD, newC.n_rows);
+                            }
+                            pesi = tmp;
                         }
                         catch (...)
                         {
@@ -848,9 +853,14 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                             exit(-255);
                         }
 #else
-                        if (!solve(pesi, C, D, solve_opts::refine))
                         {
-                            cerr << "Could not solve linear system" << endl;
+                            vec tmp;
+                            if (!safe_solve(tmp, C, D))
+                            {
+                                cerr << "Could not solve linear system" << endl;
+                            }
+                            else
+                                pesi = tmp;
                         }
 #endif
 

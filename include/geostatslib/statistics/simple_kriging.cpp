@@ -130,7 +130,13 @@ void simple_kriging(const uint n_centers,
                         else
                         {
 
-                            pesi= solve(C,D,solve_opts::refine);
+                            {
+                                vec tmp;
+                                if (!safe_solve(tmp, C, D)) {
+                                    tmp = solveTria(C, D, C.n_rows);
+                                }
+                                pesi = tmp;
+                            }
 
                             OK_mean = OK_combiner(pesi, *near);
                             OK_var = OK_variance(pesi, D);
@@ -455,7 +461,13 @@ void simple_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCente
                         else
                         {
 
-                            pesi= solve(C,D,solve_opts::refine);
+                            {
+                                vec tmp;
+                                if (!safe_solve(tmp, C, D)) {
+                                    tmp = solveTria(C, D, C.n_rows);
+                                }
+                                pesi = tmp;
+                            }
 
                             OK_mean = OK_combiner(pesi, *near);
                             OK_var = OK_variance(pesi, D);
@@ -627,7 +639,13 @@ void simple_kriging(const uint n_centers, std::vector<point3d> &krigCenter, std:
                         else
                         {
 
-                            pesi= solve(C,D,solve_opts::refine);
+                            {
+                                vec tmp;
+                                if (!safe_solve(tmp, C, D)) {
+                                    tmp = solveTria(C, D, C.n_rows);
+                                }
+                                pesi = tmp;
+                            }
 
                             OK_mean = SK_combiner(pesi, near);
                             OK_var = SK_variance(pesi, D);
@@ -795,7 +813,13 @@ void simple_kriging(const uint n_centers,
                         else
                         {
 
-                            pesi= solve(C,D,solve_opts::refine);
+                            {
+                                vec tmp;
+                                if (!safe_solve(tmp, C, D)) {
+                                    tmp = solveTria(C, D, C.n_rows);
+                                }
+                                pesi = tmp;
+                            }
 
                             OK_mean = SK_combiner(pesi, near);
                             OK_var = SK_variance(pesi, D);
@@ -964,7 +988,13 @@ bool compute_simple_kriging(const point3d &p, std::vector<point3d> nearest, cova
         }
         else
         {
-            pesi= solve(C,D,solve_opts::refine);
+            {
+                vec tmp;
+                if (!safe_solve(tmp, C, D)) {
+                    tmp = solveTria(C, D, C.n_rows);
+                }
+                pesi = tmp;
+            }
 
             estimate = SK_combiner(pesi, nearest, global_mean);
             kr_variance = SK_variance(pesi, D);

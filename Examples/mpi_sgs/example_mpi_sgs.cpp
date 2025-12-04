@@ -61,7 +61,7 @@ int main(int argc, char* argv[])
     std::uniform_real_distribution<double> pos_dist(0, 100);
     std::normal_distribution<double> val_dist(10, 3);
     
-    int n_samples = 30;
+    int n_samples = 25;
     for (int i = 0; i < n_samples; ++i) {
         samples_x.push_back(pos_dist(rng));
         samples_y.push_back(pos_dist(rng));
@@ -71,7 +71,7 @@ int main(int argc, char* argv[])
     
     // Create grid of simulation nodes (smaller for testing)
     std::vector<point3d> krigCenter;
-    double grid_spacing = 10.0;  // Coarser grid for faster testing
+    double grid_spacing = 2.0;  // Coarser grid for faster testing
     
     for (double x = 0; x <= 100; x += grid_spacing) {
         for (double y = 0; y <= 100; y += grid_spacing) {
@@ -87,19 +87,19 @@ int main(int argc, char* argv[])
     
     // Setup variogram
     Variogram vario;
-    vario.set_range(30.0);          // Range
-    vario.sill = 9.0;               // Sill (variance)
-    vario.nugget = 0.5;             // Nugget effect
+    vario.set_range(20.0);          // Range
+    vario.sill = 0.8;               // Sill (variance)
+    vario.nugget = 0.2;             // Nugget effect
     vario.type = SPHERIC;           // Spherical variogram
     
     // SGS parameters
     uint max_iters = 10;            // Number of simulations (small for testing)
     uint n_input_data = 8;          // Input data neighbors
     uint n_simulated_data = 4;      // Simulated data neighbors
-    double search_scale = 2.0;      // Search radius multiplier
+    double search_scale = 1.4;      // Search radius multiplier
     bool search_by_octant = false;  // Simpler search
     uint seed = 12345;
-    uint lookahead = 0;             // Use 0 for sequential mode (stable), 
+    uint lookahead = 128;             // Use 0 for sequential mode (stable), 
                                     // >0 for batch parallel mode (requires thread-safe BLAS)
     
     if (rank == 0) {

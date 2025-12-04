@@ -51,9 +51,6 @@ private:
         }
     };
 
-public:
-    std::priority_queue<node, std::vector<node>,compare_node> knn_nodes;
-
 private:
 
     node* root_ = nullptr;
@@ -61,6 +58,10 @@ private:
     double best_dist_ = 0;
     size_t visited_ = 0;
     std::vector<node> nodes_;
+    
+    // NOTE: knn_nodes_ used to be a thread_local static. That is fragile when
+    // using nested threads (std::thread + OpenMP). We now pass a local
+    // priority_queue into recursive functions instead of using a static.
 
 
     struct node_cmp {
@@ -255,7 +256,8 @@ public:
         //sq_dist += root->bbox.max_x.at(i);
     }
 
-    void KNnearest(node* root, const point_type& point, size_t index, size_t k) {
+    void KNnearest(node* root, const point_type& point, size_t index, size_t k,
+                   std::priority_queue<node, std::vector<node>, compare_node> &knn_nodes) {
         if (root == nullptr)
             return;
         ++visited_;
@@ -281,12 +283,12 @@ public:
         if( root->left_ != nullptr)
             if(compare_BB_pt_dist( root->left_,point,  top_dist) || pt_is_in_bbox(root->left_, point))
             {
-                KNnearest(root->left_, point, index, k);
+                KNnearest(root->left_, point, index, k, knn_nodes);
             }
         if( root->right_ != nullptr)
             if(compare_BB_pt_dist( root->right_, point,  top_dist) || pt_is_in_bbox(root->right_, point))
             {
-                KNnearest(root->right_, point, index, k);
+                KNnearest(root->right_, point, index, k, knn_nodes);
             }
 
         //        double dx = root->get(index) - point.get(index);
@@ -298,7 +300,8 @@ public:
     }
 
 
-    void KNnearest_by_octant(node* root, const point_type& point, size_t index, size_t k) {
+    void KNnearest_by_octant(node* root, const point_type& point, size_t index, size_t k,
+                             std::priority_queue<node, std::vector<node>, compare_node> &knn_nodes) {
         if (root == nullptr)
             return;
         ++visited_;
@@ -337,12 +340,12 @@ public:
         if( root->left_ != nullptr)
             if(pt_is_in_bbox(root->left_, point)||compare_BB_pt_dist( root->left_,point,  top_dist_))
             {
-                KNnearest(root->left_, point, index, k);
+                KNnearest(root->left_, point, index, k, knn_nodes);
             }
         if( root->right_ != nullptr)
             if(pt_is_in_bbox(root->right_, point) || compare_BB_pt_dist( root->right_, point,  top_dist_))
             {
-                KNnearest(root->right_, point, index, k);
+                KNnearest(root->right_, point, index, k, knn_nodes);
             }
 
         //        double dx = root->get(index) - point.get(index);
@@ -368,7 +371,8 @@ private:
     /// \param r is the range
     ///
 
-    void range_search(node* root, const point_type& point, size_t index, double r) {
+    void range_search(node* root, const point_type& point, size_t index, double r,
+                      std::priority_queue<node, std::vector<node>, compare_node> &knn_nodes) {
         if (root == nullptr)
             return;
         ++visited_;
@@ -377,21 +381,20 @@ private:
         if(d < r)
         {
             knn_nodes.push(*root);
-
         }
 
 
 
-        //double top_dist = root->distance(knn_nodes.top().point_);
+        //double top_dist = root->distance(knn_nodes_.top().point_);
         if( root->left_ != nullptr)
             if(compare_BB_pt_dist( root->left_,point,  r) || pt_is_in_bbox(root->left_, point))
             {
-                range_search(root->left_, point, index, r);
+                range_search(root->left_, point, index, r, knn_nodes);
             }
         if( root->right_ != nullptr)
             if(compare_BB_pt_dist( root->right_, point,  r) || pt_is_in_bbox(root->right_, point))
             {
-                range_search(root->right_, point, index, r);
+                range_search(root->right_, point, index, r, knn_nodes);
             }
 
 
@@ -414,8 +417,8 @@ public:
         visited_ = 0;
         best_dist_ = FLT_MAX;
         size_t index = 0;
-        knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
-        KNnearest(root_, pt,index,k);
+        auto knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
+        KNnearest(root_, pt,index,k, knn_nodes);
 
         std::vector<point_type> nearest_nodes;
         while(!knn_nodes.empty()){
@@ -435,9 +438,8 @@ public:
         size_t index = 0;
 
 
-        knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
-
-        KNnearest_by_octant(root_, pt,index,k);
+        auto knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
+        KNnearest_by_octant(root_, pt,index,k, knn_nodes);
 
         std::vector<point_type> nearest_nodes;
         while(!knn_nodes.empty()){
@@ -463,8 +465,8 @@ public:
         visited_ = 0;
         best_dist_ = FLT_MAX;
         size_t index = 0;
-        knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
-        KNnearest(root_, pt,index,nodes_.size());
+        auto knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
+        KNnearest(root_, pt,index,nodes_.size(), knn_nodes);
 
         std::vector<point_type> nearest_nodes;
         while(!knn_nodes.empty()){
@@ -494,8 +496,8 @@ public:
         best_dist_ = FLT_MAX;
         size_t index = 0;
 
-        knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
-        range_search(root_, pt,index,r);
+        auto knn_nodes = std::priority_queue<node, std::vector<node>, compare_node>();
+        range_search(root_, pt,index,r, knn_nodes);
 
         std::vector<point_type> nearest_nodes;
         while(!knn_nodes.empty()){
@@ -511,5 +513,9 @@ public:
 
     }
 };
+
+// Define thread_local static member
+// removed thread_local knn_nodes_ static member -- knn queue is now a
+// local variable passed to recursive functions (more thread-safe).
 
 #endif // KDTREE_H
