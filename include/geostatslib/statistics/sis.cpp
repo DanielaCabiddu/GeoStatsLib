@@ -33,6 +33,7 @@
 #include <map>
 #include <queue>
 #include <algorithm>
+#include <cstdint>
 
 /**
  * Funzione per eseguire simulazioni sequenziali ad indicatori (SIS) in parallelo
@@ -151,12 +152,18 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             // Copia locale degli indici dei nodi, che viene mescolata per ogni simulazione
             // per avere un percorso casuale diverso attraverso i nodi
             std::vector<uint32_t> thread_centerIndex = centerIndex;
-            shuffle(thread_centerIndex.begin(), thread_centerIndex.end(), thread_gg);
+            // Deterministic shuffle per simulazione: seed derivato da n e thread_id per evitare ripetizioni
+            uint64_t sh64 = 424242ull + static_cast<uint64_t>(n) * 1000003ull + static_cast<uint64_t>(thread_id);
+            unsigned shseed = static_cast<unsigned>(sh64 ^ (sh64 >> 32));
+            std::mt19937 shuffle_gg(shseed);
+            shuffle(thread_centerIndex.begin(), thread_centerIndex.end(), shuffle_gg);
 
             std::vector<short> rs(nodes.size());  // Categorie simulate per questa iterazione
 
-            // Inizializzazione del generatore di numeri casuali per questa simulazione
-            unsigned seed = 12345 + n + thread_id * 1000;
+            // Deterministic seed unique per simulation run (never repeats even if #simulations > #threads)
+            // Combine base constant, simulation index and thread id with a large multiplier and fold 64->32
+            uint64_t seed64 = 12345ull + static_cast<uint64_t>(n) * 1000003ull + static_cast<uint64_t>(thread_id);
+            unsigned seed = static_cast<unsigned>(seed64 ^ (seed64 >> 32));
             std::default_random_engine g(seed);
             std::uniform_real_distribution<double> distr(0, 1);
 
@@ -476,12 +483,18 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
             // Copia locale degli indici dei nodi, che viene mescolata per ogni simulazione
             // per avere un percorso casuale diverso attraverso i nodi
             std::vector<uint32_t> thread_centerIndex = centerIndex;
-            shuffle(thread_centerIndex.begin(), thread_centerIndex.end(), thread_gg);
+            // Deterministic shuffle per simulazione: seed derivato da n e thread_id per evitare ripetizioni
+            uint64_t sh64 = 424242ull + static_cast<uint64_t>(n) * 1000003ull + static_cast<uint64_t>(thread_id);
+            unsigned shseed = static_cast<unsigned>(sh64 ^ (sh64 >> 32));
+            std::mt19937 shuffle_gg(shseed);
+            shuffle(thread_centerIndex.begin(), thread_centerIndex.end(), shuffle_gg);
 
             std::vector<short> rs(nodes.size());  // Categorie simulate per questa iterazione
 
-            // Inizializzazione del generatore di numeri casuali per questa simulazione
-            unsigned seed = 12345 + n + thread_id * 1000;
+            // Deterministic seed unique per simulation run (never repeats even if #simulations > #threads)
+            // Combine base constant, simulation index and thread id with a large multiplier and fold 64->32
+            uint64_t seed64 = 12345ull + static_cast<uint64_t>(n) * 1000003ull + static_cast<uint64_t>(thread_id);
+            unsigned seed = static_cast<unsigned>(seed64 ^ (seed64 >> 32));
             std::default_random_engine g(seed);
             std::uniform_real_distribution<double> distr(0, 1);
 

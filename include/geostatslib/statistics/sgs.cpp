@@ -961,12 +961,15 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                                bool search_by_octant, const uint s)
 {
 
-    unsigned seed = s + omp_get_thread_num();
+    // Deterministic seed unique per simulation run (never repeats even if #simulations > #threads)
+    unsigned thread_id = omp_get_thread_num();
+    uint64_t seed64 = static_cast<uint64_t>(s) + static_cast<uint64_t>(run_id) * 1000003ull + static_cast<uint64_t>(thread_id);
+    unsigned seed = static_cast<unsigned>(seed64 ^ (seed64 >> 32));
 
     std::vector<uint32_t> centerIndex(n_centers);
     std::vector<double> values(n_centers);
     for (uint32_t i = 0; i < n_centers; i++)
-        centerIndex.at(i) = i;
+        centerIndex.at(i) = i; 
 
     std::random_device rd;
     std::mt19937 gg(seed);
@@ -1909,8 +1912,10 @@ void singlesGs(std::vector<point3d> &krigCenter,
     for (uint32_t i = 0; i < n_centers; i++)
         centerIndex.at(i) = i;
 
-    // Seed for random number generation
-    unsigned seed = s + omp_get_thread_num();
+    // Deterministic seed unique per simulation run (never repeats even if #simulations > #threads)
+    unsigned thread_id = omp_get_thread_num();
+    uint64_t seed64 = static_cast<uint64_t>(s) + static_cast<uint64_t>(run_id) * 1000003ull + static_cast<uint64_t>(thread_id);
+    unsigned seed = static_cast<unsigned>(seed64 ^ (seed64 >> 32));
 
     std::vector<double> values(n_centers);
     std::map<uint, point3d> alreadySim;
