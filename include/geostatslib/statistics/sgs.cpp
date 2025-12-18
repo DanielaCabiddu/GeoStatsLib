@@ -1913,9 +1913,9 @@ void singlesGs(std::vector<point3d> &krigCenter,
         centerIndex.at(i) = i;
 
     // Deterministic seed unique per simulation run (never repeats even if #simulations > #threads)
-    unsigned thread_id = omp_get_thread_num();
-    uint64_t seed64 = static_cast<uint64_t>(s) + static_cast<uint64_t>(run_id) * 1000003ull + static_cast<uint64_t>(thread_id);
-    unsigned seed = static_cast<unsigned>(seed64 ^ (seed64 >> 32));
+  //  unsigned thread_id = omp_get_thread_num();
+  //  uint64_t seed64 = static_cast<uint64_t>(s) + static_cast<uint64_t>(run_id) * 1000003ull + static_cast<uint64_t>(thread_id);
+    unsigned seed = s + run_id; //static_cast<unsigned>(seed64 ^ (seed64 >> 32));
 
     std::vector<double> values(n_centers);
     std::map<uint, point3d> alreadySim;

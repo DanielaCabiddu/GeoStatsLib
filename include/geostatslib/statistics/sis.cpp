@@ -46,9 +46,10 @@
  * @param n_input_data - numero massimo di dati di input da considerare per ogni nodo
  * @param n_simulated_data - numero massimo di dati già simulati da considerare
  * @param search_radius_scale - fattore di scala per il raggio di ricerca
+ * @param seed_base - seme base per la generazione di numeri casuali (default 12345)
  */
 void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data, const std::vector<int> categories, const std::vector<Variogram> variograms,
-                  const uint n_sim, const uint n_input_data, const uint n_simulated_data, double search_radius_scale)
+                  const uint n_sim, const uint n_input_data, const uint n_simulated_data, double search_radius_scale, unsigned seed_base)
 {
 #if !defined(GEOSTATSLIB_USES_ARMADILLO)
     // Controllo iniziale: la libreria Armadillo è necessaria per le operazioni di algebra lineare
@@ -139,7 +140,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
         // Ogni thread ha il proprio generatore di numeri casuali con seed diversi
         unsigned int thread_id = omp_get_thread_num();
         unsigned int thread_seed = 42 + thread_id;
-        std::mt19937 thread_gg(thread_seed);
+      //  std::mt19937 thread_gg(thread_seed);
 
 // Distribuisce le n_sim simulazioni tra i thread disponibili
 //#pragma omp parallel
@@ -152,19 +153,15 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
             // Copia locale degli indici dei nodi, che viene mescolata per ogni simulazione
             // per avere un percorso casuale diverso attraverso i nodi
             std::vector<uint32_t> thread_centerIndex = centerIndex;
-            // Deterministic shuffle per simulazione: seed derivato da n e thread_id per evitare ripetizioni
-            uint64_t sh64 = 424242ull + static_cast<uint64_t>(n) * 1000003ull + static_cast<uint64_t>(thread_id);
-            unsigned shseed = static_cast<unsigned>(sh64 ^ (sh64 >> 32));
-            std::mt19937 shuffle_gg(shseed);
+            // Seed unico per simulazione
+            unsigned sim_seed = seed_base + n;
+            std::mt19937 shuffle_gg(sim_seed);
             shuffle(thread_centerIndex.begin(), thread_centerIndex.end(), shuffle_gg);
 
             std::vector<short> rs(nodes.size());  // Categorie simulate per questa iterazione
 
-            // Deterministic seed unique per simulation run (never repeats even if #simulations > #threads)
-            // Combine base constant, simulation index and thread id with a large multiplier and fold 64->32
-            uint64_t seed64 = 12345ull + static_cast<uint64_t>(n) * 1000003ull + static_cast<uint64_t>(thread_id);
-            unsigned seed = static_cast<unsigned>(seed64 ^ (seed64 >> 32));
-            std::default_random_engine g(seed);
+            // Generatore casuale con stesso seed
+            std::default_random_engine g(sim_seed);
             std::uniform_real_distribution<double> distr(0, 1);
 
             // Struttura per la ricerca efficiente dei nodi già simulati in questa iterazione
@@ -375,7 +372,7 @@ void parallel_sis(std::vector<point3d> &nodes, std::vector<point3d> &input_data,
 
 #if defined(GEOSTATSLIB_USES_ARMADILLO) && defined(GEOSTATSLIB_USES_CINOLIB)
 template<class M, class V, class E, class P>
-void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V, E, P> &mesh, std::vector<point3d> &input_data, const std::vector<int> categories, const std::vector<Variogram> variograms, const uint n_sim, const uint n_input_data, const uint n_simulated_data, double search_radius_scale)
+void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V, E, P> &mesh, std::vector<point3d> &input_data, const std::vector<int> categories, const std::vector<Variogram> variograms, const uint n_sim, const uint n_input_data, const uint n_simulated_data, double search_radius_scale, unsigned seed_base)
 {
 #if !defined(GEOSTATSLIB_USES_ARMADILLO)
     // Controllo iniziale: la libreria Armadillo è necessaria per le operazioni di algebra lineare
@@ -465,8 +462,8 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
 
         // Ogni thread ha il proprio generatore di numeri casuali con seed diversi
         unsigned int thread_id = omp_get_thread_num();
-        unsigned int thread_seed = 123 + thread_id;
-        std::mt19937 thread_gg(thread_seed);
+      //  unsigned int thread_seed = 123 + thread_id;
+       // std::mt19937 thread_gg(thread_seed);
 
 // Distribuisce le n_sim simulazioni tra i thread disponibili
 #pragma omp for schedule(static)
@@ -483,19 +480,15 @@ void parallel_sis(std::vector<point3d> &nodes, const cinolib::AbstractMesh<M, V,
             // Copia locale degli indici dei nodi, che viene mescolata per ogni simulazione
             // per avere un percorso casuale diverso attraverso i nodi
             std::vector<uint32_t> thread_centerIndex = centerIndex;
-            // Deterministic shuffle per simulazione: seed derivato da n e thread_id per evitare ripetizioni
-            uint64_t sh64 = 424242ull + static_cast<uint64_t>(n) * 1000003ull + static_cast<uint64_t>(thread_id);
-            unsigned shseed = static_cast<unsigned>(sh64 ^ (sh64 >> 32));
-            std::mt19937 shuffle_gg(shseed);
+            // Shuffle semplice per simulazione: seed basato su n
+            unsigned sim_seed = seed_base + n;
+            std::mt19937 shuffle_gg(sim_seed);
             shuffle(thread_centerIndex.begin(), thread_centerIndex.end(), shuffle_gg);
 
             std::vector<short> rs(nodes.size());  // Categorie simulate per questa iterazione
 
-            // Deterministic seed unique per simulation run (never repeats even if #simulations > #threads)
-            // Combine base constant, simulation index and thread id with a large multiplier and fold 64->32
-            uint64_t seed64 = 12345ull + static_cast<uint64_t>(n) * 1000003ull + static_cast<uint64_t>(thread_id);
-            unsigned seed = static_cast<unsigned>(seed64 ^ (seed64 >> 32));
-            std::default_random_engine g(seed);
+            // Seed semplice per ogni simulazione
+            std::default_random_engine g(sim_seed);
             std::uniform_real_distribution<double> distr(0, 1);
 
             // Struttura per la ricerca efficiente dei nodi già simulati in questa iterazione
