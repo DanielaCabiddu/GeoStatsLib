@@ -1346,7 +1346,7 @@ variogram fit_variogram(const exp_variog & ev)
             for(unsigned int i=0; i<ev.h.size(); i++)
             {
                 if(ev.h[i]<=range)
-                    out[i]=  c * ((3 * ev.h[i]) / (2 * range) - 1 / 2 * pow(ev.h[i] / range,3));     //out[h <= range] <- c * ((3 * h[h <= range]) / (2 * range) - 1 / 2 * (h[h <= range] / range)^3)
+                    out[i]= nugget + sill * ((3 * ev.h[i]) / (2 * range) - 1 / 2 * pow(ev.h[i] / range,3));     //out[h <= range] <- nugget + sill * ((3 * h[h <= range]) / (2 * range) - 1 / 2 * (h[h <= range] / range)^3)
 
                 // Visualizzare out
                 //cout<<"outSph"<<i<<": "<<out[i]<<endl;
@@ -1359,7 +1359,7 @@ variogram fit_variogram(const exp_variog & ev)
             for(unsigned int i=0; i<ev.h.size(); i++)
             {
                 if(ev.h[i]<=range)
-                    out[i]= c * ( 1 - exp(-(pow(ev.h[i],2)/pow(range,2))));     //out[h <= range] <- c * ( 1 - exp(- ( (h[h <= range])^2 / range^2 ) ) )
+                    out[i]= nugget + sill * ( 1 - exp(-(pow(ev.h[i],2)/pow(range,2))));     //out[h <= range] <- nugget + sill * ( 1 - exp(- ( (h[h <= range])^2 / range^2 ) ) )
 
                 // Visualizzare out
                 //cout<<"outGau"<<i<<": "<<out[i]<<endl;
@@ -1372,7 +1372,7 @@ variogram fit_variogram(const exp_variog & ev)
             for(unsigned int i=0; i<ev.h.size(); i++)
             {
                 if(ev.h[i]<=range)
-                    out[i]= c * ( 1 - exp(-(ev.h[i]/range)));     //out[h <= range] <- c * (1 - (exp(- ( h[h <= range] / range ) ) ))
+                    out[i]= nugget + sill * ( 1 - exp(-(ev.h[i]/range)));     //out[h <= range] <- nugget + sill * (1 - (exp(- ( h[h <= range] / range ) ) ))
                 //out[i]= c * ( 1 - 0.5 * (-(ev.h[i]/range)));  // ho trovato anche questa espressione, ma sul webster c'è quella sopra
 
                 // Visualizzare out
