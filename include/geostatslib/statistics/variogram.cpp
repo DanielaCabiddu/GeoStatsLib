@@ -25,103 +25,95 @@ exp_covar experimental_covariance(const vector<double> & values,
                                   const vector<double> & coord_y,
                                   const vector<double> & coord_z)
 {
-
-
     exp_covar ec;
 
-    const unsigned int dim_dati = values.size();
-
-    vector<double> mat_covar (dim_dati*dim_dati);
-    vector<double> mat_distance (dim_dati*dim_dati);
-
-    int dim = values.size()*(values.size()-1)/2;
-
-    vector<double> covar(dim);
-    vector<double> dist(dim);
+    const unsigned int n_points = 15; // fixed number of bins
 
     double media = mean(values);
 
+    double min_dist = DBL_MAX;
+    double max_dist = -DBL_MAX;
 
-    int count=0;
+    // First pass: compute min and max distance
     for(unsigned int i = 0; i < values.size(); i++)
     {
-        for(unsigned int j = 0; j < values.size(); j++)
+        for(unsigned int j = i+1; j < values.size(); j++)
         {
-            mat_covar[i*dim_dati+j]=(values.at(i)-media)*(values.at(j)-media);
+            double md = sqrt((coord_x.at(i)-coord_x.at(j))*(coord_x.at(i)-coord_x.at(j)) +
+                             (coord_y.at(i)-coord_y.at(j))*(coord_y.at(i)-coord_y.at(j)) +
+                             (coord_z.at(i)-coord_z.at(j))*(coord_z.at(i)-coord_z.at(j)));
 
-            mat_distance[i*dim_dati+j]=sqrt((coord_x.at(i)-coord_x.at(j))*(coord_x.at(i)-coord_x.at(j))+
-                                            (coord_y.at(i)-coord_y.at(j))*(coord_y.at(i)-coord_y.at(j)) +
-                                            (coord_z.at(i)-coord_z.at(j))*(coord_z.at(i)-coord_z.at(j)));
+            if(md < 1) md = 0;
 
-            if(mat_distance[i*dim_dati+j]<1)
-                mat_distance[i*dim_dati+j]=0;
-            //se la distanza tra due punti è inferiore a 1 metro allora
-            //i punti sono considerati a distanza 0
+            if (md < min_dist) min_dist = md;
+            if (md > max_dist) max_dist = md;
+        }
+    }
 
-            if(mat_covar[i*dim_dati+j]<0.0001)
-                mat_covar[i*dim_dati+j]=0.0001;
+    // Build sequence for bins
+    double tolerance = (max_dist - min_dist) / (n_points - 1) / 2;
 
-            if(i<j)
+    ec.h.resize(n_points + 1);
+    ec.h.at(0) = 0;
+
+    for(unsigned int j = 1; j < ec.h.size(); j++)
+    {
+        ec.h.at(j) = ec.h.at(j-1) + 2 * tolerance;
+    }
+
+    ec.N.resize(n_points, 0);
+    ec.cov.resize(n_points);
+
+    std::vector<double> sum_cov(ec.h.size(), 0.0);
+
+    // Second pass: accumulate sums for each bin
+#pragma omp parallel for
+    for(unsigned int row = 0; row < values.size(); row++)
+    {
+        for(unsigned int col = row+1; col < values.size(); col++)
+        {
+            double md = sqrt((coord_x.at(row)-coord_x.at(col))*(coord_x.at(row)-coord_x.at(col)) +
+                             (coord_y.at(row)-coord_y.at(col))*(coord_y.at(row)-coord_y.at(col)) +
+                             (coord_z.at(row)-coord_z.at(col))*(coord_z.at(row)-coord_z.at(col)));
+
+            if(md < 1) md = 0;
+
+            double mc = (values.at(row) - media) * (values.at(col) - media);
+            if(mc < 0.0001) mc = 0.0001;
+
+            // Find the bin
+            for(unsigned int j = 1; j < ec.h.size(); j++)
             {
-                covar.at(count)=mat_covar[i*dim_dati+j];
-                dist.at(count)=mat_distance[i*dim_dati+j];
-                count+=1;
+                if(md >= ec.h.at(j-1) && md < ec.h.at(j))
+                {
+#pragma omp atomic
+                    sum_cov.at(j-1) += mc;
+#pragma omp atomic
+                    ec.N.at(j-1) += 1;
+                    break;
+                }
             }
         }
     }
 
-    // COVARIANZA SPERIMENTALE
+    cout << endl;
+    cout << "#####################################" << endl;
+    cout << "###### EXPERIMENTAL COVARIANCE ######" << endl;
+    cout << "#####################################" << endl;
 
-    // raggruppiamo i punti sul variogramma in modo da avere 15 coppie (distanza;cov)
-    double tolerance = ((* max_element(dist.begin(),dist.end()) -
-                         * min_element(dist.begin(),dist.end()))
-                        /(15-1))/2;
-
-    vector<double> seq(16);
-    seq.at(0)=0;
-
-    for(unsigned int j = 1; j < seq.size(); j++)
+    for(unsigned int j = 1; j < ec.h.size(); j++)
     {
-        seq.at(j)=seq.at(j-1)+2*tolerance;
-    }
-
-    vector<double> e_covar_discretized(15);
-    vector<uint> N_h(15);
-
-    cout<<endl;
-    cout<<"#####################################"<<endl;
-    cout<<"###### EXPERIMENTAL COVARIANCE ######"<<endl;
-    cout<<"#####################################"<<endl;
-    for(unsigned int j = 1; j < seq.size(); j++)
-    {
-        vector<double> covar_discretized;
-        N_h[j-1]=0;
-
-        for(unsigned int i = 0; i < dist.size(); i++)
-        {
-
-            if(dist.at(i) >= (seq.at(j-1)-tolerance) & dist.at(i) < (seq.at(j)-tolerance))
-            {
-                //cout<<"variog  "<<i<<"  "<<variog[i]<<" ; "<<endl;
-                N_h.at(j-1)+=1;
-                covar_discretized.push_back(covar.at(i));
-            }
-        }
-
-        if (covar_discretized.size()>0)
-            e_covar_discretized.at(j-1) = mean(covar_discretized);
+        if (ec.N.at(j-1) > 0)
+            ec.cov.at(j-1) = sum_cov.at(j-1) / ec.N.at(j-1);
         else
-            e_covar_discretized.at(j-1)=0;
+            ec.cov.at(j-1) = 0;
 
-        cout<<N_h.at(j-1) <<" ; "<<seq.at(j-1)<<" ; "<<e_covar_discretized.at(j-1)<<endl;
+        cout << ec.N.at(j-1) << " ; " << ec.h.at(j-1) << " ; " << ec.cov.at(j-1) << endl;
     }
-    cout<<"####################################"<<endl;
-    cout<<"####################################"<<endl;
-    cout<<endl;
 
-    ec.N = N_h;
-    ec.h = seq;
-    ec.cov = e_covar_discretized;
+    cout << "####################################" << endl;
+    cout << "####################################" << endl;
+    cout << endl;
 
     return ec;
 }
@@ -137,158 +129,93 @@ exp_variog experimental_variogram(const vector<double> & values,
                                   const vector<double> & coord_y,
                                   const vector<double> & coord_z)
 {
-
-
     exp_variog ev;
 
-    const unsigned int dim_dati = values.size();
+    const unsigned int n_points = 15; // fixed number of bins
 
-    vector<double> mat_variog (dim_dati*dim_dati);
-    vector<double> mat_distance (dim_dati*dim_dati);
+    double min_dist = DBL_MAX;
+    double max_dist = -DBL_MAX;
 
-    int dim = values.size()*(values.size()-1)/2;
-
-    vector<double> variog(dim);
-    vector<double> dist(dim);
-
-    //cout<<"grandezza matrice: "<<values.size()<<endl;
-
-    int count=0;
+    // First pass: compute min and max distance
     for(unsigned int i = 0; i < values.size(); i++)
     {
-        for(unsigned int j = 0; j < values.size(); j++)
+        for(unsigned int j = i+1; j < values.size(); j++)
         {
-            mat_variog[i*dim_dati+j]=(values.at(i)-values.at(j))*(values.at(i)-values.at(j))/2;
+            double md = sqrt((coord_x.at(i)-coord_x.at(j))*(coord_x.at(i)-coord_x.at(j)) +
+                             (coord_y.at(i)-coord_y.at(j))*(coord_y.at(i)-coord_y.at(j)) +
+                             (coord_z.at(i)-coord_z.at(j))*(coord_z.at(i)-coord_z.at(j)));
 
-            mat_distance[i*dim_dati+j]=sqrt((coord_x.at(i)-coord_x.at(j))*(coord_x.at(i)-coord_x.at(j))+
-                                            (coord_y.at(i)-coord_y.at(j))*(coord_y.at(i)-coord_y.at(j)) +
-                                            (coord_z.at(i)-coord_z.at(j))*(coord_z.at(i)-coord_z.at(j)));
+            if(md < 1) md = 0; // punti considerati a distanza 0 se <1 metro
 
-            if(mat_distance[i*dim_dati+j]<1)mat_distance[i*dim_dati+j]=0;
-            //se la distanza tra due punti è inferiore a 1 metro allora
-            //i punti sono considerati a distanza 0
+            if (md < min_dist) min_dist = md;
+            if (md > max_dist) max_dist = md;
+        }
+    }
 
-            if(mat_variog[i*dim_dati+j]<0.0001)mat_variog[i*dim_dati+j]=0.0001;
+    // Build sequence for bins
+    double tolerance = (max_dist - min_dist) / (n_points - 1) / 2;
 
-            if(i<j)
+    ev.h.resize(n_points + 1);
+    ev.h.at(0) = 0;
+
+    for(unsigned int j = 1; j < ev.h.size(); j++)
+    {
+        ev.h.at(j) = ev.h.at(j-1) + 2 * tolerance;
+    }
+
+    ev.N.resize(n_points, 0);
+    ev.gamma.resize(n_points);
+
+    std::vector<double> sum_gamma(ev.h.size(), 0.0);
+
+    // Second pass: accumulate sums for each bin
+#pragma omp parallel for
+    for(unsigned int row = 0; row < values.size(); row++)
+    {
+        for(unsigned int col = row+1; col < values.size(); col++)
+        {
+            double md = sqrt((coord_x.at(row)-coord_x.at(col))*(coord_x.at(row)-coord_x.at(col)) +
+                             (coord_y.at(row)-coord_y.at(col))*(coord_y.at(row)-coord_y.at(col)) +
+                             (coord_z.at(row)-coord_z.at(col))*(coord_z.at(row)-coord_z.at(col)));
+
+            if(md < 1) md = 0;
+
+            double mv = (values.at(row) - values.at(col)) * (values.at(row) - values.at(col)) / 2;
+            if(mv < 0.0001) mv = 0.0001;
+
+            // Find the bin
+            for(unsigned int j = 1; j < ev.h.size(); j++)
             {
-                variog.at(count)=mat_variog[i*dim_dati+j];
-                dist.at(count)=mat_distance[i*dim_dati+j];
-                count+=1;
+                if(md >= ev.h.at(j-1) && md < ev.h.at(j))
+                {
+#pragma omp atomic
+                    sum_gamma.at(j-1) += mv;
+#pragma omp atomic
+                    ev.N.at(j-1) += 1;
+                    break; // since bins are sequential
+                }
             }
         }
     }
 
+    cout << endl;
+    cout << "####################################" << endl;
+    cout << "###### EXPERIMENTAL VARIOGRAM ######" << endl;
+    cout << "####################################" << endl;
 
-    // VISUALIZZAZIONE MATRICI DELLE DISTANZE E DI COVARIANZA//
-    /*
- cout<<endl;
- cout<<"#############################"<<endl;
- cout<<"DISTANZE TRA COPPIE DI PUNTI "<<dist.size()<<endl;
- cout<<"#############################"<<endl;
- for(unsigned int i = 0; i < dist.size(); i++)
- {cout<<dist[i]<<" , ";}
- cout<<endl;
- cout<<endl;
- cout<<"###########################################"<<endl;
- cout<<"COVARIANZA/VARIOGRAMMA TRA COPPIE DI PUNTI "<< variog.size()<<endl;
- cout<<"###########################################"<<endl;
- for(unsigned int i = 0; i < variog.size(); i++)
- {cout<<variog[i]<<" , ";}
- cout<<endl;
-
-// per comunicare con R devo stare attenta agli e-005, che ho risolto mettendo dei threshold
-
- cout<<endl;
- cout<<"########"<<endl;
- cout<<" Gamma"<<endl;
- cout<<"########"<<endl;
- for(unsigned int i = 0; i < values.size(); i++)
- {
-     for(unsigned int j = 0; j < values.size(); j++)
-     {
-         if(j==0) cout<<endl;
-         cout<<mat_variog[i][j]<<"  ";
-     }
- }
- cout<<endl;
- cout<<endl;
- cout<<"########"<<endl;
- cout<<"Distance"<<endl;
- cout<<"########"<<endl;
- for(unsigned int i = 0; i < values.size(); i++)
- {
-     for(unsigned int j = 0; j < values.size(); j++)
-     {
-         if(j==0) cout<<endl;
-         cout<<mat_distance[i][j]<<"  ";
-     }
- }
- cout<<endl;
-*/
-
-
-    // VARIOGRAMMA SPERIMENTALE
-
-    // raggruppiamo i punti sul variogramma in modo da avere 15 punti (distanza;gamma)
-
-    double tolerance = ((* max_element(dist.begin(),dist.end()) -
-                         * min_element(dist.begin(),dist.end()))
-                        /(15-1))/2;
-
-    //cout<<"tolerance: "<<tolerance<<endl;
-    //se tolerance fosse diverso man mano che le distanze aumentano
-    //diventerebbe un vettore lungo 15-1
-
-    vector<double> seq(16);
-    seq[0]=0;
-
-    for(unsigned int j = 1; j < seq.size(); j++)
+    for(unsigned int j = 1; j < ev.h.size(); j++)
     {
-        seq[j]=seq[j-1]+2*tolerance;
-        //cout<<"SEQ: "<<seq[j]<<endl;
-    }
-
-    vector<double> e_variog_discretized(15);
-    vector<uint> N_h(15);
-    cout<<endl;
-    cout<<"####################################"<<endl;
-    cout<<"###### EXPERIMENTAL VARIOGRAM ######"<<endl;
-    cout<<"####################################"<<endl;
-    for(unsigned int j = 1; j < seq.size(); j++)
-    {
-        vector<double> variog_discretized;
-        N_h[j-1]=0;
-
-        for(unsigned int i = 0; i < dist.size(); i++)
-        {
-
-            if(dist[i] >= (seq[j-1]-tolerance) & dist[i] < (seq[j]-tolerance))
-            {
-                //cout<<"variog  "<<i<<"  "<<variog[i]<<" ; "<<endl;
-                N_h[j-1]+=1;
-                variog_discretized.push_back(variog[i]);
-                //per accellerare potrei pensare poi di togliere da dist tutte
-                //le distanze per cui entra in questo if perchè poi nei giri dopo
-                //non servono più e questo aumenterebbe notevolmente la velocità
-                //di esecuzione
-            }
-        }
-        //e_variog_discretized[j-1] = mean(variog_discretized);
-        if (variog_discretized.size()>0)
-            e_variog_discretized[j-1] = mean(variog_discretized);
+        if (ev.N.at(j-1) > 0)
+            ev.gamma.at(j-1) = sum_gamma.at(j-1) / ev.N.at(j-1);
         else
-            e_variog_discretized[j-1]=0;
+            ev.gamma.at(j-1) = 0;
 
-        cout<<N_h[j-1] <<" ; "<<seq[j-1]<<" ; "<<e_variog_discretized[j-1]<<endl;
+        cout << ev.N.at(j-1) << " ; " << ev.h.at(j-1) << " ; " << ev.gamma.at(j-1) << endl;
     }
-    cout<<"####################################"<<endl;
-    cout<<"####################################"<<endl;
-    cout<<endl;
 
-    ev.N = N_h;
-    ev.h = seq;
-    ev.gamma = e_variog_discretized;
+    cout << "####################################" << endl;
+    cout << "####################################" << endl;
+    cout << endl;
 
     return ev;
 }
@@ -409,7 +336,7 @@ exp_variog experimental_variogram_memory_optimization(const vector<double> & val
 
     double tolerance = ((max_dist - min_dist) / (n_points-1))/2;
 
-    std::cout << "Tolerance: " << tolerance << std::endl;
+//    std::cout << "Tolerance: " << tolerance << std::endl;
 
     //cout<<"tolerance: "<<tolerance<<endl;
     //se tolerance fosse diverso man mano che le distanze aumentano
@@ -417,11 +344,11 @@ exp_variog experimental_variogram_memory_optimization(const vector<double> & val
 
 //    vector<double> seq(16);
     ev.h.resize(n_points+1);
-    ev.h[0]=0;
+    ev.h.at(0)=0;
 
     for(unsigned int j = 1; j < ev.h.size(); j++)
     {
-        ev.h[j]=ev.h[j-1]+2*tolerance;
+        ev.h.at(j)=ev.h.at(j-1)+2*tolerance;
         //cout<<"SEQ: "<<seq[j]<<endl;
     }
 
@@ -432,62 +359,50 @@ exp_variog experimental_variogram_memory_optimization(const vector<double> & val
 
     cout<<endl;
 
-//#pragma omp parallel for
-//    for(unsigned int j = 1; j < ev.h.size(); j++)
-//    {
-//        vector<double> variog_discretized;
     std::vector<double> sum (ev.h.size(), 0.0);
-//        ev.N[j-1]=0;
 
-//        for(unsigned int i = 0; i < dim/*dist.size()*/; i++)
+#pragma omp parallel for
     for(unsigned int row = 0; row < values.size(); row++)
     {
-        if (row % 5000 == 0)
-            std::cout << "Processing row " << row << "\\" << values.size() <<std::endl;
 
         for(unsigned int col = row+1; col < values.size(); col++)
         {
-            double md = sqrt((coord_x[row]-coord_x[col])*(coord_x[row]-coord_x[col])+
-                             (coord_y[row]-coord_y[col])*(coord_y[row]-coord_y[col]) +
-                             (coord_z[row]-coord_z[col])*(coord_z[row]-coord_z[col]));
+            double md = sqrt((coord_x.at(row)-coord_x.at(col))*(coord_x.at(row)-coord_x.at(col))+
+                             (coord_y.at(row)-coord_y.at(col))*(coord_y.at(row)-coord_y.at(col)) +
+                             (coord_z.at(row)-coord_z.at(col))*(coord_z.at(row)-coord_z.at(col)));
 
             if(md<1) md=0;
 
+            double mv = (values.at(row)-values.at(col))*(values.at(row)-values.at(col))/2;
+            if(mv<0.0001) mv=0.0001;
+
             for(unsigned int j = 1; j < ev.h.size(); j++)
             {
-                if(/*dist[i]*/md >= (ev.h[j-1]-tolerance) && /*dist[i]*/md < (ev.h[j]-tolerance))
+                if(md >= (ev.h.at(j-1)-tolerance) && md < (ev.h.at(j)-tolerance))
                 {
-                    //cout<<"variog  "<<i<<"  "<<variog[i]<<" ; "<<endl;
-                    ev.N[j-1]+=1;
-
-                    double mv = (values[row]-values[col])*(values[row]-values[col])/2;
-                    if(mv<0.0001) mv=0.0001;
-
+#pragma omp atomic
+                    ev.N.at(j-1) += 1;
+#pragma omp atomic
                     sum.at(j-1) += mv;
-
-//                    variog_discretized.push_back(/*variog[i]*/mv);
+                    break;
                 }
             }
         }
     }
 
     cout<<endl;
-
     cout<<"####################################"<<endl;
     cout<<"###### EXPERIMENTAL VARIOGRAM ######"<<endl;
     cout<<"####################################"<<endl;
 
     for(unsigned int j = 1; j < ev.h.size(); j++)
     {
-        //e_variog_discretized[j-1] = mean(variog_discretized);
-        if (ev.N[j-1]>0)
-            ev.gamma[j-1] = sum.at(j-1) / ev.N[j-1];
+        if (ev.N.at(j-1)>0)
+            ev.gamma.at(j-1) = sum.at(j-1) / ev.N.at(j-1);
         else
-            ev.gamma[j-1]=0;
+            ev.gamma.at(j-1)=0;
 
-    //        std::vector<double>().swap(variog_discretized);
-
-        cout<<ev.N[j-1] <<" ; "<<ev.h[j-1]<<" ; "<<ev.gamma[j-1]<<endl;
+        cout<<ev.N.at(j-1) <<" ; "<<ev.h.at(j-1)<<" ; "<<ev.gamma.at(j-1)<<endl;
     }
 
     cout<<"####################################"<<endl;
