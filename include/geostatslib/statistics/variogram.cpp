@@ -47,11 +47,11 @@ exp_covar experimental_covariance(const vector<double> & values,
     {
         for(unsigned int j = 0; j < values.size(); j++)
         {
-            mat_covar[i*dim_dati+j]=(values[i]-media)*(values[j]-media);
+            mat_covar[i*dim_dati+j]=(values.at(i)-media)*(values.at(j)-media);
 
-            mat_distance[i*dim_dati+j]=sqrt((coord_x[i]-coord_x[j])*(coord_x[i]-coord_x[j])+
-                                            (coord_y[i]-coord_y[j])*(coord_y[i]-coord_y[j]) +
-                                            (coord_z[i]-coord_z[j])*(coord_z[i]-coord_z[j]));
+            mat_distance[i*dim_dati+j]=sqrt((coord_x.at(i)-coord_x.at(j))*(coord_x.at(i)-coord_x.at(j))+
+                                            (coord_y.at(i)-coord_y.at(j))*(coord_y.at(i)-coord_y.at(j)) +
+                                            (coord_z.at(i)-coord_z.at(j))*(coord_z.at(i)-coord_z.at(j)));
 
             if(mat_distance[i*dim_dati+j]<1)
                 mat_distance[i*dim_dati+j]=0;
@@ -63,8 +63,8 @@ exp_covar experimental_covariance(const vector<double> & values,
 
             if(i<j)
             {
-                covar[count]=mat_covar[i*dim_dati+j];
-                dist[count]=mat_distance[i*dim_dati+j];
+                covar.at(count)=mat_covar[i*dim_dati+j];
+                dist.at(count)=mat_distance[i*dim_dati+j];
                 count+=1;
             }
         }
@@ -78,11 +78,11 @@ exp_covar experimental_covariance(const vector<double> & values,
                         /(15-1))/2;
 
     vector<double> seq(16);
-    seq[0]=0;
+    seq.at(0)=0;
 
     for(unsigned int j = 1; j < seq.size(); j++)
     {
-        seq[j]=seq[j-1]+2*tolerance;
+        seq.at(j)=seq.at(j-1)+2*tolerance;
     }
 
     vector<double> e_covar_discretized(15);
@@ -100,11 +100,11 @@ exp_covar experimental_covariance(const vector<double> & values,
         for(unsigned int i = 0; i < dist.size(); i++)
         {
 
-            if(dist[i] >= (seq[j-1]-tolerance) & dist[i] < (seq[j]-tolerance))
+            if(dist.at(i) >= (seq.at(j-1)-tolerance) & dist.at(i) < (seq.at(j)-tolerance))
             {
                 //cout<<"variog  "<<i<<"  "<<variog[i]<<" ; "<<endl;
                 N_h.at(j-1)+=1;
-                covar_discretized.push_back(covar[i]);
+                covar_discretized.push_back(covar.at(i));
             }
         }
 
@@ -158,11 +158,11 @@ exp_variog experimental_variogram(const vector<double> & values,
     {
         for(unsigned int j = 0; j < values.size(); j++)
         {
-            mat_variog[i*dim_dati+j]=(values[i]-values[j])*(values[i]-values[j])/2;
+            mat_variog[i*dim_dati+j]=(values.at(i)-values.at(j))*(values.at(i)-values.at(j))/2;
 
-            mat_distance[i*dim_dati+j]=sqrt((coord_x[i]-coord_x[j])*(coord_x[i]-coord_x[j])+
-                                            (coord_y[i]-coord_y[j])*(coord_y[i]-coord_y[j]) +
-                                            (coord_z[i]-coord_z[j])*(coord_z[i]-coord_z[j]));
+            mat_distance[i*dim_dati+j]=sqrt((coord_x.at(i)-coord_x.at(j))*(coord_x.at(i)-coord_x.at(j))+
+                                            (coord_y.at(i)-coord_y.at(j))*(coord_y.at(i)-coord_y.at(j)) +
+                                            (coord_z.at(i)-coord_z.at(j))*(coord_z.at(i)-coord_z.at(j)));
 
             if(mat_distance[i*dim_dati+j]<1)mat_distance[i*dim_dati+j]=0;
             //se la distanza tra due punti è inferiore a 1 metro allora
@@ -172,8 +172,8 @@ exp_variog experimental_variogram(const vector<double> & values,
 
             if(i<j)
             {
-                variog[count]=mat_variog[i*dim_dati+j];
-                dist[count]=mat_distance[i*dim_dati+j];
+                variog.at(count)=mat_variog[i*dim_dati+j];
+                dist.at(count)=mat_distance[i*dim_dati+j];
                 count+=1;
             }
         }
@@ -1031,7 +1031,7 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
     vector<double> variog;
     vector<double> dist;
 
-    vector<uint> dir_class;     // i valori di dir potranno essere da 0 a (n_directions-1)
+    vector<uint> dir_class(dim);     // i valori di dir potranno essere da 0 a (n_directions-1)
 
 
     vector<double> seq;
@@ -1060,21 +1060,23 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
         }
     }
 
+    int pair_idx = 0;
+
     for(unsigned int i = 0; i < values.size(); i++)
     {
         for(unsigned int j = 0; j < values.size(); j++)
         {
-            mat_variog[i*dim_dati+j]=(values[i]-values[j])*(values[i]-values[j])/2;
+            mat_variog.at(i*dim_dati+j)=(values.at(i)-values.at(j))*(values.at(i)-values.at(j))/2;
 
-            mat_distance[i*dim_dati+j]=sqrt(pow((coord_x[i]-coord_x[j]),2)+
-                                            pow((coord_y[i]-coord_y[j]),2)
+            mat_distance.at(i*dim_dati+j)=sqrt(pow((coord_x.at(i)-coord_x.at(j)),2)+
+                                            pow((coord_y.at(i)-coord_y.at(j)),2)
                                             //+pow((coord_z[i]-coord_z[j]),2)
                                             );
 
-            if(mat_distance[i*dim_dati+j]>1)
+            if(mat_distance.at(i*dim_dati+j)>1)
             {
-                mat_directions.at(0)[i*dim_dati+j] = (coord_x[i]-coord_x[j]) / mat_distance[i*dim_dati+j];    // ##########################################################
-                mat_directions.at(1)[i*dim_dati+j] = (coord_y[i]-coord_y[j]) / mat_distance[i*dim_dati+j];    // ##########################################################
+                mat_directions.at(0).at(i*dim_dati+j) = (coord_x.at(i)-coord_x.at(j)) / mat_distance.at(i*dim_dati+j);    // ##########################################################
+                mat_directions.at(1).at(i*dim_dati+j) = (coord_y.at(i)-coord_y.at(j)) / mat_distance.at(i*dim_dati+j);    // ##########################################################
                 //mat_directions.at(2)[i*dim_dati+j] = (coord_z[i]-coord_z[j]) / mat_distance[i*dim_dati+j];    // ##########################################################
 
                 double norma = pow(mat_directions.at(0).at(i*dim_dati+j),2)
@@ -1089,36 +1091,38 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
                         / ( 1 * std::sqrt(norma));
 
                // mat_directions_degree[i*dim_dati+j]= acos(coseno) * 180 / M_PI ;
-                mat_directions_degree[i*dim_dati+j]= 90 - (atan2((mat_directions.at(1).at(i*dim_dati+j)), (mat_directions.at(0).at(i*dim_dati+j)) ) * 180 / M_PI) ;
+                mat_directions_degree.at(i*dim_dati+j)= 90 - (atan2((mat_directions.at(1).at(i*dim_dati+j)), (mat_directions.at(0).at(i*dim_dati+j)) ) * 180 / M_PI) ;
 
 
                 //cout<<"l'angolo di "<<i*dim_dati+j<<" = "<<mat_directions_degree[i*dim_dati+j]<<endl;
             }
 
 
-            if(mat_distance[i*dim_dati+j]<1)
+            if(mat_distance.at(i*dim_dati+j)<1)
             //se la distanza tra due punti è inferiore a 1 metro allora
             //i punti sono considerati a distanza 0
             {
-              mat_distance[i*dim_dati+j]=0;
-              mat_directions_degree[i*dim_dati+j]=0;
+              mat_distance.at(i*dim_dati+j)=0;
+              mat_directions_degree.at(i*dim_dati+j)=0;
             }
 
-            if(mat_variog[i*dim_dati+j]<0.0001) mat_variog[i*dim_dati+j]=0.0001;
+            if(mat_variog.at(i*dim_dati+j)<0.0001) mat_variog.at(i*dim_dati+j)=0.0001;
 
             if(i<j)
             {
-                variog.push_back(mat_variog[i*dim_dati+j]);
-                dist.push_back(mat_distance[i*dim_dati+j]);
+                variog.push_back(mat_variog.at(i*dim_dati+j));
+                dist.push_back(mat_distance.at(i*dim_dati+j));
+
+                dir_class.at(pair_idx) = 0; // default
 
                 if(is_n_direction==1)
                 {
                     for(uint k=0; k<seq.size()-1;k++)
                     {
-                        if(mat_directions_degree[i*dim_dati+j]>seq[k] & mat_directions_degree[i*dim_dati+j]< seq[k+1])
+                        if(mat_directions_degree.at(i*dim_dati+j)>seq.at(k) && mat_directions_degree.at(i*dim_dati+j)< seq.at(k+1))
                         {
-                            dir_class.push_back(k);    // #####################################################
-                            //cout<<"(i,j) = ("<<i<<","<<j<<") ... "<<"classe K ="<< k<<endl;
+                            dir_class.at(pair_idx) = k;
+                            break;
                         }
                     }
                 }
@@ -1129,35 +1133,23 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
                     {
                         if(k==0 || k==seq.size()-1)
                         {
-                            if(mat_directions_degree[i*dim_dati+j]>seq[k]-degree_tolerance & mat_directions_degree[i*dim_dati+j]< seq[k]+degree_tolerance)
+                            if(mat_directions_degree.at(i*dim_dati+j)>seq.at(k)-degree_tolerance && mat_directions_degree.at(i*dim_dati+j)< seq.at(k)+degree_tolerance)
                             {
-                                dir_class.push_back(0);
+                                dir_class.at(pair_idx) = 0;
                             }
                         }
 
-                      /*  if(k==seq.size()-1)
-                        {
-                            //in questo modo attribuisce la stessa classe alle coppie di punti tra 0 e degree_tolerance e tra 180 meno degree_tolerance
-                            //in modo che questi ultimi siano lo "specchio" di quelli che hanno direzione 0 meno degree_tolerance
-                            //che essendo in i<j non vengono presi
-                            if(mat_directions_degree[i*dim_dati+j] > seq[k]-degree_tolerance & mat_directions_degree[i*dim_dati+j] < seq[k]+degree_tolerance)
-                            {
-                                dir_class.push_back(0);
-                            }
-
-                        }*/
                         else
                         {
-                            if(k==3)
-                                k=3;
-                            if(mat_directions_degree[i*dim_dati+j] > seq[k] - degree_tolerance & mat_directions_degree[i*dim_dati+j] < seq[k] + degree_tolerance)
+                            if(mat_directions_degree.at(i*dim_dati+j) > seq.at(k) - degree_tolerance && mat_directions_degree.at(i*dim_dati+j) < seq.at(k) + degree_tolerance)
                             {
-                                dir_class.push_back(k);
-                                //cout<<"(i,j) = ("<<i<<","<<j<<") ... "<<"classe K ="<< k<<endl;
+                                dir_class.at(pair_idx) = k;
                             }
                         }
                     }
                 }
+
+                pair_idx++;
             }
         }
     }
@@ -1190,11 +1182,11 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
 
         for(uint i = 0; i < dist.size(); i++)
         {
-            if(dir_class[i]==k)
+            if(dir_class.at(i)==k)
             {
                 //cout<<"Class..."<<dir_class[i]<<"..."<<i<<endl;
-                dist_k.push_back(dist[i]);
-                variog_k.push_back(variog[i]);
+                dist_k.push_back(dist.at(i));
+                variog_k.push_back(variog.at(i));
             }
         }
 
@@ -1227,9 +1219,9 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
             cout<<"################################################"<<endl;
             cout<<"###### DIRECTIONAL EXPERIMENTAL VARIOGRAM ######"<<endl;
             if(is_n_direction==1)
-                cout<<"########### Direction: "<<seq[k]<<" - "<<seq[k+1]<<" ###########"<<endl;
+                cout<<"########### Direction: "<<seq.at(k)<<" - "<<seq.at(k+1)<<" ###########"<<endl;
             else
-                cout<<"########### Direction: "<<seq[k]<<" +/- "<<degree_tolerance<<" ############"<<endl;
+                cout<<"########### Direction: "<<seq.at(k)<<" +/- "<<degree_tolerance<<" ############"<<endl;
             cout<<"################################################"<<endl;
 
             for(unsigned int j = 1; j < seq_dir.at(k).size(); j++)
@@ -1239,17 +1231,17 @@ dir_exp_variog directional_experimental_variogram_2D(const vector<double> & valu
 
                 for(unsigned int i = 0; i < dist_k.size(); i++)
                 {
-                    if(dist_k[i] >= (seq_dir.at(k).at(j-1) - tolerance) & dist_k[i] < (seq_dir.at(k).at(j) - tolerance))
+                    if(dist_k.at(i) >= (seq_dir.at(k).at(j-1) - tolerance) & dist_k.at(i) < (seq_dir.at(k).at(j) - tolerance))
                     {
                         N_h_dir.at(k).at(j-1)+=1;
-                        variog_discretized.push_back(variog_k[i]);
+                        variog_discretized.push_back(variog_k.at(i));
                     }
                 }
                 //dir_e_variog_discretized.at(k).at(j-1) = mean(variog_discretized);
                 if (variog_discretized.size()>0)
-                    dir_e_variog_discretized.at(k)[j-1] = mean(variog_discretized);
+                    dir_e_variog_discretized.at(k).at(j-1) = mean(variog_discretized);
                 else
-                    dir_e_variog_discretized.at(k)[j-1]=0;
+                    dir_e_variog_discretized.at(k).at(j-1)=0;
 
                 cout<<N_h_dir.at(k).at(j-1) <<" ; "<<seq_dir.at(k).at(j-1)<<" ; "<<dir_e_variog_discretized.at(k).at(j-1)<<endl;
             }
@@ -1286,7 +1278,7 @@ variogram fit_variogram(const exp_variog & ev)
     //               1 string: modello
 
     double sill;
-    double nugget=ev.gamma[0];
+    double nugget=ev.gamma.at(0);
     double range;
 
     //vector<string> types={"Sph","Gau","Exp","Lin"};
@@ -1307,9 +1299,9 @@ variogram fit_variogram(const exp_variog & ev)
     // Per trovare il valore del range
     for(unsigned int i=0; i<ev.gamma.size(); i++)
     {
-        if(ev.gamma[i]>sill)           // da rivedere nel caso i valori di vario non fossero crescenti come comportarsi
+        if(ev.gamma.at(i)>sill)           // da rivedere nel caso i valori di vario non fossero crescenti come comportarsi
         {
-            range=ev.h[i];
+            range=ev.h.at(i);
             break;
         }
     }
@@ -1345,8 +1337,8 @@ variogram fit_variogram(const exp_variog & ev)
         {
             for(unsigned int i=0; i<ev.h.size(); i++)
             {
-                if(ev.h[i]<=range)
-                    out[i]= nugget + sill * ((3 * ev.h[i]) / (2 * range) - 1 / 2 * pow(ev.h[i] / range,3));     //out[h <= range] <- nugget + sill * ((3 * h[h <= range]) / (2 * range) - 1 / 2 * (h[h <= range] / range)^3)
+                if(ev.h.at(i)<=range)
+                    out.at(i)= nugget + sill * ((3 * ev.h.at(i)) / (2 * range) - 1 / 2 * pow(ev.h.at(i) / range,3));     //out[h <= range] <- nugget + sill * ((3 * h[h <= range]) / (2 * range) - 1 / 2 * (h[h <= range] / range)^3)
 
                 // Visualizzare out
                 //cout<<"outSph"<<i<<": "<<out[i]<<endl;
@@ -1358,8 +1350,8 @@ variogram fit_variogram(const exp_variog & ev)
         {
             for(unsigned int i=0; i<ev.h.size(); i++)
             {
-                if(ev.h[i]<=range)
-                    out[i]= nugget + sill * ( 1 - exp(-(pow(ev.h[i],2)/pow(range,2))));     //out[h <= range] <- nugget + sill * ( 1 - exp(- ( (h[h <= range])^2 / range^2 ) ) )
+                if(ev.h.at(i)<=range)
+                    out.at(i)= nugget + sill * ( 1 - exp(-(pow(ev.h.at(i),2)/pow(range,2))));     //out[h <= range] <- nugget + sill * ( 1 - exp(- ( (h[h <= range])^2 / range^2 ) ) )
 
                 // Visualizzare out
                 //cout<<"outGau"<<i<<": "<<out[i]<<endl;
@@ -1371,8 +1363,8 @@ variogram fit_variogram(const exp_variog & ev)
         {
             for(unsigned int i=0; i<ev.h.size(); i++)
             {
-                if(ev.h[i]<=range)
-                    out[i]= nugget + sill * ( 1 - exp(-(ev.h[i]/range)));     //out[h <= range] <- nugget + sill * (1 - (exp(- ( h[h <= range] / range ) ) ))
+                if(ev.h.at(i)<=range)
+                    out.at(i)= nugget + sill * ( 1 - exp(-(ev.h.at(i)/range)));     //out[h <= range] <- nugget + sill * (1 - (exp(- ( h[h <= range] / range ) ) ))
                 //out[i]= c * ( 1 - 0.5 * (-(ev.h[i]/range)));  // ho trovato anche questa espressione, ma sul webster c'è quella sopra
 
                 // Visualizzare out
@@ -1394,7 +1386,7 @@ variogram fit_variogram(const exp_variog & ev)
             // "The default method uses weights Nh/h2 with Nh the number of point pairs and h the distance.
             // This criterion is not supported by theory, but by practice. "
 
-            mse[j] += pow((out[i]-ev.gamma[i]),2) * (ev.N[i] / pow((ev.h[i]+1),2));
+            mse[j] += pow((out.at(i)-ev.gamma.at(i)),2) * (ev.N.at(i) / pow((ev.h.at(i)+1),2));
         }
     }
 
