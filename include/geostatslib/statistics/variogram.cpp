@@ -1657,7 +1657,7 @@ variogram fit_variogram2(const exp_variog &ev)
 // /////////////////////////////////////////////////////////////////////////////////////////////////
 
 GEOSTATS_INLINE
-variogram fit_variogram3(const exp_variog &ev, const double &range_precision)
+variogram fit_variogram3(const exp_variog &ev, const double &range_precision, const double &gradient_weight)
 {
     variogram res;   // questa è la struttura che viene restituita da questa funzione
                      // è composta da 3 double: sill,range,nugget
@@ -1709,19 +1709,34 @@ variogram fit_variogram3(const exp_variog &ev, const double &range_precision)
                double last_mse_j = mse.at(j);
                mse.at(j) = 0;
                int count = 0;
-
                int countGT1 = 0;
+               bool prev_valid = false;
 
                for(unsigned int i=0; i<out.size(); i++)
                {
-                   if(ev.gamma.at(i+1)<=1 && countGT1<3)
+                   const double gamma_i = ev.gamma.at(i+1);
+                   const bool valid = (!std::isnan(gamma_i)) && (gamma_i <= 1) && (countGT1 < 3) && (ev.h.at(i+1) > 0);
+                   if(valid)
                    {
                        count++;
-                       mse.at(j) += pow((out.at(i) - ev.gamma.at(i+1)),2) * (ev.N.at(i+1) / pow((ev.h.at(i+1)),1));
-                       //cout<<" j "<<j<< " mse: "<<mse[j]<<" out: "<<out[i]<<" gamma: "<<ev.gamma[i+1]<<" n: "<<ev.N[i+1]<<" h: "<<ev.h[i+1]<<endl;
+                       const double w = (ev.N.at(i+1) / pow((ev.h.at(i+1)),1));
+                       mse.at(j) += pow((out.at(i) - gamma_i),2) * w;
+
+                       if(i > 0 && prev_valid && gradient_weight > 0)
+                       {
+                           const double gamma_prev = ev.gamma.at(i);
+                           const double d_exp = gamma_i - gamma_prev;
+                           const double d_mod = out.at(i) - out.at(i-1);
+                           mse.at(j) += gradient_weight * pow((d_mod - d_exp),2) * w;
+                       }
+
+                       prev_valid = true;
                    }
                    else
+                   {
                        countGT1++;
+                       prev_valid = false;
+                   }
                }
 
                //mse.at(j)=mse.at(j)/count;
@@ -1758,31 +1773,34 @@ variogram fit_variogram3(const exp_variog &ev, const double &range_precision)
                double last_mse_j = mse.at(j);
                mse.at(j) = 0;
                int count = 0;
-
                int countGT1 = 0;
+               bool prev_valid = false;
 
                for(unsigned int i=0; i<out.size(); i++)
                {
-                   // PESIAMO rispetto alla distanza il mse in modo che sia più importante fittare meglio
-                   // la funzione per coppie di punti più vicine rispetto a quelle più lontane
-                   // inoltre il peso dipende anche dal numero di coppie di punti che hanno contribuito al calcolo di gamma
-
-                   // https://stats.stackexchange.com/questions/99944/weights-in-the-fit-variogram-method-of-gstat
-                   // dove PEBESMA dice:
-                   // "The intuition behind it is that estimates with more point pairs (= more data) get more weight,
-                   // and that estimates at smaller lags get more weight (focus on behavior near origin)."
-                   // ed anche:
-                   // "The default method uses weights Nh/h2 with Nh the number of point pairs and h the distance.
-                   // This criterion is not supported by theory, but by practice. "
-
-                   if(ev.gamma.at(i+1)<=1 && countGT1<3)
+                   const double gamma_i = ev.gamma.at(i+1);
+                   const bool valid = (!std::isnan(gamma_i)) && (gamma_i <= 1) && (countGT1 < 3) && (ev.h.at(i+1) > 0);
+                   if(valid)
                    {
                        count++;
-                       mse.at(j) += pow((out.at(i) - ev.gamma.at(i+1)),2) * (ev.N.at(i+1) / pow((ev.h.at(i+1)),1));
-                       //cout<<" j "<<j<< " mse: "<<mse[j]<<" out: "<<out[i]<<" gamma: "<<ev.gamma[i+1]<<" n: "<<ev.N[i+1]<<" h: "<<ev.h[i+1]<<endl;
+                       const double w = (ev.N.at(i+1) / pow((ev.h.at(i+1)),1));
+                       mse.at(j) += pow((out.at(i) - gamma_i),2) * w;
+
+                       if(i > 0 && prev_valid && gradient_weight > 0)
+                       {
+                           const double gamma_prev = ev.gamma.at(i);
+                           const double d_exp = gamma_i - gamma_prev;
+                           const double d_mod = out.at(i) - out.at(i-1);
+                           mse.at(j) += gradient_weight * pow((d_mod - d_exp),2) * w;
+                       }
+
+                       prev_valid = true;
                    }
                    else
+                   {
                        countGT1++;
+                       prev_valid = false;
+                   }
                }
 
                //mse.at(j)=mse.at(j)/count;
@@ -1820,31 +1838,34 @@ variogram fit_variogram3(const exp_variog &ev, const double &range_precision)
                double last_mse_j = mse.at(j);
                mse.at(j) = 0;
                int count = 0;
-
                int countGT1 = 0;
+               bool prev_valid = false;
 
                for(unsigned int i=0; i<out.size(); i++)
                {
-                   // PESIAMO rispetto alla distanza il mse in modo che sia più importante fittare meglio
-                   // la funzione per coppie di punti più vicine rispetto a quelle più lontane
-                   // inoltre il peso dipende anche dal numero di coppie di punti che hanno contribuito al calcolo di gamma
-
-                   // https://stats.stackexchange.com/questions/99944/weights-in-the-fit-variogram-method-of-gstat
-                   // dove PEBESMA dice:
-                   // "The intuition behind it is that estimates with more point pairs (= more data) get more weight,
-                   // and that estimates at smaller lags get more weight (focus on behavior near origin)."
-                   // ed anche:
-                   // "The default method uses weights Nh/h2 with Nh the number of point pairs and h the distance.
-                   // This criterion is not supported by theory, but by practice. "
-
-                   if(ev.gamma.at(i+1)<=1 && countGT1<3)
+                   const double gamma_i = ev.gamma.at(i+1);
+                   const bool valid = (!std::isnan(gamma_i)) && (gamma_i <= 1) && (countGT1 < 3) && (ev.h.at(i+1) > 0);
+                   if(valid)
                    {
                        count++;
-                       mse.at(j) += pow((out.at(i) - ev.gamma.at(i+1)),2) * (ev.N.at(i+1) / pow((ev.h.at(i+1)),1));
-                       //cout<<" j "<<j<< " mse: "<<mse[j]<<" out: "<<out[i]<<" gamma: "<<ev.gamma[i+1]<<" n: "<<ev.N[i+1]<<" h: "<<ev.h[i+1]<<endl;
+                       const double w = (ev.N.at(i+1) / pow((ev.h.at(i+1)),1));
+                       mse.at(j) += pow((out.at(i) - gamma_i),2) * w;
+
+                       if(i > 0 && prev_valid && gradient_weight > 0)
+                       {
+                           const double gamma_prev = ev.gamma.at(i);
+                           const double d_exp = gamma_i - gamma_prev;
+                           const double d_mod = out.at(i) - out.at(i-1);
+                           mse.at(j) += gradient_weight * pow((d_mod - d_exp),2) * w;
+                       }
+
+                       prev_valid = true;
                    }
                    else
+                   {
                        countGT1++;
+                       prev_valid = false;
+                   }
                }
 
                //mse.at(j)=mse.at(j)/count;
@@ -1884,6 +1905,13 @@ variogram fit_variogram3(const exp_variog &ev, const double &range_precision)
     cout<<endl;
 
     return res;
+}
+
+GEOSTATS_INLINE
+variogram fit_variogram3(const exp_variog &ev, const double &range_precision)
+{
+    const double default_gradient_weight = 1.0;
+    return fit_variogram3(ev, range_precision, default_gradient_weight);
 }
 
 // /////////////////////////////////////////////////////////////////////////////////////////////////

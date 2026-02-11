@@ -142,6 +142,8 @@ variogram fit_variogram2(const exp_variog & ev);
 
 variogram fit_variogram3(const exp_variog & ev, const double &range_precision);
 
+variogram fit_variogram3(const exp_variog & ev, const double &range_precision, const double &gradient_weight);
+
 variogram fit_covariance_model(const exp_variog &ev);
 
 double fit_covariance_at_h(const exp_covar &ec , double h);
