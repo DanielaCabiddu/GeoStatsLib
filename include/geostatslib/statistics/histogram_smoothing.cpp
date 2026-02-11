@@ -1,6 +1,7 @@
 #include "histogram_smoothing.h"
 #include <chrono>
 #include "stats.h"
+#include <numeric>
 
 // This file contains various statistical methods for histogram smoothing, including CDF computations and objective functions.
 
@@ -312,6 +313,7 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
                            double min,double max, uint num_elements, uint max_iterations)
 {
+    // Optimized implementation: Precompute target stats and use incremental updates
     // Refine the probability distribution with respect to the weighted target, updating until max iterations or convergence
     unsigned seed1 = std::chrono::system_clock::now().time_since_epoch().count();
 
@@ -336,7 +338,81 @@ vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight,
     }
 
 
-    double target = obj_function(data,weight,z,p);
+    // 1. Precompute target statistics (invariant during loop)
+    // Sort data and weights together to compute quantiles efficiently
+    std::vector<std::pair<double, double>> pairs(data.size());
+    for(size_t i=0; i<data.size(); ++i) pairs[i] = {data[i], weight[i]};
+    std::sort(pairs.begin(), pairs.end(), [](const auto& a, const auto& b){
+        return a.first < b.first;
+    });
+    for(size_t i=0; i<data.size(); ++i) {
+        data[i] = pairs[i].first;
+        weight[i] = pairs[i].second;
+    }
+
+    // Compute step_q (quantiles thresholds)
+    double dmin = data.front();
+    double dmax = data.back();
+    vector<double> step_q(10);
+    double q_step_val = (dmax - dmin)/(step_q.size()+1);
+    step_q.at(0) = dmin + q_step_val;
+    for(uint i = 1; i< step_q.size(); i++)
+        step_q.at(i) = step_q.at(i-1) + q_step_val;
+
+    // Compute qt (target CDFs)
+    vector<double> qt(step_q.size());
+    {
+        size_t data_idx = 0;
+        double current_cdf = 0.0;
+        for(size_t i=0; i<step_q.size(); ++i) {
+            while(data_idx < data.size() && data[data_idx] <= step_q[i]) {
+                current_cdf += weight[data_idx];
+                data_idx++;
+            }
+            qt[i] = current_cdf;
+        }
+    }
+
+    // Compute at (target mean)
+    double at = 0.0;
+    for(size_t i=0; i<data.size(); ++i) at += data[i] * weight[i];
+
+    // 2. Precompute bin mapping
+    // z is sorted. z_indices[m] = max index k such that z[k] <= step_q[m]
+    vector<int> z_indices(step_q.size(), -1);
+    {
+        size_t z_idx = 0;
+        for(size_t i=0; i<step_q.size(); ++i) {
+            while(z_idx < z.size() && z[z_idx] <= step_q[i]) z_idx++;
+            z_indices[i] = (int)z_idx - 1;
+        }
+    }
+
+    // 3. Initialize current state
+    double current_mean = 0.0;
+    for(size_t i=0; i<z.size(); ++i) current_mean += z[i] * p[i];
+
+    vector<double> current_qi(step_q.size());
+    {
+        size_t z_idx = 0;
+        double current_cdf = 0.0;
+        for(size_t i=0; i<step_q.size(); ++i) {
+            while(z_idx < z.size() && z[z_idx] <= step_q[i]) {
+                current_cdf += p[z_idx];
+                z_idx++;
+            }
+            current_qi[i] = current_cdf;
+        }
+    }
+
+    auto compute_obj_fast = [&](double mean, const vector<double>& qi) {
+        double da = pow(mean - at, 2);
+        double dq = 0.0;
+        for(size_t i=0; i<qi.size(); ++i) dq += pow(qi[i] - qt[i], 2);
+        return (2*dq) + da;
+    };
+
+    double target = compute_obj_fast(current_mean, current_qi);
 
     uint max_iter = max_iterations;
     uint iter = 0;
@@ -349,6 +425,8 @@ vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight,
         {
             uint k = i_distribution(generator);
             uint j = i_distribution(generator);
+            if (k == j) { iter++; continue; }
+
             double pk = p[k];
             double pj = p[j];
 
@@ -358,21 +436,37 @@ vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight,
             else
                 prand = 0.1 * prand * pj;
 
-            p[k] = p.at(k) + prand;
-            p[j] = p.at(j) - prand;
+            // Incremental updates
+            double mean_change = (z[k] - z[j]) * prand;
+            double proposed_mean = current_mean + mean_change;
 
-            double obj = obj_function(data,weight,z,p);
+            // CDF updates: for each quantile m, if k <= z_indices[m] add prand, if j <= z_indices[m] sub prand
+            double dq_new = 0.0;
+            for(size_t m=0; m<step_q.size(); ++m) {
+                double val = current_qi[m];
+                if ((int)k <= z_indices[m]) val += prand;
+                if ((int)j <= z_indices[m]) val -= prand;
+                dq_new += pow(val - qt[m], 2);
+            }
+            
+            double da_new = pow(proposed_mean - at, 2);
+            double obj = (2*dq_new) + da_new;
+
             if  (target <= obj)
             {
-                p.at(k) = pk;
-                p.at(j) = pj;
+                // Reject
             }
             else
             {
-
-
+                // Accept
                 target = obj;
-                //std::cout<<"Target: "<<target<<" iterations: "<<i<<endl;
+                p[k] += prand;
+                p[j] -= prand;
+                current_mean = proposed_mean;
+                for(size_t m=0; m<step_q.size(); ++m) {
+                    if ((int)k <= z_indices[m]) current_qi[m] += prand;
+                    if ((int)j <= z_indices[m]) current_qi[m] -= prand;
+                }
             }
             iter=iter+1;
         }
