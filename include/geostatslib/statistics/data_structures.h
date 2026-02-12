@@ -364,18 +364,17 @@ public:
         {
         case variogram_type::SPHERIC:
         {
-            double cov = 0.0;
-            if(h<a)
-            {
-                double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
-                cov = 1-esp;
-            }
-            else
-                cov = 0;
-            if(h==0.0)
-                return c + c0 ;
-            else
-                return c * cov;
+            // NOTE: here h is the (possibly anisotropic) *squared* distance
+            // returned by sqdist(). Use the actual distance for the spherical model.
+            const double hdist = std::sqrt(std::max(0.0, h));
+
+            if (hdist <= 0.0) return c + c0;
+            if (a <= 0.0)     return 0.0;
+            if (hdist >= a)   return 0.0;
+
+            const double r = hdist / a;
+            const double shape = 1.0 - 1.5 * r + 0.5 * r * r * r;
+            return c * shape;
 
             break;
         }
@@ -440,16 +439,16 @@ public:
         {
         case variogram_type::SPHERIC:
         {
-            double cov = 0.0;
-            if(h<a)
-            {
-                double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
-                cov = esp;
-            }
-            else
-                cov = 0;
+            // In this overload h is scaled by sqdist(), so treat it as a squared distance.
+            const double hdist = std::sqrt(std::max(0.0, h));
 
-            return c - cov;
+            if (hdist <= 0.0) return c + c0;
+            if (a <= 0.0)     return 0.0;
+            if (hdist >= a)   return 0.0;
+
+            const double r = hdist / a;
+            const double shape = 1.0 - 1.5 * r + 0.5 * r * r * r;
+            return c * shape;
 
             break;
         }
@@ -521,18 +520,17 @@ public:
         {
         case variogram_type::SPHERIC:
         {
-            double cov = 1.0;
-            if(h<a)
-            {
-                double esp = ((3.0 * h) / (2.0 *a)) - (0.5 * pow(h/a, 3));
-                cov = c-esp;
-            }
-            else
-                cov = c;
-            if(h==0.0)
-                return c + c0;
-            else
-                return c ;
+            // Spherical covariance model consistent with the fitted variogram:
+            // gamma(h)=c0 + c*(1.5 r - 0.5 r^3) for 0<h<a, gamma(h)=c0+c for h>=a
+            // => C(h)=c*(1 - 1.5 r + 0.5 r^3) for 0<h<a, C(h)=0 for h>=a,
+            // and C(0)=c0+c (nugget on the diagonal only).
+            if (h <= 0.0) return c + c0;
+            if (a <= 0.0) return 0.0;
+            if (h >= a)   return 0.0;
+
+            const double r = h / a;
+            const double shape = 1.0 - 1.5 * r + 0.5 * r * r * r;
+            return c * shape;
 
             break;
 
