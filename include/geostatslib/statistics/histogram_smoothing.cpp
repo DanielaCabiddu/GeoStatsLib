@@ -350,6 +350,18 @@ vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight,
         weight[i] = pairs[i].second;
     }
 
+    double weight_sum = std::accumulate(weight.begin(), weight.end(), 0.0);
+    if (weight_sum <= 0.0)
+    {
+        const double uniform_weight = 1.0 / static_cast<double>(weight.size());
+        std::fill(weight.begin(), weight.end(), uniform_weight);
+    }
+    else
+    {
+        for (double &w : weight)
+            w /= weight_sum;
+    }
+
     // Compute step_q (quantiles thresholds)
     double dmin = data.front();
     double dmax = data.back();

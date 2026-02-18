@@ -709,7 +709,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
             {
                 C = build_C(*near, covar);
                 double detC = det(C);
-                if (detC > 1e-10 && detC < -1e-10)
+                if (std::abs(detC) > 1e-10)
                 {
 
                     D = build_D(*near, *center_OK, covar);
@@ -1670,7 +1670,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
         {
             C = build_C(near, covar);
             double detC = det(C);
-            if (detC > 1e-4 && detC < -1e-4)
+            if (std::abs(detC) > 1e-4)
             {
 
                 D = build_D(near, *center_OK, covar);
@@ -2039,7 +2039,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
             {
                 C = build_C(near, covar);
                 double detC = det(C);
-                if (detC > 1e-4 && detC < -1e-4)
+                if (std::abs(detC) > 1e-4)
                 {
                     D = build_D(near, *center_OK, covar);
                     if (!solve(pesi, C, D))

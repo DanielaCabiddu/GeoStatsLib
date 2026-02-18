@@ -2260,10 +2260,7 @@ double give_gamma_from_lag(const variogram & v, const double & h)
     //GAUSSIANO
     if(v.type == "Gau")
     {
-        if(h<=v.range)
-            return (v.sill * ( 1 - exp(-1*(pow(h,2)/pow(v.range,2)))) + v.nugget);
-        else
-            return (v.sill+v.nugget);
+        return (v.sill * ( 1 - exp(-1*(pow(h,2)/pow(v.range,2)))) + v.nugget);
 
         //return (v.sill+v.nugget) * ( 1 - exp(-(pow(h,2)/pow(v.range,2))));
         //return v.sill;
@@ -2273,10 +2270,7 @@ double give_gamma_from_lag(const variogram & v, const double & h)
     //EXPONENZIALE
     if(v.type == "Exp")
     {
-        if(h<=v.range)
-            return (v.sill * ( 1 - exp(-(h/v.range))) + v.nugget);
-        else
-            return (v.sill+v.nugget);
+        return (v.sill * ( 1 - exp(-(h/v.range))) + v.nugget);
 
         //return v.sill;
         //return (v.sill+v.nugget)  * ( 1 - exp(-(h/v.range)));

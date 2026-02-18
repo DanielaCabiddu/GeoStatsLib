@@ -318,7 +318,7 @@ double OK_variance(const vec &pesi, const vec &D, double cov0)
 {
     double variance = 0.0;
    // variance = variance + dot(pesi, D);
-    for (int i = 0; i < (pesi.size() -2); i++)
+    for (int i = 0; i < (pesi.size() - 1); i++)
     {
                variance = variance + (pesi.at(i)* D.at(i));
     }

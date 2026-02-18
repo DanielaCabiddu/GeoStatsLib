@@ -252,8 +252,8 @@ normalscore normal_score(const vector<double> &input, const vector<double> &weig
 
     for(uint j=0; j<weight.size(); j++)
     {
-        weight_ordered.at(j) = weight.at(index_ord.at(j));
-        total_weights+=weight_ordered.at(j);
+        weight_ordered.at(index_ord.at(j)) = weight.at(j);
+        total_weights += weight.at(j);
     }
 
     sort(output.x.begin(),output.x.end());
