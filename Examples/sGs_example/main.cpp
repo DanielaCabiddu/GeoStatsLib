@@ -98,7 +98,8 @@ int main()
 
 
 
-    parallel_sgs(centri, samples_values ,samples_x, samples_y, samples_z, vario, 50, gaussian_samples);
+    parallel_sgs(centri, samples_values ,samples_x, samples_y, samples_z, 
+        vario, 50, gaussian_samples);
 
     cout << "Hello World!" << endl;
     return 0;

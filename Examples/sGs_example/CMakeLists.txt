@@ -31,6 +31,7 @@ endif()
 
 
 add_definitions(-DGEOSTATSLIB_USES_ARMADILLO)
+add_definitions(-DGEOSTATSLIB_USES_FLANN)
 find_package(Armadillo REQUIRED)
 include_directories(${ARMADILLO_INCLUDE_DIRS})
 

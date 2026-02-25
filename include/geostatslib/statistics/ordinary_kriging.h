@@ -70,7 +70,7 @@ vec solveTria(mat C, vec D, int neq);
 
 #ifdef GEOSTATSLIB_USES_ARMADILLO
 
-double OK_variance(const vec &pesi, const vec &D, double cov0 = 1);
+double OK_variance(const vec &pesi, const vec &D, double cov0 = 1.0);
 
 #endif
 
