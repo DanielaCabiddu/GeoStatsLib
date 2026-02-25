@@ -567,7 +567,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
         pcl::PointXYZI *center_OK = &krigCenter.at(centerIndex.at(cid));
 
         double OK_mean = 0.0;
-        double OK_var = 0.0;
+        double OK_var = -10.0;
         bool data_inside_this_cell = false;
         std::vector<int> count_dtset;
         bool isSingular = false;
@@ -595,6 +595,9 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
             if (ndata_inside > 0)
             {
                 OK_mean = OK_mean / ndata_inside;
+                center_OK->set_value(0, OK_mean);
+                values.at(count) = OK_mean;
+                count++;
                 continue;
             }
 
@@ -720,7 +723,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                     pesi = solveTria(C, D, C.n_rows); // solve(C,D,solve_opts::equilibrate);
                     // pesi = Ci * D;
                     OK_mean = OK_combiner(pesi, *near);
-                    OK_var = OK_variance(pesi, D);
+                    OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
 
                     isSingular = false;
                 }
@@ -885,9 +888,9 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                             exit(999);
                         }
 #ifdef USEPCA
-                        OK_var = OK_variance(pesi, newD);
+                        OK_var = OK_variance(pesi, newD, covar.v.sill + covar.v.nugget);
 #else
-                        OK_var = OK_variance(pesi, D);
+                        OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
 #endif
                         isSingular = false;
                     }
@@ -906,6 +909,16 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
             if (!isSingular)
             {
 
+                if(OK_var < 1e-6)
+            {
+                cout << "Warning: Variance is very small, simulation might be unstable. Setting variance to 1e-6." << endl;
+                cout << "OK_mean: " << OK_mean << " OK_var: " << OK_var << endl;
+                cout << "Center: " << center_OK->get(0) << " " << center_OK->get(1) << " " << center_OK->get(2) << endl;
+                cout << "Number of neighbors: " << near.size() << endl;
+                cout << "Covariance matrix C: " << endl << C << endl;
+                exit(999);
+            }
+                
                 std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
 
                 center_OK->intensity = dist(g);
@@ -1075,6 +1088,10 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
         if (ndata_inside > 0)
         {
             OK_mean = OK_mean / ndata_inside;
+            center_OK->set_value(0, OK_mean);
+            values.at(count) = OK_mean;
+            count++;
+            continue;
         }
         if (!data_inside_this_cell)
         {
@@ -1144,7 +1161,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                 added.insert(local_id);
                 int counter = 0;
 
-                while (count_near_simulated < n_simulated_data)
+                while (count_near_simulated < n_simulated_data*4)
                 {
                     if (pids_to_be_visited.empty())
                         break;
@@ -1253,7 +1270,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                     }
 
                     OK_mean = OK_combiner(pesi, near);
-                    OK_var = OK_variance(pesi, D, 1 - covar.v.nugget);
+                    OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
 
                     if (isnan(OK_mean))
                     {
@@ -1321,9 +1338,9 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                             exit(999);
                         }
 #ifdef USEPCA
-                        OK_var = OK_variance(pesi, newD);
+                        OK_var = OK_variance(pesi, newD, covar.v.sill + covar.v.nugget);
 #else
-                        OK_var = OK_variance(pesi, D);
+                        OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
 #endif
                         isSingular = false;
                     }
@@ -1346,25 +1363,15 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
         if (!isSingular)
         {
 
-            //            if(fabs(OK_mean) > 12 || OK_var >10)
-            //            {
-
-            //                cout << "WTF" <<endl;
-            //                cout << fabs(det(C) )<< endl << endl;
-            //               for( point3d p : near)
-            //                   cout << p <<endl;
-
-            //               cout << "Center "<<*center_OK<<endl;
-            //               cout << "C"<<endl;
-
-            //                cout << C << endl;
-            //                cout << det(C) <<endl;
-            //                cout << D << endl;
-            //                cout << pesi << endl;
-
-            //                cout << "END WTF" <<endl;
-            //                exit(666);
-            //            }
+            if(OK_var < 1e-6)
+            {
+                cout << "Warning: Variance is very small, simulation might be unstable. Setting variance to 1e-6." << endl;
+                cout << "OK_mean: " << OK_mean << " OK_var: " << OK_var << endl;
+                cout << "Center: " << center_OK->get(0) << " " << center_OK->get(1) << " " << center_OK->get(2) << endl;
+                cout << "Number of neighbors: " << near.size() << endl;
+                cout << "Covariance matrix C: " << endl << C << endl;
+                exit(999);
+            }
 
             std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
 
@@ -1681,7 +1688,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
                 pesi = solveTria(C, D, C.n_rows); // solve(C,D,solve_opts::equilibrate);
                 // pesi = Ci * D;
                 OK_mean = OK_combiner(pesi, near);
-                OK_var = OK_variance(pesi, D);
+                OK_var = OK_variance(pesi, D,covar.v.sill + covar.v.nugget);
 
                 isSingular = false;
             }
@@ -1728,7 +1735,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
                         exit(999);
                     }
 
-                    OK_var = OK_variance(pesi, D);
+                    OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
 
                     isSingular = false;
                 }
@@ -1746,6 +1753,16 @@ void singlesGs(std::vector<point3d> &krigCenter,
 
         if (!isSingular)
         {
+            if(OK_var < 1e-6)
+            {
+                cout << "Warning: Variance is very small, simulation might be unstable. Setting variance to 1e-6." << endl;
+                cout << "OK_mean: " << OK_mean << " OK_var: " << OK_var << endl;
+                cout << "Center: " << center_OK->get(0) << " " << center_OK->get(1) << " " << center_OK->get(2) << endl;
+                cout << "Number of neighbors: " << near.size() << endl;
+                cout << "Covariance matrix C: " << endl << C << endl;
+                exit(999);
+            }
+
             // std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
             center_OK->set_value(0, OK_mean + gauss_inv(d(g)) * sqrt(OK_var));
             outdata << setprecision(8) << fixed << center_OK->get(0) << "; " << center_OK->get(1) << "; " << center_OK->get_value(0) << "; " << OK_mean << "; " << OK_var << endl;
@@ -1989,6 +2006,10 @@ void singlesGs(std::vector<point3d> &krigCenter,
         if (ndata_inside > 0)
         {
             OK_mean = OK_mean / ndata_inside;
+            center_OK->set_value(0, OK_mean);
+            values.at(count) = OK_mean;
+            count++;
+            continue;
         }
         if (!data_inside_this_cell)
         {
@@ -2048,7 +2069,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
                         exit(765);
                     }
                     OK_mean = OK_combiner(pesi, near);
-                    OK_var = OK_variance(pesi, D);
+                    OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                     if (isnan(OK_mean))
                     {
                         cout << "IsNAN1? " << OK_mean << " " << near.size() << endl;
@@ -2091,7 +2112,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
                             cout << pesi << endl;
                             exit(999);
                         }
-                        OK_var = OK_variance(pesi, D);
+                        OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                         isSingular = false;
                     }
                 }
@@ -2112,6 +2133,15 @@ void singlesGs(std::vector<point3d> &krigCenter,
 
         if (!isSingular)
         {
+            if(OK_var < 1e-6)
+            {
+                cout << "Warning: Variance is very small, simulation might be unstable. Setting variance to 1e-6." << endl;
+                cout << "OK_mean: " << OK_mean << " OK_var: " << OK_var << endl;
+                cout << "Center: " << center_OK->get(0) << " " << center_OK->get(1) << " " << center_OK->get(2) << endl;
+                cout << "Number of neighbors: " << near.size() << endl;
+                cout << "Covariance matrix C: " << endl << C << endl;
+                exit(999);
+            }
             std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
             center_OK->set_value(0, dist(g));
             outdata << setprecision(8) << fixed << center_OK->get_value(0) << ";" << OK_mean << ";" << OK_var << endl;

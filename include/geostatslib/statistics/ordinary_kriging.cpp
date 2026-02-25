@@ -93,7 +93,7 @@ void ordinary_kriging(const uint n_centers,
                         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
 
                         OK_mean = OK_combiner(pesi, *near);
-                        OK_var = OK_variance(pesi, D);
+                        OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                         isSingular = false;
 
                     }
@@ -129,7 +129,7 @@ void ordinary_kriging(const uint n_centers,
                             }
 
                             OK_mean = OK_combiner(pesi, *near);
-                            OK_var = OK_variance(pesi, D);
+                            OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                             isSingular = false;
 
                         }
@@ -316,15 +316,26 @@ double OK_combiner(mat C, mat Ci, vec D, const pcl::PointCloud<pcl::PointXYZI> &
 GEOSTATS_INLINE
 double OK_variance(const vec &pesi, const vec &D, double cov0)
 {
-    double variance = 0.0;
+      double variance = 0.0;
    // variance = variance + dot(pesi, D);
     for (int i = 0; i < (pesi.size() - 1); i++)
     {
                variance = variance + (pesi.at(i)* D.at(i));
     }
+    double kv = cov0 - variance - pesi.at(pesi.size() - 1);
 
-    return cov0 - variance + pesi.at(pesi.size()-1);
-    //return 0.0<(cov0 - variance) ? cov0 - variance : 0;
+    if(kv < 1e-16)
+    {
+        cout << "Warning: Kriging variance is very small or negative. This may indicate a singular covariance matrix or numerical instability." << endl;
+        cout << "cov0: " << cov0 << " variance: " << variance << " mu: " << pesi.at(pesi.size() - 1) << endl;
+        exit(939);
+    }
+    
+    return kv;
+    
+    // OK variance = C(0) - w^T * d
+    // where w = (lambda_1, ..., lambda_n, mu) and d = (C(x1,x0), ..., C(xn,x0), 1)
+   // return cov0 - dot(pesi, D);
 }
 
 //::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -439,7 +450,7 @@ void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCen
                         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
 
                         OK_mean = OK_combiner(pesi, *near);
-                        OK_var = OK_variance(pesi, D);
+                        OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                         isSingular = false;
 
                     }
@@ -475,7 +486,7 @@ void ordinary_kriging(const uint n_centers, std::vector<pcl::PointXYZI> &krigCen
                             }
 
                             OK_mean = OK_combiner(pesi, *near);
-                            OK_var = OK_variance(pesi, D);
+                            OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                             isSingular = false;
 
                         }
@@ -618,7 +629,7 @@ void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, st
                         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
 
                         OK_mean = OK_combiner(pesi, near);
-                        OK_var = OK_variance(pesi, D);
+                        OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                         isSingular = false;
 
                     }
@@ -654,7 +665,7 @@ void ordinary_kriging(const uint n_centers, std::vector<point3d> &krigCenter, st
                             }
 
                             OK_mean = OK_combiner(pesi, near);
-                            OK_var = OK_variance(pesi, D);
+                            OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                             isSingular = false;
 
                         }
@@ -793,7 +804,7 @@ void ordinary_kriging(const uint n_centers,
                         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
 
                         OK_mean = OK_combiner(pesi, near);
-                        OK_var = OK_variance(pesi, D);
+                        OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                         isSingular = false;
 
                     }
@@ -823,7 +834,7 @@ void ordinary_kriging(const uint n_centers,
                             pesi= solve(C,D,solve_opts::refine);
 
                             OK_mean = OK_combiner(pesi, near);
-                            OK_var = OK_variance(pesi, D);
+                            OK_var = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
                             isSingular = false;
 
                         }
@@ -1021,7 +1032,7 @@ bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, c
         pesi = solveTria(C,D,C.n_rows);  //solve(C,D,solve_opts::equilibrate);
 
         estimate = OK_combiner(pesi, nearest);
-        kr_variance = OK_variance(pesi, D);
+        kr_variance = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
 
         return true;
 
@@ -1054,7 +1065,7 @@ bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, c
             }
           //  pesi = solveTria(C,D,C.n_rows);
             estimate = OK_combiner(pesi, nearest);
-            kr_variance = OK_variance(pesi, D);
+            kr_variance = OK_variance(pesi, D, covar.v.sill + covar.v.nugget);
             return true;
 
         }
