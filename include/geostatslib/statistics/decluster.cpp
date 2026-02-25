@@ -39,6 +39,30 @@ vector<double> decluster3d(vector<double>
 }
 
 
+
+/**
+ * @brief Performs 2D declustering on spatial samples using a cell-based weighting scheme.
+ * 
+ * This function implements a declustering algorithm that assigns weights to spatial samples
+ * based on their distribution in a 2D grid. Samples in densely populated cells receive lower
+ * weights, while samples in sparsely populated cells receive higher weights. This helps to
+ * reduce bias introduced by clustered sampling.
+ * 
+ * @param samples_x Reference to a vector containing the X-coordinates of the samples.
+ * @param samples_y Reference to a vector containing the Y-coordinates of the samples.
+ * @param cell_size_xy The size of the grid cells used for declustering (same for X and Y axes).
+ * @param n_step_xy The number of offset steps to apply within each cell. Higher values improve
+ *                   accuracy but increase computational cost.
+ * 
+ * @return A vector of declustering weights, one for each input sample. Weights are normalized
+ *         to sum to the number of samples. Returns an empty vector if no samples are provided.
+ * 
+ * @note The function uses multiple grid offset steps to account for boundary effects and
+ *       improve the robustness of weight calculations.
+ * @note Input vectors must have the same size.
+ * @note A debug output statement using cout is present in the code and should be removed or
+ *       conditioned for production use.
+ */
 vector<double> decluster2d(vector<double>
                                &samples_x,
                            vector<double> &samples_y,

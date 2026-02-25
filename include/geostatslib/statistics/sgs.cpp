@@ -1331,7 +1331,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
             }
             else
             {
-                cout << "!! No data found!! Warning a completely random value has been generated !!" << endl;
+                //cout << "!! No data found!! Warning a completely random value has been generated !!" << endl;
                 OK_mean = 0;
                 OK_var = 1;
             }
@@ -2098,7 +2098,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
             }
             else
             {
-                cout << "!! No data found!! Warning a completely random value has been generated !!" << endl;
+                //cout << "!! No data found!! Warning a completely random value has been generated !!" << endl;
                 OK_mean = 0;
                 OK_var = 1;
             }
