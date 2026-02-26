@@ -31,7 +31,7 @@ InputData;
 
 //Set rotation matrix for variogram
 
-void setrot(double ang1, double ang2, double ang3, double anis1, double anis2,
+inline void setrot(double ang1, double ang2, double ang3, double anis1, double anis2,
             std::vector<std::vector<double>>& rotmat) {
     double afac1, afac2, sina, sinb, sint, cosa, cosb, cost;
 
@@ -62,7 +62,7 @@ void setrot(double ang1, double ang2, double ang3, double anis1, double anis2,
     }
 }
 
-double sqdist(double x1, double y1, double z1, double x2, double y2, double z2, std::vector<std::vector<double>> rotmat) {
+inline double sqdist(double x1, double y1, double z1, double x2, double y2, double z2, std::vector<std::vector<double>> rotmat) {
     // Declare local variables
     double dx, dy, dz;
     double sqdist = 0.0;
@@ -94,7 +94,7 @@ double sqdist(double x1, double y1, double z1, double x2, double y2, double z2, 
  * @param azimuth The azimuth angle in degrees.
  * @return The rotation matrix as a 3x3 array of doubles.
  */
-std::vector<std::vector<double>> rotationMatrix(double roll, double pitch, double azimuth)
+inline std::vector<std::vector<double>> rotationMatrix(double roll, double pitch, double azimuth)
 {
     // Converti l'azimuth in senso orario dal nord
     azimuth = 90 - azimuth;
@@ -116,7 +116,7 @@ std::vector<std::vector<double>> rotationMatrix(double roll, double pitch, doubl
 }
 
 // Applica una matrice di rotazione a una direzione
-std::vector<double> rotateDirection(const std::vector<std::vector<double>>& rotmat, double u, double v, double w) {
+inline std::vector<double> rotateDirection(const std::vector<std::vector<double>>& rotmat, double u, double v, double w) {
     return {{
         rotmat[0][0]*u + rotmat[0][1]*v + rotmat[0][2]*w,
         rotmat[1][0]*u + rotmat[1][1]*v + rotmat[1][2]*w,
@@ -126,7 +126,7 @@ std::vector<double> rotateDirection(const std::vector<std::vector<double>>& rotm
 
 // Calcola la lunghezza dell'asse di un elissoide in una direzione arbitraria
 
-double axisLength(double a, double b, double c, double u, double v, double w)
+inline double axisLength(double a, double b, double c, double u, double v, double w)
 {
 
     double uu = atan2(w, sqrt(pow(u, 2) + pow(v, 2)));
@@ -141,7 +141,7 @@ double axisLength(double a, double b, double c, double u, double v, double w)
 }
 
 // Calcola il vettore distanza tra due punti
-std::vector<double> distanceVector(double x1, double y1, double z1, double x2, double y2, double z2) {
+inline std::vector<double> distanceVector(double x1, double y1, double z1, double x2, double y2, double z2) {
     return {{x2 - x1, y2 - y1, z2 - z1}};
 }
 
@@ -161,7 +161,7 @@ std::vector<double> distanceVector(double x1, double y1, double z1, double x2, d
  * @param z2 The z-coordinate of the second point.
  * @return True if the distance vector is greater than the axis length, false otherwise.
  */
-bool isDistanceVectorGreaterThanAxis(double a, double b, double c, const std::vector<std::vector<double>>& rotmat, double x1, double y1, double z1, double x2, double y2, double z2)
+inline bool isDistanceVectorGreaterThanAxis(double a, double b, double c, const std::vector<std::vector<double>>& rotmat, double x1, double y1, double z1, double x2, double y2, double z2)
 {
 
     std::vector<double> distVec = distanceVector(x1, y1, z1, x2, y2, z2);
