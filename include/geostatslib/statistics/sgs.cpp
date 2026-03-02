@@ -708,11 +708,31 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                 }
             }
 
+            // Remove near-duplicate PCL points that would make C singular
+            if (near->size() > 2)
+            {
+                double min_dist_pcl = 1e-4 * covar.v.get_maxrange();
+                for (int ii = near->size() - 1; ii > 0; --ii)
+                {
+                    for (int jj = 0; jj < ii; ++jj)
+                    {
+                        double dx = near->at(ii).x - near->at(jj).x;
+                        double dy = near->at(ii).y - near->at(jj).y;
+                        double dz = near->at(ii).z - near->at(jj).z;
+                        if (std::sqrt(dx*dx + dy*dy + dz*dz) < min_dist_pcl)
+                        {
+                            near->erase(near->begin() + ii);
+                            break;
+                        }
+                    }
+                }
+            }
+
             if (near->size() > 2)
             {
                 C = build_C(*near, covar);
-                double detC = det(C);
-                if (std::abs(detC) > 1e-10)
+                double cond_num = arma::cond(C);
+                if (cond_num < 1e10)
                 {
 
                     D = build_D(*near, *center_OK, covar);
@@ -916,7 +936,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                 cout << "Center: " << center_OK->get(0) << " " << center_OK->get(1) << " " << center_OK->get(2) << endl;
                 cout << "Number of neighbors: " << near.size() << endl;
                 cout << "Covariance matrix C: " << endl << C << endl;
-                exit(999);
+                OK_var = 1e-6;
             }
                 
                 std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
@@ -1255,10 +1275,16 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
 
             if (near.size() > 2)
             {
-                C = build_C(near, covar);
-                double detC = det(C);
+                // Remove near-duplicate points that would make C singular
+                remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+            }
 
-                if (fabs(detC) > 1e-4)
+            if (near.size() > 2)
+            {
+                C = build_C(near, covar);
+                double cond_num = arma::cond(C);
+
+                if (cond_num < 1e10)
                 {
                     D = build_D(near, *center_OK, covar);
 
@@ -1284,10 +1310,9 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                 }
                 else
                 {
-                    // arma::vec noise = arma::randu(C.n_rows)*0.005;
-
-                    // C.diag() += noise;
-                    //   cout << noise << endl <<C<<endl;
+                    // Ill-conditioned: add extra regularization and retry
+                    double lambda = 1e-5 * std::max(1.0, covar.v.sill);
+                    C.diag() += lambda;
                     D = build_D(near, *center_OK, covar);
 
                     // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
@@ -1370,7 +1395,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                 cout << "Center: " << center_OK->get(0) << " " << center_OK->get(1) << " " << center_OK->get(2) << endl;
                 cout << "Number of neighbors: " << near.size() << endl;
                 cout << "Covariance matrix C: " << endl << C << endl;
-                exit(999);
+                OK_var = 1e-6;
             }
 
             std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
@@ -1675,9 +1700,15 @@ void singlesGs(std::vector<point3d> &krigCenter,
 
         if (near.size() > 2)
         {
+            // Remove near-duplicate points that would make C singular
+            remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+        }
+
+        if (near.size() > 2)
+        {
             C = build_C(near, covar);
-            double detC = det(C);
-            if (std::abs(detC) > 1e-4)
+            double cond_num = arma::cond(C);
+            if (cond_num < 1e10)
             {
 
                 D = build_D(near, *center_OK, covar);
@@ -1694,6 +1725,9 @@ void singlesGs(std::vector<point3d> &krigCenter,
             }
             else
             {
+                // Ill-conditioned: add extra regularization and retry
+                double lambda = 1e-5 * std::max(1.0, covar.v.sill);
+                C.diag() += lambda;
                 D = build_D(near, *center_OK, covar);
 
                 // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
@@ -1760,7 +1794,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
                 cout << "Center: " << center_OK->get(0) << " " << center_OK->get(1) << " " << center_OK->get(2) << endl;
                 cout << "Number of neighbors: " << near.size() << endl;
                 cout << "Covariance matrix C: " << endl << C << endl;
-                exit(999);
+                OK_var = 1e-6;
             }
 
             // std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
@@ -2058,9 +2092,15 @@ void singlesGs(std::vector<point3d> &krigCenter,
 
             if (near.size() > 2)
             {
+                // Remove near-duplicate points that would make C singular
+                remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+            }
+
+            if (near.size() > 2)
+            {
                 C = build_C(near, covar);
-                double detC = det(C);
-                if (std::abs(detC) > 1e-4)
+                double cond_num = arma::cond(C);
+                if (cond_num < 1e10)
                 {
                     D = build_D(near, *center_OK, covar);
                     if (!solve(pesi, C, D))
@@ -2081,6 +2121,9 @@ void singlesGs(std::vector<point3d> &krigCenter,
                 }
                 else
                 {
+                    // Ill-conditioned: add extra regularization and retry
+                    double lambda = 1e-5 * std::max(1.0, covar.v.sill);
+                    C.diag() += lambda;
                     D = build_D(near, *center_OK, covar);
                     mat joined_CD = std::move(arma::join_rows(C, D));
                     if (arma::rank(C) != arma::rank(joined_CD))
@@ -2140,7 +2183,7 @@ void singlesGs(std::vector<point3d> &krigCenter,
                 cout << "Center: " << center_OK->get(0) << " " << center_OK->get(1) << " " << center_OK->get(2) << endl;
                 cout << "Number of neighbors: " << near.size() << endl;
                 cout << "Covariance matrix C: " << endl << C << endl;
-                exit(999);
+                OK_var = 1e-6;
             }
             std::normal_distribution<double> dist(OK_mean, sqrt(OK_var));
             center_OK->set_value(0, dist(g));

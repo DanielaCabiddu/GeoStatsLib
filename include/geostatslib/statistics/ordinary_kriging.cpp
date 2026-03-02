@@ -228,7 +228,7 @@ mat build_C(const pcl::PointCloud<pcl::PointXYZI> & list, covariance &covar)
     // Add a small regularization to the diagonal to improve numerical stability
     // especially when input points are near-duplicate or ill-conditioned.
     try {
-        double reg = 1e-12 * std::max(1.0, covar.v.sill);
+        double reg = 1e-8 * std::max(1.0, covar.v.sill);
         for (size_t k = 0; k < list.size(); ++k) {
             C(k, k) += reg;
         }
@@ -326,9 +326,9 @@ double OK_variance(const vec &pesi, const vec &D, double cov0)
 
     if(kv < 1e-16)
     {
-        cout << "Warning: Kriging variance is very small or negative. This may indicate a singular covariance matrix or numerical instability." << endl;
+        cout << "Warning: Kriging variance is very small or negative (" << kv << "). Clamping to 1e-6." << endl;
         cout << "cov0: " << cov0 << " variance: " << variance << " mu: " << pesi.at(pesi.size() - 1) << endl;
-        exit(939);
+        kv = 1e-6;
     }
     
     return kv;
@@ -965,7 +965,7 @@ mat build_C(const std::vector<point3d> & list, covariance &covar)
     // Add a small regularization to the diagonal to improve numerical stability
     // especially when input points are near-duplicate or ill-conditioned.
     try {
-        double reg = 1e-12 * std::max(1.0, covar.v.sill);
+        double reg = 1e-8 * std::max(1.0, covar.v.sill);
         for (size_t k = 0; k < list.size(); ++k) {
             C(k, k) += reg;
         }

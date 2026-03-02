@@ -558,11 +558,15 @@ KrigingPrecomputed precompute_kriging_node(
     
     // Build and solve kriging system
     if (near.size() > 2) {
+        // Remove near-duplicate points that would make C singular
+        remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+    }
+    if (near.size() > 2) {
         // Enough neighbors for kriging; build covariance matrix C between neighbors
         result.C = build_C(near, covar);
-        double detC = det(result.C);
+        double cond_num = arma::cond(result.C);
         
-        if (std::abs(detC) > 1e-4) {
+        if (cond_num < 1e10) {
             // Matrix is well-conditioned; proceed with direct solve
             result.D = build_D(near, center_OK, covar);
             
@@ -1076,12 +1080,17 @@ void singlesGs_parallel(
                 }
                 else {
                     try {
+                        // Remove near-duplicate points that would make C singular
+                        remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+                        if (near.size() <= 2) {
+                            is_singular = true;
+                        } else {
                         arma::mat C = build_C(near, covar);
-                        double detC = det(C);
+                        double cond_num = arma::cond(C);
                         arma::vec D = build_D(near, *center_OK, covar);
                         arma::vec weights;
                         
-                        if (std::abs(detC) > 1e-10) {
+                        if (cond_num < 1e10) {
                             if (solve(weights, C, D)) {
                                 OK_mean = 0.0;
                                 for (size_t j = 0; j < near.size() && j < weights.n_elem - 1; ++j) {
@@ -1104,6 +1113,7 @@ void singlesGs_parallel(
                                 is_singular = true;
                             }
                         }
+                        } // end else (near.size() > 2 after dedup)
                     } catch (...) {
                         is_singular = true;
                     }
@@ -1283,13 +1293,18 @@ void singlesGs_parallel(
                 
                 // Build and solve kriging system (thread-local armadillo objects)
                 try {
+                    // Remove near-duplicate points that would make C singular
+                    remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+                    if (near.size() <= 2) {
+                        result.is_singular = true;
+                    } else {
                     arma::mat C = build_C(near, covar);
-                    double detC = det(C);
+                    double cond_num = arma::cond(C);
                     arma::vec D = build_D(near, center, covar);
                     arma::vec w;
                     
                     bool solved = false;
-                    if (std::abs(detC) > 1e-10) {
+                    if (cond_num < 1e10) {
                         solved = solve(w, C, D);
                     } else {
                         solved = solve(w, C, D, solve_opts::refine);
@@ -1307,6 +1322,7 @@ void singlesGs_parallel(
                     } else {
                         result.is_singular = true;
                     }
+                    } // end else (near.size() > 2 after dedup)
                 } catch (...) {
                     result.is_singular = true;
                 }

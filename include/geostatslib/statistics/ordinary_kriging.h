@@ -91,6 +91,24 @@ mat build_C(const std::vector<point3d> & list, covariance &covar); //without pcl
 vec build_D(const std::vector<point3d> &list, const point3d &ptbe, covariance &covar); // without pcl
 bool check_coherence(arma::vec &pesi, const arma::vec &D);
 
+/// Remove near-duplicate points from a neighbor list to prevent
+/// ill-conditioned covariance matrices in kriging / sGs.
+/// Two points closer than `min_dist` are considered duplicates;
+/// the first one encountered is kept, the later one is removed.
+inline void remove_near_duplicates(std::vector<point3d> &pts, double min_dist)
+{
+    for (int i = static_cast<int>(pts.size()) - 1; i >= 1; --i)
+    {
+        for (int j = i - 1; j >= 0; --j)
+        {
+            if (dist(pts[i], pts[j]) < min_dist)
+            {
+                pts.erase(pts.begin() + i);
+                break;
+            }
+        }
+    }
+}
 
 double OK_combiner(const vec &pesi, std::vector<point3d> &list); //without pcl
 void ordinary_kriging(const uint n_centers,
