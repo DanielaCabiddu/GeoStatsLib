@@ -559,14 +559,15 @@ KrigingPrecomputed precompute_kriging_node(
     // Build and solve kriging system
     if (near.size() > 2) {
         // Remove near-duplicate points that would make C singular
-        remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+        // Only remove near-identical duplicates (avoid throwing away valid close neighbors)
+        remove_near_duplicates(near, 1e-10 * covar.v.get_maxrange());
     }
     if (near.size() > 2) {
         // Enough neighbors for kriging; build covariance matrix C between neighbors
         result.C = build_C(near, covar);
         double cond_num = arma::cond(result.C);
         
-        if (cond_num < 1e10) {
+        if (cond_num < 1e12) {
             // Matrix is well-conditioned; proceed with direct solve
             result.D = build_D(near, center_OK, covar);
             
@@ -577,7 +578,7 @@ KrigingPrecomputed precompute_kriging_node(
                     result.is_singular = true;
                 } else {
                     result.weights = tmp;
-                    result.OK_var = OK_variance(result.weights, result.D);
+                    result.OK_var = OK_variance(result.weights, result.D, covar.v.sill + covar.v.nugget);
                     result.is_singular = false;
                 }
             }
@@ -599,7 +600,7 @@ KrigingPrecomputed precompute_kriging_node(
                         result.is_singular = true;
                     } else {
                         result.weights = tmp;
-                        result.OK_var = OK_variance(result.weights, result.D);
+                        result.OK_var = OK_variance(result.weights, result.D, covar.v.sill + covar.v.nugget);
                         result.is_singular = false;
                     }
                 }
@@ -1081,7 +1082,8 @@ void singlesGs_parallel(
                 else {
                     try {
                         // Remove near-duplicate points that would make C singular
-                        remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+                        // Only remove near-identical duplicates (avoid throwing away valid close neighbors)
+                        remove_near_duplicates(near, 1e-10 * covar.v.get_maxrange());
                         if (near.size() <= 2) {
                             is_singular = true;
                         } else {
@@ -1090,13 +1092,13 @@ void singlesGs_parallel(
                         arma::vec D = build_D(near, *center_OK, covar);
                         arma::vec weights;
                         
-                        if (cond_num < 1e10) {
+                        if (cond_num < 1e12) {
                             if (solve(weights, C, D)) {
                                 OK_mean = 0.0;
                                 for (size_t j = 0; j < near.size() && j < weights.n_elem - 1; ++j) {
                                     OK_mean += weights(j) * near[j].get_value(0);
                                 }
-                                OK_var = OK_variance(weights, D);
+                                OK_var = OK_variance(weights, D, covar.v.sill + covar.v.nugget);
                                 if (OK_var < 0) OK_var = 0.01;
                             } else {
                                 is_singular = true;
@@ -1107,7 +1109,7 @@ void singlesGs_parallel(
                                 for (size_t j = 0; j < near.size() && j < weights.n_elem - 1; ++j) {
                                     OK_mean += weights(j) * near[j].get_value(0);
                                 }
-                                OK_var = OK_variance(weights, D);
+                                OK_var = OK_variance(weights, D, covar.v.sill + covar.v.nugget);
                                 if (OK_var < 0) OK_var = 0.01;
                             } else {
                                 is_singular = true;
@@ -1294,7 +1296,8 @@ void singlesGs_parallel(
                 // Build and solve kriging system (thread-local armadillo objects)
                 try {
                     // Remove near-duplicate points that would make C singular
-                    remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+                    // Only remove near-identical duplicates (avoid throwing away valid close neighbors)
+                    remove_near_duplicates(near, 1e-10 * covar.v.get_maxrange());
                     if (near.size() <= 2) {
                         result.is_singular = true;
                     } else {
@@ -1304,7 +1307,7 @@ void singlesGs_parallel(
                     arma::vec w;
                     
                     bool solved = false;
-                    if (cond_num < 1e10) {
+                    if (cond_num < 1e12) {
                         solved = solve(w, C, D);
                     } else {
                         solved = solve(w, C, D, solve_opts::refine);
@@ -1316,7 +1319,7 @@ void singlesGs_parallel(
                         for (size_t j = 0; j < w.n_elem; ++j) {
                             result.weights[j] = w(j);
                         }
-                        result.OK_var = OK_variance(w, D);
+                        result.OK_var = OK_variance(w, D, covar.v.sill + covar.v.nugget);
                         if (result.OK_var < 0) result.OK_var = 0.01;
                         result.is_singular = false;
                     } else {

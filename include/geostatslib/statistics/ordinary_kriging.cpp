@@ -1022,7 +1022,12 @@ bool compute_ordinary_kriging(const point3d &p, std::vector<point3d> &nearest, c
     if(cond_num > 1e9)
     {
         double lambda = 1e-5;
-        C.diag() += lambda;
+        // IMPORTANT: regularize only the covariance block (exclude the Lagrange row/col)
+        // otherwise the unbiasedness constraint is perturbed and results can be biased.
+        if (C.n_rows > 1)
+        {
+            C.submat(0, 0, C.n_rows - 2, C.n_cols - 2).diag() += lambda;
+        }
     }
 
     if (abs(det(C)) > 1e-9)

@@ -732,7 +732,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
             {
                 C = build_C(*near, covar);
                 double cond_num = arma::cond(C);
-                if (cond_num < 1e10)
+                if (cond_num < 1e12)
                 {
 
                     D = build_D(*near, *center_OK, covar);
@@ -1276,7 +1276,8 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
             if (near.size() > 2)
             {
                 // Remove near-duplicate points that would make C singular
-                remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+                // Only remove near-identical duplicates (avoid throwing away valid close neighbors)
+                remove_near_duplicates(near, 1e-10 * covar.v.get_maxrange());
             }
 
             if (near.size() > 2)
@@ -1284,7 +1285,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                 C = build_C(near, covar);
                 double cond_num = arma::cond(C);
 
-                if (cond_num < 1e10)
+                if (cond_num < 1e12)
                 {
                     D = build_D(near, *center_OK, covar);
 
@@ -1310,9 +1311,14 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
                 }
                 else
                 {
-                    // Ill-conditioned: add extra regularization and retry
-                    double lambda = 1e-5 * std::max(1.0, covar.v.sill);
-                    C.diag() += lambda;
+                    // Ill-conditioned: add extra regularization and retry.
+                    // IMPORTANT: regularize only the covariance block (exclude the Lagrange row/col)
+                    // otherwise the unbiasedness constraint is perturbed and results can be biased.
+                    double lambda = 1e-8 * std::max(1.0, covar.v.sill);
+                    if (C.n_rows > 1)
+                    {
+                        C.submat(0, 0, C.n_rows - 2, C.n_cols - 2).diag() += lambda;
+                    }
                     D = build_D(near, *center_OK, covar);
 
                     // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
@@ -1701,14 +1707,15 @@ void singlesGs(std::vector<point3d> &krigCenter,
         if (near.size() > 2)
         {
             // Remove near-duplicate points that would make C singular
-            remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+            // Only remove near-identical duplicates (avoid throwing away valid close neighbors)
+            remove_near_duplicates(near, 1e-10 * covar.v.get_maxrange());
         }
 
         if (near.size() > 2)
         {
             C = build_C(near, covar);
             double cond_num = arma::cond(C);
-            if (cond_num < 1e10)
+            if (cond_num < 1e12)
             {
 
                 D = build_D(near, *center_OK, covar);
@@ -1725,9 +1732,14 @@ void singlesGs(std::vector<point3d> &krigCenter,
             }
             else
             {
-                // Ill-conditioned: add extra regularization and retry
-                double lambda = 1e-5 * std::max(1.0, covar.v.sill);
-                C.diag() += lambda;
+                // Ill-conditioned: add extra regularization and retry.
+                // IMPORTANT: regularize only the covariance block (exclude the Lagrange row/col)
+                // otherwise the unbiasedness constraint is perturbed and results can be biased.
+                double lambda = 1e-8 * std::max(1.0, covar.v.sill);
+                if (C.n_rows > 1)
+                {
+                    C.submat(0, 0, C.n_rows - 2, C.n_cols - 2).diag() += lambda;
+                }
                 D = build_D(near, *center_OK, covar);
 
                 // cout <<" C "<< C << endl << Ci << endl <<" D "<< D << endl;
@@ -2093,14 +2105,15 @@ void singlesGs(std::vector<point3d> &krigCenter,
             if (near.size() > 2)
             {
                 // Remove near-duplicate points that would make C singular
-                remove_near_duplicates(near, 1e-4 * covar.v.get_maxrange());
+                // Only remove near-identical duplicates (avoid throwing away valid close neighbors)
+                remove_near_duplicates(near, 1e-10 * covar.v.get_maxrange());
             }
 
             if (near.size() > 2)
             {
                 C = build_C(near, covar);
                 double cond_num = arma::cond(C);
-                if (cond_num < 1e10)
+                if (cond_num < 1e12)
                 {
                     D = build_D(near, *center_OK, covar);
                     if (!solve(pesi, C, D))
@@ -2121,9 +2134,14 @@ void singlesGs(std::vector<point3d> &krigCenter,
                 }
                 else
                 {
-                    // Ill-conditioned: add extra regularization and retry
-                    double lambda = 1e-5 * std::max(1.0, covar.v.sill);
-                    C.diag() += lambda;
+                    // Ill-conditioned: add extra regularization and retry.
+                    // IMPORTANT: regularize only the covariance block (exclude the Lagrange row/col)
+                    // otherwise the unbiasedness constraint is perturbed and results can be biased.
+                    double lambda = 1e-8 * std::max(1.0, covar.v.sill);
+                    if (C.n_rows > 1)
+                    {
+                        C.submat(0, 0, C.n_rows - 2, C.n_cols - 2).diag() += lambda;
+                    }
                     D = build_D(near, *center_OK, covar);
                     mat joined_CD = std::move(arma::join_rows(C, D));
                     if (arma::rank(C) != arma::rank(joined_CD))
