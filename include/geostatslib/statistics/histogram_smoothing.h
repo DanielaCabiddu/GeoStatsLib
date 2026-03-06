@@ -9,6 +9,19 @@
 
 using namespace std;
 
+struct HistSmoothOptions
+{
+    double zmin = 0.0;
+    double zmax = 0.0;
+    uint num_elements = 100;
+    uint max_iterations = 10000;
+    int ltail = 2;
+    int utail = 2;
+    double ltpar = 1.0;
+    double utpar = 1.5;
+    bool preserve_moments = true;
+};
+
 
 double compute_cdf(vector<double> &z, double value );
 
@@ -47,6 +60,12 @@ double obj_function(vector<double> &zt, vector<double> &weight, vector<double> &
 
 
 void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<double> &p, uint num_elements=100);
+
+vector<double> hist_smooth(std::vector<double> data,
+                           std::vector<double> weight,
+                           std::vector<double> &z,
+                           std::vector<double> &p,
+                           const HistSmoothOptions &options);
 
 ///
 /// \brief hist_smooth
