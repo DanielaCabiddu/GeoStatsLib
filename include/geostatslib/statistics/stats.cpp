@@ -221,14 +221,28 @@ GEOSTATS_INLINE
     // val saranno i valori stimati, su scala originale
     vector<double> val(new_points);
 
+    if (x.empty() || y.empty() || x.size() != y.size())
+        return val;
 
-    double min_x=x[0];
-    double max_x=x[x.size()-1];
-    std::vector<double> x_copy = x;
-    std::vector<double> y_copy = y;
+    std::vector<std::pair<double,double>> xy(x.size());
+    for (size_t i = 0; i < x.size(); ++i)
+        xy[i] = std::make_pair(x[i], y[i]);
 
-    sort(x_copy.begin(), x_copy.end());
-    sort(y_copy.begin(), y_copy.end());
+    std::sort(xy.begin(), xy.end(), [](const std::pair<double,double> &a, const std::pair<double,double> &b)
+    {
+        return a.first < b.first;
+    });
+
+    std::vector<double> x_copy(x.size());
+    std::vector<double> y_copy(y.size());
+    for (size_t i = 0; i < xy.size(); ++i)
+    {
+        x_copy[i] = xy[i].first;
+        y_copy[i] = xy[i].second;
+    }
+
+    const double min_x = x_copy.front();
+    const double max_x = x_copy.back();
 
     for(unsigned int i=0; i<new_points.size(); i++)
     {
@@ -238,24 +252,29 @@ GEOSTATS_INLINE
 
         if(new_points[i] <= min_x)
         {
-            val[i] = * min_element(y_copy.begin(),y_copy.end());
+            val[i] = y_copy.front();
         }
         else if(new_points[i] >= max_x)
         {
-            val[i]= * max_element(y_copy.begin(),y_copy.end());
+            val[i] = y_copy.back();
         }
         else
         {
-            for(unsigned int j=0; j<x_copy.size(); j++)
+            auto hi_it = std::upper_bound(x_copy.begin(), x_copy.end(), new_points[i]);
+            size_t hi = static_cast<size_t>(std::distance(x_copy.begin(), hi_it));
+            size_t lo = (hi == 0) ? 0 : hi - 1;
+
+            if (hi >= x_copy.size())
             {
-                if(new_points[i]>=x_copy[j] & new_points[i]<=x_copy[j+1])
-                {
-                    val[i] = y_copy[j] + pow((y_copy[j+1]-y_copy[j])* ((new_points[i]-x_copy[j])/(x_copy[j+1]-x_copy[j])),1);  //from GSLIB - 1 is linear interpolation
-
-                    //val[i]=y_copy[j] + ( ((y_copy[j+1]-y_copy[j])/(x_copy[j+1]-x_copy[j])) * (new_points[i]-x_copy[j]) );
-                    break;
-                }
-
+                val[i] = y_copy.back();
+            }
+            else
+            {
+                const double dx = x_copy[hi] - x_copy[lo];
+                if (dx <= 0.0)
+                    val[i] = y_copy[lo];
+                else
+                    val[i] = y_copy[lo] + (y_copy[hi] - y_copy[lo]) * ((new_points[i] - x_copy[lo]) / dx);
             }
         }
     }

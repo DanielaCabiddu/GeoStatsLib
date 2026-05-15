@@ -2,8 +2,220 @@
 #include <chrono>
 #include "stats.h"
 #include <numeric>
+#include <limits>
 
 // This file contains various statistical methods for histogram smoothing, including CDF computations and objective functions.
+
+namespace
+{
+struct WeightedSample
+{
+    double value;
+    double weight;
+};
+
+static inline double clamp_probability(const double p)
+{
+    const double eps = 1e-10;
+    if (p < eps) return eps;
+    if (p > 1.0 - eps) return 1.0 - eps;
+    return p;
+}
+
+static inline void normalize_weights(vector<double> &w)
+{
+    if (w.empty()) return;
+
+    double sumw = 0.0;
+    for (double &x : w)
+    {
+        if (x < 0.0) x = 0.0;
+        sumw += x;
+    }
+
+    if (sumw <= 0.0)
+    {
+        const double u = 1.0 / static_cast<double>(w.size());
+        for (double &x : w) x = u;
+        return;
+    }
+
+    for (double &x : w) x /= sumw;
+}
+
+static inline vector<WeightedSample> sort_weighted_samples(const vector<double> &data, vector<double> w)
+{
+    normalize_weights(w);
+
+    vector<WeightedSample> s(data.size());
+    for (size_t i = 0; i < data.size(); ++i)
+        s[i] = {data[i], w[i]};
+
+    std::sort(s.begin(), s.end(), [](const WeightedSample &a, const WeightedSample &b)
+    {
+        return a.value < b.value;
+    });
+
+    return s;
+}
+
+static inline void compute_plotting_positions(const vector<WeightedSample> &s,
+                                              vector<double> &x_sorted,
+                                              vector<double> &p_sorted,
+                                              double &target_mean,
+                                              double &target_var)
+{
+    x_sorted.resize(s.size());
+    p_sorted.resize(s.size());
+
+    double cum = 0.0;
+    target_mean = 0.0;
+
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        const double old_cum = cum;
+        cum += s[i].weight;
+
+        x_sorted[i] = s[i].value;
+        p_sorted[i] = clamp_probability(0.5 * (old_cum + cum));
+        target_mean += s[i].value * s[i].weight;
+    }
+
+    target_var = 0.0;
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        const double d = s[i].value - target_mean;
+        target_var += s[i].weight * d * d;
+    }
+}
+
+static inline double linear_interp(double x0, double y0, double x1, double y1, double x)
+{
+    if (x1 <= x0) return y0;
+    const double t = (x - x0) / (x1 - x0);
+    return y0 + t * (y1 - y0);
+}
+
+static inline double empirical_body_cdf(const vector<double> &x_sorted,
+                                        const vector<double> &p_sorted,
+                                        const double x)
+{
+    if (x <= x_sorted.front()) return p_sorted.front();
+    if (x >= x_sorted.back()) return p_sorted.back();
+
+    auto it = std::upper_bound(x_sorted.begin(), x_sorted.end(), x);
+    size_t hi = static_cast<size_t>(std::distance(x_sorted.begin(), it));
+    size_t lo = hi - 1;
+
+    return linear_interp(x_sorted[lo], p_sorted[lo], x_sorted[hi], p_sorted[hi], x);
+}
+
+static inline double gslib_tail_cdf(const double x,
+                                    const vector<double> &x_sorted,
+                                    const vector<double> &p_sorted,
+                                    const HistSmoothOptions &opt)
+{
+    const double xmin = x_sorted.front();
+    const double xmax = x_sorted.back();
+    const double pmin = p_sorted.front();
+    const double pmax = p_sorted.back();
+
+    if (x <= xmin)
+    {
+        const double zmin = std::min(opt.zmin, xmin);
+        if (xmin <= zmin) return 0.0;
+
+        double t = (x - zmin) / (xmin - zmin);
+        if (t < 0.0) t = 0.0;
+        if (t > 1.0) t = 1.0;
+
+        if (opt.ltail == 1)
+            return pmin * t;
+
+        const double ltpar = std::max(0.05, opt.ltpar);
+        return pmin * std::pow(t, ltpar);
+    }
+
+    if (x >= xmax)
+    {
+        const double zmax = std::max(opt.zmax, xmax);
+        if (zmax <= xmax) return 1.0;
+
+        double t = (zmax - x) / (zmax - xmax);
+        if (t < 0.0) t = 0.0;
+        if (t > 1.0) t = 1.0;
+
+        const double exceed0 = std::max(0.0, 1.0 - pmax);
+
+        if (opt.utail == 1)
+            return 1.0 - exceed0 * t;
+
+        const double utpar = std::max(0.05, opt.utpar);
+        return 1.0 - exceed0 * std::pow(t, utpar);
+    }
+
+    return empirical_body_cdf(x_sorted, p_sorted, x);
+}
+
+static inline void enforce_monotone_cdf(vector<double> &cdf)
+{
+    if (cdf.empty()) return;
+
+    cdf.front() = clamp_probability(cdf.front());
+    for (size_t i = 1; i < cdf.size(); ++i)
+    {
+        cdf[i] = std::max(cdf[i], cdf[i - 1]);
+        cdf[i] = clamp_probability(cdf[i]);
+    }
+
+    cdf.back() = clamp_probability(cdf.back());
+}
+
+static inline void moment_match_z_grid(vector<double> &z,
+                                       const vector<double> &cdf,
+                                       const double target_mean,
+                                       const double target_var,
+                                       const double zmin,
+                                       const double zmax)
+{
+    if (z.size() < 2 || cdf.size() != z.size()) return;
+
+    vector<double> prob(z.size(), 0.0);
+    prob[0] = cdf[0];
+    for (size_t i = 1; i < z.size(); ++i)
+        prob[i] = std::max(0.0, cdf[i] - cdf[i - 1]);
+
+    double mass = std::accumulate(prob.begin(), prob.end(), 0.0);
+    if (mass <= 0.0) return;
+    for (double &q : prob) q /= mass;
+
+    double mu = 0.0;
+    for (size_t i = 0; i < z.size(); ++i) mu += z[i] * prob[i];
+
+    double var = 0.0;
+    for (size_t i = 0; i < z.size(); ++i)
+    {
+        const double d = z[i] - mu;
+        var += prob[i] * d * d;
+    }
+
+    if (var <= 1e-16) return;
+
+    const double scale = std::sqrt(std::max(0.0, target_var) / var);
+    const double shift = target_mean - scale * mu;
+
+    for (size_t i = 0; i < z.size(); ++i)
+    {
+        z[i] = scale * z[i] + shift;
+        if (z[i] < zmin) z[i] = zmin;
+        if (z[i] > zmax) z[i] = zmax;
+    }
+
+    for (size_t i = 1; i < z.size(); ++i)
+        if (z[i] < z[i - 1])
+            z[i] = z[i - 1];
+}
+}
 
 double compute_cdf(vector<double> &z, double value )
 {
@@ -220,62 +432,27 @@ double obj_function(vector<double> &zt, vector<double> &weight, vector<double> &
 // Main histogram smoothing function that tries to adjust probabilities to fit the data distribution
 void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<double> &p, uint num_elements)
 {
-    // Iteratively adjust probability values based on random indices to reduce the objective function
-    double min = *min_element(data.begin(),data.end());
-    double max = *max_element(data.begin(),data.end());
-
-    double step = (max - min) / num_elements;
-    double p_step = 1.0 / num_elements;
-
-
-    p.clear();
-    p.resize(100,p_step);
-    z.clear();
-    z.resize(100,min);
-
-
-
-    for(uint i=1; i < z.size(); i++)
+    vector<double> weight(data.size(), data.empty() ? 0.0 : 1.0 / static_cast<double>(data.size()));
+    HistSmoothOptions options;
+    if (!data.empty())
     {
-        z.at(i) = z.at(i - 1) + step;
+        options.zmin = *std::min_element(data.begin(), data.end());
+        options.zmax = *std::max_element(data.begin(), data.end());
     }
+    options.num_elements = num_elements;
+    options.max_iterations = 20000;
 
-    double target = obj_function(data,z,p);
+    (void)hist_smooth(data, weight, z, p, options);
 
-    uint max_iter = 20000;
-    uint i = 0;
-    std::default_random_engine generator;
-    std::uniform_int_distribution<int> i_distribution(0,p.size()-1);
-    std::uniform_real_distribution<double> f_distribution(0.0,1.0);
-
-    while (target > 0.009 && i< max_iter)
+    if (!p.empty())
     {
-        uint k = i_distribution(generator);
-        uint j = i_distribution(generator);
-        double pk = p[k];
-        double pj = p[j];
+        vector<double> cdf(p.size(), 0.0);
+        cdf[0] = p[0];
+        for (size_t i = 1; i < p.size(); ++i) cdf[i] = cdf[i - 1] + p[i];
 
-        double prand = f_distribution(generator);
-        if (pk < pj)
-            prand = 0.1 * prand * pk;
-        else
-            prand = 0.1 * prand * pj;
-
-        p[k] = p.at(k) + prand;
-        p[j] = p.at(j) - prand;
-
-        double obj = obj_function(data,z,p);
-        if  (target <= obj)
-        {
-            p.at(k) = pk;
-            p.at(j) = pj;
-        }
-        else
-        {
-            target = obj;
-
-        }
-        i=i+1;
+        if (cdf.back() > 0.0)
+            for (size_t i = 0; i < p.size(); ++i)
+                p[i] = cdf[i] / cdf.back();
     }
 
 
@@ -313,206 +490,102 @@ void hist_smooth(std::vector<double> data, std::vector<double> &z, std::vector<d
 vector<double> hist_smooth(std::vector<double> data, std::vector<double> weight, std::vector<double> &z, std::vector<double> &p,
                            double min,double max, uint num_elements, uint max_iterations)
 {
-    // Optimized implementation: Precompute target stats and use incremental updates
-    // Refine the probability distribution with respect to the weighted target, updating until max iterations or convergence
-    unsigned seed1 = std::chrono::system_clock::now().time_since_epoch().count();
+    HistSmoothOptions options;
+    options.zmin = min;
+    options.zmax = max;
+    options.num_elements = num_elements;
+    options.max_iterations = max_iterations;
+    return hist_smooth(data, weight, z, p, options);
+}
 
-    num_elements += 2;
-
-    vector<double> c(num_elements,0);
-    double step = (max - min) / (num_elements-1);
-    double p_step = 1.0 / num_elements;
-
-
-    p.clear();
-    p.resize(num_elements,p_step);
-
+vector<double> hist_smooth(std::vector<double> data,
+                           std::vector<double> weight,
+                           std::vector<double> &z,
+                           std::vector<double> &p,
+                           const HistSmoothOptions &options)
+{
     z.clear();
-    z.resize(num_elements,min);
+    p.clear();
 
+    if (data.empty())
+        return {};
 
+    if (weight.size() != data.size())
+        weight.assign(data.size(), 1.0 / static_cast<double>(data.size()));
 
-    for(uint i=1; i < z.size(); i++)
+    vector<WeightedSample> sorted_samples = sort_weighted_samples(data, weight);
+
+    vector<double> x_sorted;
+    vector<double> p_sorted;
+    double target_mean = 0.0;
+    double target_var = 0.0;
+    compute_plotting_positions(sorted_samples, x_sorted, p_sorted, target_mean, target_var);
+
+    HistSmoothOptions opt = options;
+    if (opt.num_elements < 3) opt.num_elements = 3;
+
+    const double data_min = x_sorted.front();
+    const double data_max = x_sorted.back();
+    if (opt.zmin >= opt.zmax)
     {
-        z.at(i) = z.at(i - 1) + step;
+        opt.zmin = data_min;
+        opt.zmax = data_max;
     }
 
+    opt.zmin = std::min(opt.zmin, data_min);
+    opt.zmax = std::max(opt.zmax, data_max);
 
-    // 1. Precompute target statistics (invariant during loop)
-    // Sort data and weights together to compute quantiles efficiently
-    std::vector<std::pair<double, double>> pairs(data.size());
-    for(size_t i=0; i<data.size(); ++i) pairs[i] = {data[i], weight[i]};
-    std::sort(pairs.begin(), pairs.end(), [](const auto& a, const auto& b){
-        return a.first < b.first;
-    });
-    for(size_t i=0; i<data.size(); ++i) {
-        data[i] = pairs[i].first;
-        weight[i] = pairs[i].second;
+    z.resize(opt.num_elements);
+    const double dz = (opt.zmax - opt.zmin) / static_cast<double>(opt.num_elements - 1);
+    for (uint i = 0; i < opt.num_elements; ++i)
+        z[i] = opt.zmin + static_cast<double>(i) * dz;
+
+    vector<double> cdf_grid(opt.num_elements, 0.0);
+    for (uint i = 0; i < opt.num_elements; ++i)
+        cdf_grid[i] = gslib_tail_cdf(z[i], x_sorted, p_sorted, opt);
+
+    enforce_monotone_cdf(cdf_grid);
+
+    if (opt.preserve_moments)
+    {
+        moment_match_z_grid(z, cdf_grid, target_mean, target_var, opt.zmin, opt.zmax);
+        for (uint i = 0; i < opt.num_elements; ++i)
+            cdf_grid[i] = gslib_tail_cdf(z[i], x_sorted, p_sorted, opt);
+        enforce_monotone_cdf(cdf_grid);
     }
 
-    double weight_sum = std::accumulate(weight.begin(), weight.end(), 0.0);
-    if (weight_sum <= 0.0)
+    p.resize(opt.num_elements, 0.0);
+    p[0] = cdf_grid[0];
+    for (size_t i = 1; i < cdf_grid.size(); ++i)
+        p[i] = std::max(0.0, cdf_grid[i] - cdf_grid[i - 1]);
+
+    double mass = std::accumulate(p.begin(), p.end(), 0.0);
+    if (mass > 0.0)
+        for (double &q : p) q /= mass;
+
+    vector<double> smoothed_cdf_sorted(data.size(), 0.5);
+    for (size_t i = 0; i < x_sorted.size(); ++i)
     {
-        const double uniform_weight = 1.0 / static_cast<double>(weight.size());
-        std::fill(weight.begin(), weight.end(), uniform_weight);
-    }
-    else
-    {
-        for (double &w : weight)
-            w /= weight_sum;
-    }
+        const double xi = x_sorted[i];
 
-    // Compute step_q (quantiles thresholds)
-    double dmin = data.front();
-    double dmax = data.back();
-    vector<double> step_q(10);
-    double q_step_val = (dmax - dmin)/(step_q.size()+1);
-    step_q.at(0) = dmin + q_step_val;
-    for(uint i = 1; i< step_q.size(); i++)
-        step_q.at(i) = step_q.at(i-1) + q_step_val;
-
-    // Compute qt (target CDFs)
-    vector<double> qt(step_q.size());
-    {
-        size_t data_idx = 0;
-        double current_cdf = 0.0;
-        for(size_t i=0; i<step_q.size(); ++i) {
-            while(data_idx < data.size() && data[data_idx] <= step_q[i]) {
-                current_cdf += weight[data_idx];
-                data_idx++;
-            }
-            qt[i] = current_cdf;
-        }
-    }
-
-    // Compute at (target mean)
-    double at = 0.0;
-    for(size_t i=0; i<data.size(); ++i) at += data[i] * weight[i];
-
-    // 2. Precompute bin mapping
-    // z is sorted. z_indices[m] = max index k such that z[k] <= step_q[m]
-    vector<int> z_indices(step_q.size(), -1);
-    {
-        size_t z_idx = 0;
-        for(size_t i=0; i<step_q.size(); ++i) {
-            while(z_idx < z.size() && z[z_idx] <= step_q[i]) z_idx++;
-            z_indices[i] = (int)z_idx - 1;
-        }
-    }
-
-    // 3. Initialize current state
-    double current_mean = 0.0;
-    for(size_t i=0; i<z.size(); ++i) current_mean += z[i] * p[i];
-
-    vector<double> current_qi(step_q.size());
-    {
-        size_t z_idx = 0;
-        double current_cdf = 0.0;
-        for(size_t i=0; i<step_q.size(); ++i) {
-            while(z_idx < z.size() && z[z_idx] <= step_q[i]) {
-                current_cdf += p[z_idx];
-                z_idx++;
-            }
-            current_qi[i] = current_cdf;
-        }
-    }
-
-    auto compute_obj_fast = [&](double mean, const vector<double>& qi) {
-        double da = pow(mean - at, 2);
-        double dq = 0.0;
-        for(size_t i=0; i<qi.size(); ++i) dq += pow(qi[i] - qt[i], 2);
-        return (2*dq) + da;
-    };
-
-    double target = compute_obj_fast(current_mean, current_qi);
-
-    uint max_iter = max_iterations;
-    uint iter = 0;
-    std::default_random_engine generator(seed1);
-    std::uniform_int_distribution<int> i_distribution(0,p.size()-1);
-    std::uniform_real_distribution<double> f_distribution(0.0,1.0);
-    try
-    {
-        while (iter< max_iter)
+        auto it = std::upper_bound(z.begin(), z.end(), xi);
+        if (it == z.begin())
         {
-            uint k = i_distribution(generator);
-            uint j = i_distribution(generator);
-            if (k == j) { iter++; continue; }
-
-            double pk = p[k];
-            double pj = p[j];
-
-            double prand = f_distribution(generator);
-            if (pk < pj)
-                prand = 0.1 * prand * pk;
-            else
-                prand = 0.1 * prand * pj;
-
-            // Incremental updates
-            double mean_change = (z[k] - z[j]) * prand;
-            double proposed_mean = current_mean + mean_change;
-
-            // CDF updates: for each quantile m, if k <= z_indices[m] add prand, if j <= z_indices[m] sub prand
-            double dq_new = 0.0;
-            for(size_t m=0; m<step_q.size(); ++m) {
-                double val = current_qi[m];
-                if ((int)k <= z_indices[m]) val += prand;
-                if ((int)j <= z_indices[m]) val -= prand;
-                dq_new += pow(val - qt[m], 2);
-            }
-            
-            double da_new = pow(proposed_mean - at, 2);
-            double obj = (2*dq_new) + da_new;
-
-            if  (target <= obj)
-            {
-                // Reject
-            }
-            else
-            {
-                // Accept
-                target = obj;
-                p[k] += prand;
-                p[j] -= prand;
-                current_mean = proposed_mean;
-                for(size_t m=0; m<step_q.size(); ++m) {
-                    if ((int)k <= z_indices[m]) current_qi[m] += prand;
-                    if ((int)j <= z_indices[m]) current_qi[m] -= prand;
-                }
-            }
-            iter=iter+1;
+            smoothed_cdf_sorted[i] = clamp_probability(cdf_grid.front());
         }
-
-        c.at(0) = 0;//p.at(0);
-        for(uint i=1; i<p.size();i++)
-            c.at(i) = c.at(i-1) + p.at(i);
-        c.at(c.size()-1) = 1;
-    }
-    catch(std::exception e)
-    {
-        cout<<e.what()<<endl;
-    }
-
-
-    vector<double> return_values(data.size());
-    try {
-        for(uint i=0; i<data.size(); i++)
+        else if (it == z.end())
         {
-            double v=data.at(i);
-            uint j=1;
-            while(j<z.size()-1 && v > z.at(j) )
-            {
-
-                j++;
-            }
-
-            return_values.at(i) =  c.at(j) - c.at(j-1) ;
-        //    return_values.at(i) = c.at(j-1) + (( v - z.at(j-1) ) / (z.at(j) - z.at(j - 1))) * (c.at(j) - c.at(j-1)) ;
+            smoothed_cdf_sorted[i] = clamp_probability(cdf_grid.back());
         }
-    } catch (std::exception e) {
-        cerr<<"histsmth 2 "<<e.what()<<endl;
+        else
+        {
+            const size_t hi = static_cast<size_t>(std::distance(z.begin(), it));
+            const size_t lo = hi - 1;
+            smoothed_cdf_sorted[i] = clamp_probability(
+                linear_interp(z[lo], cdf_grid[lo], z[hi], cdf_grid[hi], xi));
+        }
     }
 
-
-    return return_values;
+    enforce_monotone_cdf(smoothed_cdf_sorted);
+    return smoothed_cdf_sorted;
 }

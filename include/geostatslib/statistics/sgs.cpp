@@ -2645,6 +2645,136 @@ void singlesGs(std::vector<point3d> &krigCenter,
 
 #endif
     }
+
+    template <class M, class V, class E, class P>
+    SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
+                             const std::vector<double> &samples_values, const std::vector<double> &samples_x, const std::vector<double> &samples_y, const std::vector<double> &samples_z,
+                             const variogram &vario, const uint max_iters, const normalscore &gaussian_samples, bool do_back_normal_score,
+                             string type_extraction, const double min_extr, const double max_extr,
+                             const uint n_input_data, const uint n_simulated_data, const double search_scale, bool search_by_octant,
+                             const uint seed)
+    {
+
+#if !defined(GEOSTATSLIB_USES_ARMADILLO)
+
+#ifndef GEOSTATSLIB_USES_ARMADILLO
+
+        std::cerr << "ARMADILLO Library is required to exploit " << __FUNCTION__ << std::endl;
+
+#endif
+
+        return SGSResults();
+
+#else
+
+        cinolib::Profiler profiler;
+        profiler.push("PARALLEL SGS");
+
+        srand(time(nullptr));
+
+        std::vector<point3d> cloud;
+
+        for (uint i = 0; i < samples_values.size(); i++)
+        {
+
+            point3d inputData({samples_x.at(i), samples_y.at(i), samples_z.at(i)}, {samples_values.at(i)});
+
+            bool is_the_same = false;
+            for (point3d pt : cloud)
+            {
+                if (dist(pt, inputData) < 0.05)
+                    is_the_same = true;
+            }
+
+            if (!is_the_same)
+                cloud.push_back(inputData);
+        }
+
+        covariance covar = covariance(vario);
+        std::vector<point3d> krigCenter(mesh.num_polys()), results(mesh.num_polys());
+
+#pragma omp parallel for
+        for (uint pid = 0; pid < mesh.num_polys(); pid++)
+        {
+            cinolib::vec3d center = mesh.poly_centroid(pid);
+            point3d center_OK({center.x(), center.y(), center.z()}, {0.0});
+
+            krigCenter.at(pid) = (center_OK);
+            results.at(pid) = (center_OK);
+        }
+
+        std::vector<std::vector<point3d>> resultsGs(max_iters);
+
+#pragma omp parallel for
+        for (uint j = 0; j < max_iters; j++)
+            resultsGs.at(j) = (krigCenter);
+
+#pragma omp parallel for
+        for (uint j = 0; j < max_iters; j++)
+        {
+            singlesGs(krigCenter.size(), resultsGs.at(j), mesh, cloud, covar, j, n_input_data, n_simulated_data, search_scale, search_by_octant, seed);
+        }
+
+        string file2 = "sgs_output_data";
+        ofstream sgs_output_data;
+        sgs_output_data.open(file2.c_str());
+
+        string file1 = "back_transf_data";
+        ofstream back_data;
+        back_data.open(file1.c_str());
+
+        std::vector<std::vector<double>> back_transformed_estimates(max_iters);
+        for (uint j = 0; j < max_iters; j++)
+        {
+            std::vector<double> v(krigCenter.size());
+
+            for (uint i = 0; i < krigCenter.size(); i++)
+            {
+                v.at(i) = resultsGs.at(j).at(i).get_value(0);
+                sgs_output_data << v.at(i) << "\n";
+            }
+
+            if (do_back_normal_score)
+            {
+                back_transformed_estimates.at(j) = back_normal_score(v, gaussian_samples, type_extraction, min_extr, max_extr);
+            }
+            else
+            {
+                back_transformed_estimates.at(j) = v;
+            }
+
+            for (uint i = 0; i < krigCenter.size(); i++)
+            {
+                results.at(i).set_value(0, results.at(i).get_value(0) + back_transformed_estimates.at(j).at(i));
+                back_data << back_transformed_estimates.at(j).at(i) << endl;
+            }
+        }
+        sgs_output_data.close();
+        back_data.close();
+
+        SGSResults sgs_results;
+
+        for (uint i = 0; i < results.size(); i++)
+        {
+            double mean = results.at(i).get_value(0) / max_iters;
+            sgs_results.estimates.push_back(mean);
+
+            double variance = 0.0;
+            for (uint j = 0; j < max_iters; j++)
+            {
+                variance = variance + pow(back_transformed_estimates.at(j).at(i) - mean, 2);
+            }
+            sgs_results.uncertainties.push_back(variance / max_iters);
+        }
+        back_transformed_estimates.resize(0);
+        std::cout << std::endl;
+
+        profiler.pop("PARALLEL SGS");
+
+        return sgs_results;
+
+#endif
+    }
 #endif
 
     void multimesh_sGs(std::vector<point3d> & krigCenter, std::vector<uint> & first_set_id, std::vector<uint> & second_set_id)

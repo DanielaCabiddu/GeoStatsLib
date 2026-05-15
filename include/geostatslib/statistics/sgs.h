@@ -270,6 +270,28 @@ SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
                          const bool search_by_octant = true,
                          const uint seed = 1);
 
+template<class M,
+         class V,
+         class E,
+         class P>
+SGSResults parallel_sgs2(const cinolib::AbstractMesh<M, V, E, P> &mesh,
+                         const std::vector<double> &samples_values,
+                         const std::vector<double> &samples_x,
+                         const std::vector<double> &samples_y,
+                         const std::vector<double> &samples_z,
+                         const variogram &vario,
+                         const uint max_iters,
+                         const normalscore &gaussian_samples,
+                         bool do_back_normal_score,
+                         std::string type_extraction,
+                         const double min_extr,
+                         const double max_extr,
+                         const uint n_input_data,
+                         const uint n_simulated_data,
+                         const double search_scale,
+                         const bool search_by_octant = true,
+                         const uint seed = 1);
+
 
 
 /**

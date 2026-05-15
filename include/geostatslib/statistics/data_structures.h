@@ -2,23 +2,17 @@
 #define STATISTICS_DATA_STRUCTURES_HPP
 
 #define _USE_MATH_DEFINES
+#include <algorithm>
 #include <cmath>
 #include <math.h>
 #include <iostream>
 #include <vector>
 
+#include "variogram.h"
+
 
 const double DEG2RAD = 3.141592654 / 180.0;
 const double EPSILON = 1.0e-20;
-
-enum variogram_type{
-    GAUSSIAN,
-    LINEAR,
-    EXPONENTIAL,
-    SPHERIC,
-    DEFAULT
-};
-
 
 typedef struct
 {
@@ -187,6 +181,15 @@ public:
     double sill = 0.0;
     variogram_type type = SPHERIC;
 
+    // Optional multi-structure (nested) representation. When non-empty, the
+    // covariance constructor below switches to the nested evaluation path so
+    // that all structures contribute to kriging/simulation. The legacy fields
+    // (nugget, sill, range_*, azimuth, roll, pitch) are still used to
+    // describe the search neighborhood ellipsoid.
+    std::vector<variogram_structure> nested_structures;
+
+    bool has_nested_structures() const { return !nested_structures.empty(); }
+
     double get_degrees( double rad)
     {
         const double halfC = M_PI / 180;
@@ -302,6 +305,8 @@ class covariance
 {
 public:
     Variogram v;
+    variogram nested_v;
+    bool use_nested_variogram = false;
     std::vector<std::vector<double>> rotmat;
 
    // Variogram_2D v2;
@@ -315,6 +320,76 @@ public:
 
         setrot(ang1, ang2, ang3, anis1, anis2, rotmat);
 
+        // If the legacy variogram carries nested structures, mirror them into
+        // the multi-structure representation so kriging/simulation evaluate
+        // the full nested model via nested_covariance().
+        if (vario.has_nested_structures())
+        {
+            nested_v = variogram();
+            nested_v.clear_structures();
+            nested_v.nugget = vario.nugget;
+            nested_v.structures = vario.nested_structures;
+            nested_v.sync_legacy_fields();
+            use_nested_variogram = true;
+        }
+    }
+
+    covariance(const variogram &vario)
+    {
+        rotmat = std::vector<std::vector<double>>(3, std::vector<double>(3, 0.0));
+        nested_v = vario;
+        use_nested_variogram = true;
+
+        v.nugget = nested_v.nugget;
+        v.sill = nested_v.total_partial_sill();
+        v.type = DEFAULT;
+
+        double max_search_range = std::max(nested_v.range_max, nested_v.range);
+        double min_search_range = max_search_range;
+        double azimuth_deg = 0.0;
+
+        if (nested_v.has_nested_structures())
+        {
+            if (nested_v.structures.size() == 1)
+            {
+                const variogram_structure &component = nested_v.structures.front();
+                max_search_range = std::max(component.range_max, component.range);
+                min_search_range = (component.range_min > 0.0) ? component.range_min : max_search_range;
+                azimuth_deg = component.get_azimuth();
+
+                if (component.type == "Sph") v.type = SPHERIC;
+                else if (component.type == "Gau") v.type = GAUSSIAN;
+                else if (component.type == "Exp") v.type = EXPONENTIAL;
+            }
+
+            for (size_t i = 0; i < nested_v.structures.size(); ++i)
+            {
+                const variogram_structure &component = nested_v.structures.at(i);
+                max_search_range = std::max(max_search_range,
+                                            std::max(component.range_max, component.range));
+            }
+        }
+
+        if (max_search_range <= EPSILON)
+            max_search_range = 1.0;
+        if (min_search_range <= EPSILON)
+            min_search_range = max_search_range;
+
+        // SGS still uses covar.v for search neighborhood and kriging variance.
+        // If there is only one fitted structure, reuse its actual ellipse; otherwise use
+        // a conservative isotropic envelope spanning the nested model.
+        if (nested_v.has_nested_structures() && nested_v.structures.size() == 1)
+            v.set_range(min_search_range, max_search_range, max_search_range);
+        else
+            v.set_range(max_search_range, max_search_range, max_search_range);
+
+        v.set_azimuth(azimuth_deg);
+        v.set_roll(0.0);
+        v.set_pitch(0.0);
+
+        rotmat[0][0] = 1.0;
+        rotmat[1][1] = 1.0;
+        rotmat[2][2] = 1.0;
     }
 
    // covariance(Variogram_2D vario) { v2 = vario; }
@@ -345,9 +420,81 @@ public:
         versor[2] = tempZ;
     }
 
+    inline double nested_structure_covariance(const variogram_structure &component,
+                                              const double P1x,
+                                              const double P1y,
+                                              const double P1z,
+                                              const double P2x,
+                                              const double P2y,
+                                              const double P2z) const
+    {
+        const double max_range = std::max(component.range_max, EPSILON);
+        const double min_range = (component.range_min > 0.0) ? component.range_min : max_range;
+        const double anis1 = min_range / max_range;
+
+        std::vector<std::vector<double>> component_rot(3, std::vector<double>(3, 0.0));
+        setrot(component.get_azimuth(), 0.0, 0.0, anis1, 1.0, component_rot);
+
+        const double h = std::sqrt(std::max(0.0,
+                                            sqdist(P1x, P1y, P1z,
+                                                   P2x, P2y, P2z,
+                                                   component_rot)));
+
+        if (component.type == "Sph")
+        {
+            if (h <= 0.0)
+                return component.sill;
+            if (h >= max_range)
+                return 0.0;
+
+            const double ratio = h / max_range;
+            return component.sill * (1.0 - (1.5 * ratio) + (0.5 * ratio * ratio * ratio));
+        }
+
+        if (component.type == "Gau")
+            return component.sill * std::exp(-(h * h) / (max_range * max_range));
+
+        return component.sill * std::exp(-(h / max_range));
+    }
+
+    inline double nested_covariance(const double P1x,
+                                    const double P1y,
+                                    const double P1z,
+                                    const double P2x,
+                                    const double P2y,
+                                    const double P2z) const
+    {
+        const double dx = P1x - P2x;
+        const double dy = P1y - P2y;
+        const double dz = P1z - P2z;
+        const double euclidean_distance = std::sqrt((dx * dx) + (dy * dy) + (dz * dz));
+
+        if (!nested_v.has_nested_structures())
+        {
+            if (euclidean_distance <= EPSILON)
+                return nested_v.total_sill();
+
+            return give_cov_from_lag(nested_v, euclidean_distance);
+        }
+
+        if (euclidean_distance <= EPSILON)
+            return nested_v.total_sill();
+
+        double cov = 0.0;
+        for (size_t i = 0; i < nested_v.structures.size(); ++i)
+            cov += nested_structure_covariance(nested_v.structures.at(i),
+                                               P1x, P1y, P1z,
+                                               P2x, P2y, P2z);
+
+        return cov;
+    }
+
     inline double operator()(const double P1x, const double P1y, const double P1z,
                              const double P2x, const double P2y, const double P2z) const
     {
+        if (use_nested_variogram)
+            return nested_covariance(P1x, P1y, P1z, P2x, P2y, P2z);
+
         double e = 2.71828182846f;
         double h = sqdist(P1x, P1y, P1z, P2x, P2y, P2z, rotmat);
 
@@ -421,6 +568,14 @@ public:
 
     inline double operator()(double h, double azimuth = 0, double roll = 0, double pitch = 0) const
     {
+        if (use_nested_variogram)
+        {
+            std::vector<double> vers(3);
+            calculateVersor(azimuth, roll, pitch, vers);
+            return nested_covariance(0.0, 0.0, 0.0,
+                                     h * vers[0], h * vers[1], h * vers[2]);
+        }
+
         double e = 2.71828182846f;
         std::vector<double> vers(3);
         calculateVersor(azimuth,roll,pitch,vers);
@@ -494,6 +649,9 @@ public:
     inline double getCov (const double P1x, const double P1y, const double P1z,
                           const double P2x, const double P2y, const double P2z)
     {
+        if (use_nested_variogram)
+            return nested_covariance(P1x, P1y, P1z, P2x, P2y, P2z);
+
         double e = 2.71828182846f;
 
         int MAXROT = 1;

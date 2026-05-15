@@ -14,6 +14,29 @@
 
 using namespace std;
 
+namespace
+{
+inline double gslib_prob_epsilon()
+{
+    return 1e-10;
+}
+
+inline double gslib_clamp_probability(double p, const size_t n)
+{
+    const double pmin = std::max(gslib_prob_epsilon(), (n > 0) ? (0.5 / static_cast<double>(n)) : gslib_prob_epsilon());
+    const double pmax = 1.0 - pmin;
+    if (p < pmin) return pmin;
+    if (p > pmax) return pmax;
+    return p;
+}
+
+inline double gslib_ppoint(const size_t i, const size_t n)
+{
+    if (n == 0) return 0.5;
+    return (static_cast<double>(i) + 0.5) / static_cast<double>(n);
+}
+}
+
 GEOSTATS_INLINE
 normalscore normal_score(const vector<double> & input)
 {
@@ -24,21 +47,10 @@ normalscore normal_score(const vector<double> & input)
     sort(output.x.begin(),output.x.end());
 
 
-//La parte successiva è quella che corrisponde a ppoints
-    double a;
-    if(input.size()<=10)
-        a=3.0/8;
-    else
-        a=1.0/2;
-
     vector<double> pp;
-
-    for(unsigned int l=1; l<=input.size(); l++)
-    {
-         pp.push_back( (l-a)/(input.size()+(1-a)-a));
-
-         //cout<<(l-a)/(input.size()+(1-a)-a)<<endl;
-    }
+    pp.reserve(input.size());
+    for (size_t i = 0; i < input.size(); ++i)
+        pp.push_back(gslib_ppoint(i, input.size()));
 
 //La parte successiva è quella che corrisponde alla qnorm,
 // ossia alla CDF normale inversa che, passata una probabilità,
@@ -46,8 +58,8 @@ normalscore normal_score(const vector<double> & input)
 
     for (unsigned int i=0; i<pp.size();i++)
     {
-    output.nsco.push_back(NormalCDFInverse(pp[i]));
-    //cout<<NormalCDFInverse(pp[i])<<endl;
+        const double p_clamped = gslib_clamp_probability(pp[i], input.size());
+        output.nsco.push_back(NormalCDFInverse(p_clamped));
     }
 
     vector<int> ordine=order(input);
@@ -259,28 +271,28 @@ normalscore normal_score(const vector<double> &input, const vector<double> &weig
     sort(output.x.begin(),output.x.end());
 
 
-    //La parte successiva è quella che corrisponde a ppoints
-    double a;
-    if(input.size()<=10)
-        a=3.0/8;
-    else
-        a=1.0/2;
-
     vector<double> pp;
     if(!iscdf)
     {
+        if (total_weights <= 0.0)
+            total_weights = static_cast<double>(std::max<size_t>(1, weight_ordered.size()));
+
         double cumulative=0;
         double old_cumulative=0;
 
         for(unsigned int l=0; l<input.size(); l++)
         {
             cumulative += weight_ordered.at(l)/total_weights;
-            pp.push_back( (cumulative + old_cumulative) / 2 );
+            pp.push_back((cumulative + old_cumulative) * 0.5);
             old_cumulative=cumulative;
         }
     }
     else
+    {
         pp = weight;
+        if (pp.size() != input.size())
+            pp.resize(input.size(), 0.5);
+    }
 
     //La parte successiva è quella che corrisponde alla qnorm,
     // ossia alla CDF normale inversa che, passata una probabilità,
@@ -288,8 +300,8 @@ normalscore normal_score(const vector<double> &input, const vector<double> &weig
 
     for (unsigned int i=0; i<pp.size();i++)
     {
-        output.nsco.push_back(NormalCDFInverse(pp.at(i)));
-        //cout<<NormalCDFInverse(pp[i])<<endl;
+        const double p_clamped = gslib_clamp_probability(pp.at(i), input.size());
+        output.nsco.push_back(NormalCDFInverse(p_clamped));
     }
 
     output.values= input;
