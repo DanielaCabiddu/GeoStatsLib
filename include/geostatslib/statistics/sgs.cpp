@@ -1086,7 +1086,7 @@ GEOSTATS_INLINE void singlesGs(const uint n_centers,
             // near = get_nearest_by_octanct(tree, *center_OK,   covar.v.get_maxrange(), covar.v , n_input_data , n_input_data*8, search_scale  );
 #else
             near = get_nearest_by_octanct(tree, *center_OK, search_scale * covar.v.get_maxrange(), n_input_data / 4);
-#endif \ \
+#endif 
             //tree.range_search(*center_OK, 2 * covar.v.get_maxrange() ); \ \ \
             //near = tree.k_nearest(*center_OK, n_input_data);
         }
