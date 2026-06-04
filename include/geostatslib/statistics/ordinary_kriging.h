@@ -4,6 +4,15 @@
 #include "data_structures.h"
 
 #ifdef GEOSTATSLIB_USES_ARMADILLO
+#ifndef ARMA_DONT_PRINT_ERRORS
+#define ARMA_DONT_PRINT_ERRORS
+#endif
+#ifndef ARMA_NO_DEBUG
+#define ARMA_NO_DEBUG
+#endif
+#ifndef ARMA_WARN_LEVEL
+#define ARMA_WARN_LEVEL 0
+#endif
 #include <armadillo>
 using namespace arma;
 #endif

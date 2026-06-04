@@ -1,6 +1,20 @@
 #ifndef SGS_H
 #define SGS_H
 
+#ifdef GEOSTATSLIB_USES_ARMADILLO
+#ifndef ARMA_DONT_PRINT_ERRORS
+#define ARMA_DONT_PRINT_ERRORS
+#endif
+#ifndef ARMA_NO_DEBUG
+#define ARMA_NO_DEBUG
+#endif
+#ifndef ARMA_WARN_LEVEL
+#define ARMA_WARN_LEVEL 0
+#endif
+#include <armadillo>
+using namespace arma;
+#endif
+
 #include "omp.h"
 #include "data_structures.h"
 #include "ordinary_kriging.h"
@@ -10,14 +24,6 @@
 
 #ifdef GEOSTATSLIB_USES_CINOLIB
 #include <cinolib/meshes/abstract_mesh.h>
-#endif
-
-#ifdef GEOSTATSLIB_USES_ARMADILLO
-#define ARMA_DONT_PRINT_ERRORS
-#define ARMA_NO_DEBUG
-#define ARMA_WARN_LEVEL 0
-#include <armadillo>
-using namespace arma;
 #endif
 
 
