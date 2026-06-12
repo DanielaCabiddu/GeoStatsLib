@@ -469,8 +469,8 @@ KrigingPrecomputed precompute_kriging_node(
             near = input_tree.range_search(center_OK, search_scale * covar.v.get_maxrange(), 
                                            dists, 8 * n_input_data);
 #else
-        near = get_nearest_by_octanct(input_tree, center_OK, 
-                                      search_scale * covar.v.get_maxrange(), n_input_data / 4);
+        near = get_nearest_by_octanct(input_tree, center_OK,
+                                      search_scale * covar.v.get_maxrange(), covar.v, n_input_data / 4);
 #endif
     }
     
@@ -527,7 +527,7 @@ KrigingPrecomputed precompute_kriging_node(
             }
         } else {
             if (search_by_octant) {
-                n = get_nearest_by_octanct(sim_tree, center_OK, search_scale * covar.v.get_maxrange(), (int)n_simulated_data);
+                n = get_nearest_by_octanct(sim_tree, center_OK, search_scale * covar.v.get_maxrange(), covar.v, (int)n_simulated_data);
             } else {
                 n = sim_tree.range_search(center_OK, search_scale * covar.v.get_maxrange());
             }

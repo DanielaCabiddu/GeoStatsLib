@@ -92,7 +92,7 @@ void indicator_kriging(std::vector<point3d> &nodes, std::vector<point3d> &input_
             if (input_data.size() > 0)
             {
                 if(use_octant_search)
-                    near = get_nearest_by_octanct(tree, *center_OK, search_radius_scale * covar.v.get_maxrange(), n_input_data  );
+                    near = get_nearest_by_octanct(tree, *center_OK, search_radius_scale * covar.v.get_maxrange(), covar.v, n_input_data);
                 else
                     near = tree.k_nearest(*center_OK,n_input_data);
 

@@ -68,6 +68,44 @@ int get_octant(point3d &pt1, point3d &pt2)
 
 }
 
+// Assigns a neighbor point to one of 8 octants in the variogram anisotropy frame.
+// The octant boundaries are rotated 45° from the principal axes so that the
+// directions of max/medium/min continuity fall at octant CENTERS, not boundaries.
+//
+// rotmat is the 3x3 rotation matrix from rotationMatrix(roll,pitch,azimuth).
+// It maps the anisotropy principal frame -> global frame, so R^T maps global -> principal.
+int get_octant_anisotropic(const point3d &pt1, const point3d &pt2,
+                           const std::vector<std::vector<double>> &rotmat)
+{
+    // Displacement in global frame (center - neighbor, same convention as get_octant)
+    double dx = pt1.get(0) - pt2.get(0);
+    double dy = pt1.get(1) - pt2.get(1);
+    double dz = pt1.get(2) - pt2.get(2);
+
+    // Rotate to principal frame using R^T: (R^T * d)[i] = sum_j R[j][i] * d[j]
+    double r0 = rotmat[0][0]*dx + rotmat[1][0]*dy + rotmat[2][0]*dz;
+    double r1 = rotmat[0][1]*dx + rotmat[1][1]*dy + rotmat[2][1]*dz;
+    double r2 = rotmat[0][2]*dx + rotmat[1][2]*dy + rotmat[2][2]*dz;
+
+    // Rotate 45° in the horizontal (r0-r1) plane.
+    // This moves octant boundaries to ±45° from the anisotropy axes so that
+    // max/medium/min continuity directions lie at the center of their respective octants.
+    static const double cos45 = 0.70710678118654752440; // 1/sqrt(2)
+    double s0 = cos45 * r0 - cos45 * r1;
+    double s1 = cos45 * r0 + cos45 * r1;
+    double s2 = r2;
+
+    if (s0 >= 0 && s1 >= 0 && s2 >= 0) return 0;
+    if (s0 >= 0 && s1 <  0 && s2 >= 0) return 1;
+    if (s0 >= 0 && s1 >= 0 && s2 <  0) return 4;
+    if (s0 >= 0 && s1 <  0 && s2 <  0) return 5;
+    if (s0 <  0 && s1 <  0 && s2 >= 0) return 2;
+    if (s0 <  0 && s1 >= 0 && s2 >= 0) return 3;
+    if (s0 <  0 && s1 <  0 && s2 <  0) return 6;
+    if (s0 <  0 && s1 >= 0 && s2 <  0) return 7;
+    return INT_MAX;
+}
+
 
 ///
 /// \brief get_nearest_by_octanct
@@ -94,6 +132,28 @@ std::vector<point3d> get_nearest_by_octanct(tree3d &tree, point3d pt, double ran
         for(point3d p:v){
             nearest_points.push_back( p );
         }
+
+    std::vector<std::vector<point3d>>().swap(points_by_octant);
+    return nearest_points;
+}
+
+// Variogram-aware overload for tree3d: octants aligned with anisotropy axes.
+std::vector<point3d> get_nearest_by_octanct(tree3d &tree, point3d pt, double range, Variogram v, int num_per_octanct = 4)
+{
+    auto rotmat = rotationMatrix(v.get_roll(), v.get_pitch(), v.get_azimuth());
+    std::vector<point3d> nearest_points = tree.range_search(pt, range);
+    std::vector<std::vector<point3d>> points_by_octant(8);
+
+    for (int n = nearest_points.size() - 1; n >= 0; n--) {
+        int oct = get_octant_anisotropic(pt, nearest_points.at(n), rotmat);
+        if (oct != INT_MAX && points_by_octant.at(oct).size() < (size_t)num_per_octanct)
+            points_by_octant.at(oct).push_back(nearest_points.at(n));
+    }
+
+    nearest_points.clear();
+    for (std::vector<point3d> &vv : points_by_octant)
+        for (point3d p : vv)
+            nearest_points.push_back(p);
 
     std::vector<std::vector<point3d>>().swap(points_by_octant);
     return nearest_points;
@@ -184,7 +244,7 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d &pt, doub
     size_t is_full = points_by_octant.size();
     std::vector<bool> not_have_enough_samples(points_by_octant.size(),true);
     for( int n = 0; n < nearest_points.size(); n++){
-        int oct = get_octant(pt,nearest_points.at(n));
+        int oct = get_octant_anisotropic(pt, nearest_points.at(n), rotmat);
         if(not_have_enough_samples.at(oct))
         {
             if( points_by_octant.at(oct).size() < num_per_octanct
