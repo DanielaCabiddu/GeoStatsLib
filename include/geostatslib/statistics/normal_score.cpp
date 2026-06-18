@@ -211,21 +211,37 @@ vector<double> back_normal_score(const vector<double> & scores, const normalscor
     double min_sc = * min_element(scores.begin(), scores.end());
     double max_sc = * max_element(scores.begin(), scores.end());
 
-    vector<double> xx((ns.nsco.size()+2)) ;
-    xx[0]=min_x;
-    for(unsigned int i=1; i<=ns.x.size(); i++)
-    {
-        xx[i]=ns.x[i-1];
-    }
-    xx[(ns.x.size()+1)]=max_x;
+    if(ns.x.size() != ns.nsco.size())
+        std::cerr << "back_normal_score: ns.x.size()=" << ns.x.size()
+                  << " != ns.nsco.size()=" << ns.nsco.size() << " — table inconsistent!\n";
 
-    vector<double> nsc((ns.nsco.size()+2)) ;
-    nsc[0]=min_sc;
-    for(unsigned int i=1; i<=ns.nsco.size(); i++)
-    {
-        nsc[i]=ns.nsco[i-1];
-    }
-    nsc[(ns.nsco.size()+1)]=max_sc;
+    const size_t n = ns.x.size();
+
+    // Extrapolation anchors must be strictly outside the sample score range so that
+    // nsc is sorted and the paired x/y correspondence survives the independent sort in interpolin.
+    // If min_sc >= ns.nsco[0] (simulation never went below the lowest sample score),
+    // clamp the anchor just below it to maintain sorted order.
+    double anchor_min_sc = (!ns.nsco.empty() && min_sc >= ns.nsco[0])
+                           ? ns.nsco[0] - 1e-9 : min_sc;
+    double anchor_max_sc = (!ns.nsco.empty() && max_sc <= ns.nsco[n-1])
+                           ? ns.nsco[n-1] + 1e-9 : max_sc;
+
+    if(anchor_min_sc != min_sc)
+        std::cerr << "back_normal_score: min_sc=" << min_sc
+                  << " >= ns.nsco[0]=" << ns.nsco[0]
+                  << " — anchor clamped to " << anchor_min_sc << "\n";
+
+    vector<double> xx(n+2);
+    xx[0]=min_x;
+    for(size_t i=0; i<n; i++)
+        xx[i+1]=ns.x[i];
+    xx[n+1]=max_x;
+
+    vector<double> nsc(n+2);
+    nsc[0]=anchor_min_sc;
+    for(size_t i=0; i<n; i++)
+        nsc[i+1]=ns.nsco[i];
+    nsc[n+1]=anchor_max_sc;
 
 //for(double f : nsc) cout<<"ns.nsco: "<<f<<endl;
 //for(double f : xx) cout<<"ns.x: "<<f<<endl;

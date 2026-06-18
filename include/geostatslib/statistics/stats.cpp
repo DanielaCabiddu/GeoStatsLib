@@ -221,41 +221,47 @@ GEOSTATS_INLINE
     // val saranno i valori stimati, su scala originale
     vector<double> val(new_points);
 
-
-    double min_x=x[0];
-    double max_x=x[x.size()-1];
     std::vector<double> x_copy = x;
     std::vector<double> y_copy = y;
 
     sort(x_copy.begin(), x_copy.end());
     sort(y_copy.begin(), y_copy.end());
 
+    // min_x/max_x computed AFTER sort so boundary checks use the true sorted extremes
+    double min_x = x_copy.front();
+    double max_x = x_copy.back();
+
     for(unsigned int i=0; i<new_points.size(); i++)
     {
-        // In realtà non serve fare i controlli sugli estremi perchè per come sono costruiti x e y
-        // l'interpolazione viene corretta lo stesso dato che i primi elementi dei vettori sono duplicati.
-        // Da controllare che forse si può togliere anche il sort per lo stesso motivo
-
         if(new_points[i] <= min_x)
         {
-            val[i] = * min_element(y_copy.begin(),y_copy.end());
+            val[i] = y_copy.front();
         }
         else if(new_points[i] >= max_x)
         {
-            val[i]= * max_element(y_copy.begin(),y_copy.end());
+            val[i] = y_copy.back();
         }
         else
         {
-            for(unsigned int j=0; j<x_copy.size(); j++)
+            bool found = false;
+            for(unsigned int j=0; j+1 < x_copy.size(); j++)
             {
-                if(new_points[i]>=x_copy[j] & new_points[i]<=x_copy[j+1])
+                if(new_points[i] >= x_copy[j] && new_points[i] <= x_copy[j+1])
                 {
-                    val[i] = y_copy[j] + pow((y_copy[j+1]-y_copy[j])* ((new_points[i]-x_copy[j])/(x_copy[j+1]-x_copy[j])),1);  //from GSLIB - 1 is linear interpolation
-
-                    //val[i]=y_copy[j] + ( ((y_copy[j+1]-y_copy[j])/(x_copy[j+1]-x_copy[j])) * (new_points[i]-x_copy[j]) );
+                    double dx = x_copy[j+1] - x_copy[j];
+                    if(dx > 0.0)
+                        val[i] = y_copy[j] + (y_copy[j+1]-y_copy[j]) * ((new_points[i]-x_copy[j]) / dx);
+                    else
+                        val[i] = y_copy[j];
+                    found = true;
                     break;
                 }
-
+            }
+            if(!found)
+            {
+                val[i] = (new_points[i] < x_copy.front()) ? y_copy.front() : y_copy.back();
+                std::cerr << "interpolin: no bracket for score " << new_points[i]
+                          << " [" << x_copy.front() << ", " << x_copy.back() << "] -> clamped\n";
             }
         }
     }
