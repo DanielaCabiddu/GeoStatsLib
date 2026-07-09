@@ -134,11 +134,22 @@ Selected examples include:
 - `examples/histogram_smoothing/`: Histogram smoothing preprocessing
 - `examples/mpi_sgs/` and `examples/mpi_sgs_gslib/`: MPI-enabled simulation variants
 
-## Notes
+## Cite us
 
-This README is an initial technical draft. It can be further expanded with:
+## Citing us
+GeoStatsLib is part of [MUSE](https://github.com/mariannamiola/MUSE.git). If you use GeoStatsLib for you accademic activities, please cite the following, currently under review paper:
 
-- Input/output data formats for each example
-- Variogram model configuration details
-- Reproducibility settings (random seeds, search neighborhoods)
-- Performance notes for serial vs MPI workflows
+```bibtex
+{
+@article{MIOLA2026_muse,
+title = {MUSE: a geostatistical tool for Modeling Uncertainty as a Support for Environments on unstructured meshes},
+journal = {Computers & Geosciences},
+volume = {},
+pages = {},
+year = {},
+issn = {},
+doi = {},
+url = {},
+author = {Marianna Miola and Daniela Cabiddu and Simone Pittaluga and Marino {Vetuschi Zuccolini}}
+}
+```
