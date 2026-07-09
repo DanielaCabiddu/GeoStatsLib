@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(mpi_sgs_example)
+project(mpi_sgs_gslib_example)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,25 +41,25 @@ include_directories(
 )
 
 # Copy the default GSLIB example dataset (from sGs_example) into the build dir
-configure_file(../sGs_example/Data/data.dat data.dat COPYONLY)
+configure_file(../sGs_example/data/data.dat data.dat COPYONLY)
 
 # Create executable
-add_executable(example_mpi_sgs example_mpi_sgs.cpp)
+add_executable(${PROJECT_NAME} example_mpi_sgs.cpp)
 
 # Link libraries
-target_link_libraries(example_mpi_sgs ${ARMADILLO_LIBRARIES})
+target_link_libraries(${PROJECT_NAME} ${ARMADILLO_LIBRARIES})
 
 if(USE_MPI)
-    target_link_libraries(example_mpi_sgs ${MPI_CXX_LIBRARIES})
-    target_compile_options(example_mpi_sgs PRIVATE ${MPI_CXX_COMPILE_FLAGS})
+    target_link_libraries(${PROJECT_NAME} ${MPI_CXX_LIBRARIES})
+    target_compile_options(${PROJECT_NAME} PRIVATE ${MPI_CXX_COMPILE_FLAGS})
 endif()
 
 if(USE_OPENMP)
-    target_link_libraries(example_mpi_sgs OpenMP::OpenMP_CXX)
+    target_link_libraries(${PROJECT_NAME} OpenMP::OpenMP_CXX)
 endif()
 
 # Installation
-install(TARGETS example_mpi_sgs DESTINATION bin)
+install(TARGETS ${PROJECT_NAME} DESTINATION bin)
 
 # Print configuration summary
 message(STATUS "")
