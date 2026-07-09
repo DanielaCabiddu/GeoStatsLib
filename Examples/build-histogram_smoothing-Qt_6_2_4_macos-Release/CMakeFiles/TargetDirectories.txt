@@ -1,7 +1,0 @@
-/Users/pitta1981/Develop/geostatslib/Examples/build-histogram_smoothing-Qt_6_2_4_macos-Release/CMakeFiles/install/strip.dir
-/Users/pitta1981/Develop/geostatslib/Examples/build-histogram_smoothing-Qt_6_2_4_macos-Release/CMakeFiles/install.dir
-/Users/pitta1981/Develop/geostatslib/Examples/build-histogram_smoothing-Qt_6_2_4_macos-Release/CMakeFiles/list_install_components.dir
-/Users/pitta1981/Develop/geostatslib/Examples/build-histogram_smoothing-Qt_6_2_4_macos-Release/CMakeFiles/rebuild_cache.dir
-/Users/pitta1981/Develop/geostatslib/Examples/build-histogram_smoothing-Qt_6_2_4_macos-Release/CMakeFiles/edit_cache.dir
-/Users/pitta1981/Develop/geostatslib/Examples/build-histogram_smoothing-Qt_6_2_4_macos-Release/CMakeFiles/install/local.dir
-/Users/pitta1981/Develop/geostatslib/Examples/build-histogram_smoothing-Qt_6_2_4_macos-Release/CMakeFiles/histogram_smoothing.dir

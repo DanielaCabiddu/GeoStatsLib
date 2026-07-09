@@ -1,3 +1,0 @@
-/Users/pitta1981/Develop/geostatslib/Examples/build-ordinary_kriging-Qt_6_2_4_macos-Debug/CMakeFiles/rebuild_cache.dir
-/Users/pitta1981/Develop/geostatslib/Examples/build-ordinary_kriging-Qt_6_2_4_macos-Debug/CMakeFiles/edit_cache.dir
-/Users/pitta1981/Develop/geostatslib/Examples/build-ordinary_kriging-Qt_6_2_4_macos-Debug/CMakeFiles/ordinary_kriging.dir
