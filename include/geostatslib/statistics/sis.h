@@ -16,7 +16,6 @@
 #ifdef GEOSTATSLIB_USES_ARMADILLO
 #define ARMA_DONT_PRINT_ERRORS
 #define ARMA_NO_DEBUG
-#define ARMA_WARN_LEVEL 0
 #include <armadillo>
 using namespace arma;
 #endif
