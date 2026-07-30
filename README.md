@@ -133,6 +133,15 @@ Selected examples include:
 - `examples/sGs_example/`: Sequential Gaussian Simulation
 - `examples/histogram_smoothing/`: Histogram smoothing preprocessing
 - `examples/mpi_sgs/` and `examples/mpi_sgs_gslib/`: MPI-enabled simulation variants
+- 
+## License
+
+GeoStatsLib is distributed under a dual-license model.
+
+- **Open-source use:** GNU GPL v3.0 or later.
+- **Commercial use:** available under a separate commercial license.
+
+See the `LICENSE` and `COPYING` files for details.
 
 ## Cite us
 
@@ -142,7 +151,7 @@ GeoStatsLib is part of [MUSE](https://github.com/mariannamiola/MUSE.git). If you
 ```bibtex
 {
 @article{MIOLA2026_muse,
-title = {MUSE: a geostatistical tool for Modeling Uncertainty as a Support for Environments on unstructured meshes},
+title = {MUSE: A Mesh-Based Geostatistics Framework for Modeling Spatial Uncertainty},
 journal = {Computers & Geosciences},
 volume = {},
 pages = {},
