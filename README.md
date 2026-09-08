@@ -149,16 +149,12 @@ See the `LICENSE` and `COPYING` files for details.
 GeoStatsLib is part of [MUSE](https://github.com/mariannamiola/MUSE.git). If you use GeoStatsLib for you accademic activities, please cite the following, currently under review paper:
 
 ```bibtex
-{
-@article{MIOLA2026_muse,
-title = {MUSE: A Mesh-Based Geostatistics Framework for Modeling Spatial Uncertainty},
-journal = {Computers & Geosciences},
-volume = {},
-pages = {},
-year = {},
-issn = {},
-doi = {},
-url = {},
-author = {Marianna Miola and Daniela Cabiddu and Simone Pittaluga and Marino {Vetuschi Zuccolini}}
+@article{miola2026muse,
+  author  = {Miola, Marianna and Cabiddu, Daniela and Pittaluga, Simone and Vetuschi Zuccolini, Marino},
+  title   = {{MUSE}: A Mesh-Based Geostatistics Framework for Modeling Spatial Uncertainty},
+  journal = {SSRN Electronic Journal},
+  year    = {2026},
+  doi     = {10.2139/ssrn.7422348},
+  note    = {Available at SSRN}
 }
 ```
