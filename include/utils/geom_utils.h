@@ -280,6 +280,66 @@ std::vector<point3d> get_nearest_by_octanct(nn_search3d &tree, point3d &pt, doub
     std::vector<std::vector<point3d>>().swap(points_by_octant);
     return nearest_points;
 }
+
+///
+/// \brief to_anisotropic_space maps a point into the space where the euclidean distance equals the
+/// anisotropic distance of the variogram: arot is the rotation-and-scaling matrix of the covariance
+/// (setrot), so |arot * (p1 - p2)| is the distance used by the kriging covariance.
+///
+inline point3d to_anisotropic_space(const point3d &p, const std::vector<std::vector<double>> &arot)
+{
+    std::array<double, 3> c;
+    for(int i = 0; i < 3; i++)
+        c[i] = arot[i][0] * p.get(0) + arot[i][1] * p.get(1) + arot[i][2] * p.get(2);
+    return point3d(c, {p.get_value(0)});
+}
+
+///
+/// \brief get_nearest_by_octanct_aniso same as get_nearest_by_octanct, but the candidate pool is made
+/// of the max_NN_searched nearest data in anisotropic distance instead of euclidean distance.
+/// \param aniso_tree tree built on the data mapped by to_anisotropic_space (value 0 = data index)
+/// \param data the data in the original space (indexed by value 0)
+/// \param arot rotation-and-scaling matrix of the covariance (setrot)
+///
+std::vector<point3d> get_nearest_by_octanct_aniso(nn_search3d &aniso_tree, const std::vector<point3d> &data, point3d &pt,
+                                                  const std::vector<std::vector<double>> &arot, Variogram v,
+                                                  int num_per_octanct = 4, unsigned int max_NN_searched = 40, double search_scale = 1.5)
+{
+    std::vector<double> dists;
+    dists.reserve(max_NN_searched);
+    auto rotmat = rotationMatrix(v.get_roll(), v.get_pitch(), v.get_azimuth());
+
+    // in the anisotropic space the search ellipsoid (scaled by search_scale) is a sphere of radius
+    // search_scale * max range
+    point3d q = to_anisotropic_space(pt, arot);
+    std::vector<point3d> candidates = aniso_tree.range_search(q, search_scale * v.get_maxrange(), dists, max_NN_searched);
+
+    std::vector<std::vector<point3d>> points_by_octant (8);
+    size_t is_full = points_by_octant.size();
+    std::vector<bool> not_have_enough_samples(points_by_octant.size(), true);
+    for(size_t n = 0; n < candidates.size(); n++)
+    {
+        const point3d &p = data.at(static_cast<size_t>(candidates.at(n).get_value(0)));
+        int oct = get_octant_anisotropic(pt, p, rotmat);
+        if(not_have_enough_samples.at(oct))
+        {
+            if(points_by_octant.at(oct).size() < num_per_octanct)
+                points_by_octant.at(oct).push_back(p);
+            else
+            {
+                is_full--;
+                not_have_enough_samples.at(oct) = false;
+            }
+        }
+        if(is_full <= 0) break;
+    }
+
+    std::vector<point3d> nearest_points;
+    for(std::vector<point3d> &o : points_by_octant)
+        for(const point3d &p : o)
+            nearest_points.push_back(p);
+    return nearest_points;
+}
 #endif
 
 
