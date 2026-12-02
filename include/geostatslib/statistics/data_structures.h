@@ -538,7 +538,7 @@ public:
         case variogram_type::EXPONENTIAL:
         {
             double cov = 1.0;
-            double esp = -1.*(h/a);
+            double esp = -3.*(h/a); // a is the practical range, as in the Gaussian model
 
             cov =   c * exp(esp);
             if(h==0)
